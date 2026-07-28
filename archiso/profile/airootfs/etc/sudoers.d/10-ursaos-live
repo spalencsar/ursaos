@@ -1,0 +1,2 @@
+# Passwordless administration is intentional on the ephemeral live medium.
+ursa ALL=(ALL:ALL) NOPASSWD: ALL

@@ -1,0 +1,12 @@
+NAME="UrsaOS"
+PRETTY_NAME="UrsaOS"
+ID=ursaos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="0;36"
+HOME_URL="https://ursaos.dev"
+DOCUMENTATION_URL="https://ursaos.dev/docs"
+SUPPORT_URL="https://ursaos.dev/support"
+BUG_REPORT_URL="https://ursaos.dev/issues"
+PRIVACY_POLICY_URL="https://ursaos.dev/privacy"
+LOGO=ursaos

@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Create the ephemeral graphical user after package/sysusers setup is complete.
+set -euo pipefail
+
+live_user=ursa
+live_home=/home/ursa
+
+# The boot menu selects the live language before the graphical session starts.
+# German is the default if the kernel parameter is absent or invalid.
+live_language=de
+for kernel_option in $(</proc/cmdline); do
+  case "${kernel_option}" in
+    ursaos_lang=de) live_language=de ;;
+    ursaos_lang=en) live_language=en ;;
+  esac
+done
+
+case "${live_language}" in
+  de)
+    live_locale=de_DE.UTF-8
+    live_language_fallback=de_DE:de
+    live_xkb_layout=de
+    live_console_keymap=de-latin1
+    ;;
+  en)
+    live_locale=en_US.UTF-8
+    live_language_fallback=en_US:en
+    live_xkb_layout=us
+    live_console_keymap=us
+    ;;
+esac
+
+# locale.gen belongs to glibc, so change it only in the ephemeral root instead
+# of shipping a conflicting overlay file. greetd reads the runtime environment
+# file after this setup unit has completed.
+sed -i "s/^#${live_locale}[[:space:]]\\+UTF-8[[:space:]]*$/${live_locale} UTF-8/" /etc/locale.gen
+locale-gen >/dev/null
+printf 'LANG=%s\n' "${live_locale}" > /etc/locale.conf
+printf 'KEYMAP=%s\n' "${live_console_keymap}" > /etc/vconsole.conf
+cat > /run/ursaos-live-locale <<EOF
+LANG=${live_locale}
+LANGUAGE=${live_language_fallback}
+LC_MESSAGES=${live_locale}
+XKB_DEFAULT_LAYOUT=${live_xkb_layout}
+EOF
+
+# /etc/greetd/config.toml is owned by the greetd package. Activate the
+# live-only variant at runtime instead of creating a pacman file conflict.
+install -Dm0644 /usr/local/share/ursaos/greetd-live.toml /etc/greetd/config.toml
+
+if ! id -u "${live_user}" >/dev/null 2>&1; then
+  useradd --create-home --user-group --groups wheel \
+    --shell /usr/bin/bash --comment 'UrsaOS Live User' "${live_user}"
+fi
+
+for live_group in audio input render video; do
+  if getent group "${live_group}" >/dev/null 2>&1; then
+    usermod --append --groups "${live_group}" "${live_user}"
+  fi
+done
+
+# An empty password is intentional on ephemeral media: after logout, tuigreet
+# can start the session again by submitting an empty password.
+passwd --delete "${live_user}" >/dev/null
+install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}"
+
+# useradd normally copies /etc/skel. Keep this fallback for rebuilt/persistent
+# live overlays where the home directory may already exist but be incomplete.
+if [[ ! -f "${live_home}/.config/niri/config.kdl" ]]; then
+  cp -r /etc/skel/. "${live_home}/"
+fi
+
+# A live medium can take longer than an installed system to initialize DMS.
+# Do not let the package's timed emergency fallback open Alacritty during a
+# healthy live boot. Super+T remains available for manual recovery.
+live_niri_config="${live_home}/.config/niri/config.kdl"
+if [[ -f "${live_niri_config}" ]]; then
+  sed -i '/spawn-sh-at-startup .*dms\.service.*alacritty/d' "${live_niri_config}"
+
+  # Niri otherwise obtains the layout from the host locale service. Set the
+  # first xkb block only in the ephemeral user's copy of the configuration.
+  sed -i "0,/^[[:space:]]*xkb {[[:space:]]*$/s//&\\n            layout \\\"${live_xkb_layout}\\\"/" \
+    "${live_niri_config}"
+fi
+
+# Make the installer discoverable in both DMS dock implementations on live media.
+live_session="${live_home}/.local/state/DankMaterialShell/session.json"
+if [[ -f "${live_session}" ]]; then
+  sed -i \
+    -e 's/"pinnedApps": \[\]/"pinnedApps": ["ursaos-install"]/' \
+    -e 's/"barPinnedApps": \[\]/"barPinnedApps": ["ursaos-install"]/' \
+    "${live_session}"
+fi
+
+chown -R "${live_user}:${live_user}" "${live_home}"

@@ -1,0 +1,65 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-base
+pkgver=0.1.1
+pkgrel=3
+pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  base
+  linux
+  linux-firmware
+  networkmanager
+  sudo
+  vim
+  nano
+  git
+  fastfetch
+  htop
+)
+optdepends=(
+  'grub: bootloader'
+  'systemd-boot-manager: alternative bootloader tooling'
+  'reflector: mirror ranking'
+)
+provides=('ursaos-branding')
+conflicts=('ursaos-branding')
+replaces=('ursaos-branding')
+install=ursaos-base.install
+source=(
+  os-release
+  issue
+  lsb-release
+  ursaos-apply-branding
+  00-ursaos-branding.hook
+)
+sha256sums=(
+  SKIP
+  SKIP
+  SKIP
+  SKIP
+  SKIP
+)
+
+package() {
+  # Branding payload (not package-owned system paths — applied by script/hook)
+  install -Dm644 "${srcdir}/os-release" \
+    "${pkgdir}/usr/share/ursaos/branding/os-release"
+  install -Dm644 "${srcdir}/issue" \
+    "${pkgdir}/usr/share/ursaos/branding/issue"
+  install -Dm644 "${srcdir}/lsb-release" \
+    "${pkgdir}/usr/share/ursaos/branding/lsb-release"
+
+  install -Dm755 "${srcdir}/ursaos-apply-branding" \
+    "${pkgdir}/usr/bin/ursaos-apply-branding"
+
+  install -Dm644 "${srcdir}/00-ursaos-branding.hook" \
+    "${pkgdir}/usr/share/libalpm/hooks/00-ursaos-branding.hook"
+
+  # Marker for tooling / neofetch-style detection
+  install -Dm644 /dev/stdin "${pkgdir}/usr/lib/ursaos/version" << EOF
+URSAOS_VERSION=${pkgver}
+URSAOS_PKGREL=${pkgrel}
+EOF
+}

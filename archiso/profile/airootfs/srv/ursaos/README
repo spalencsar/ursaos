@@ -1,0 +1,10 @@
+Custom UrsaOS packages only (not a full Arch mirror):
+
+  /srv/ursaos/repo/ursaos-base-*.pkg.tar.zst
+  /srv/ursaos/repo/ursaos-desktop-niri-*.pkg.tar.zst
+  /srv/ursaos/repo/ursaos-installer-*.pkg.tar.zst
+
+Calamares installs the live squashfs through ursaos-install. Archinstall is
+kept as the online-only advanced fallback: ursaos-install-advanced.
+
+Staged at ISO build time by scripts/build-iso.sh.

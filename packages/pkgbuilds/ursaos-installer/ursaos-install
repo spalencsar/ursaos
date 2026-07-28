@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  # Calamares needs root privileges, but its Qt process must remain connected
+  # to the live user's native Niri/Wayland session. The live sudo rule permits
+  # this without a password and is removed before an installed target boots.
+  exec sudo \
+    --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR \
+    env QT_QPA_PLATFORM=wayland \
+    /usr/bin/calamares "$@"
+fi
+
+exec /usr/bin/calamares "$@"

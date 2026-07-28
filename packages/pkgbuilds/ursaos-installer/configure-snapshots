@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+choice="${1:?snapshot choice is required}"
+target_user="${2:?target username is required}"
+
+remove_packages() {
+  local remove=()
+  local package
+  for package in "$@"; do
+    if pacman -Qq "${package}" >/dev/null 2>&1; then
+      remove+=("${package}")
+    fi
+  done
+  if (( ${#remove[@]} )); then
+    pacman -Rns --noconfirm "${remove[@]}"
+  fi
+}
+
+case "${choice}" in
+  snapper)
+    if [[ "$(findmnt -n -o FSTYPE /)" != btrfs ]]; then
+      echo "Snapper requires a Btrfs root filesystem." >&2
+      exit 1
+    fi
+    remove_packages timeshift
+    if [[ ! -e /etc/snapper/configs/root ]]; then
+      snapper --no-dbus -c root create-config /
+    fi
+    snapper --no-dbus -c root set-config "ALLOW_USERS=${target_user}" \
+      'TIMELINE_CREATE=yes' 'TIMELINE_CLEANUP=yes'
+    systemctl enable snapper-timeline.timer snapper-cleanup.timer
+    if [[ -e /usr/lib/systemd/system/grub-btrfsd.service ]]; then
+      systemctl enable grub-btrfsd.service
+    fi
+    ;;
+  timeshift)
+    remove_packages snapper btrfs-assistant grub-btrfs
+    systemctl enable cronie.service
+    ;;
+  none)
+    remove_packages snapper timeshift btrfs-assistant grub-btrfs
+    ;;
+  *)
+    echo "Unknown snapshot choice: ${choice}" >&2
+    exit 1
+    ;;
+esac

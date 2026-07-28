@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Runs inside the target after users, services and the bootloader are configured.
+set -euo pipefail
+
+target_user="${1:?Calamares target username is required}"
+
+systemctl enable NetworkManager.service greetd.service
+systemctl set-default graphical.target
+
+# networkcfg cannot always infer the unprivileged live username when Calamares
+# was started through pkexec. Make saved Wi-Fi permissions belong to the user
+# that Calamares just created.
+if [[ -d /etc/NetworkManager/system-connections ]]; then
+  find /etc/NetworkManager/system-connections -type f -exec \
+    sed -i "s/permissions=user:ursa:;/permissions=user:${target_user}:;/g" {} +
+fi
+
+/usr/bin/ursaos-apply-branding
+/usr/bin/ursaos-apply-dms-branding
+
+rm -rf /srv/ursaos/repo
+
+# These packages are live-media tools, not part of the installed product.
+# Keep general diagnostics and guest drivers until hardware-specific cleanup
+# has been tested separately.
+remove=()
+for package in \
+  ursaos-installer archinstall arch-install-scripts mkinitcpio-archiso \
+  mkinitcpio-nfs-utils livecd-sounds clonezilla cloud-init darkhttpd \
+  edk2-shell espeakup memtest86+ memtest86+-efi refind syslinux; do
+  if pacman -Qq "${package}" >/dev/null 2>&1; then
+    remove+=("${package}")
+  fi
+done
+if (( ${#remove[@]} )); then
+  pacman -Rns --noconfirm "${remove[@]}"
+fi

@@ -1,0 +1,127 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-desktop-niri
+pkgver=0.2.0
+pkgrel=4
+pkgdesc='UrsaOS Niri edition — Niri + Dank Material Shell (DMS) desktop stack'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  ursaos-base
+  niri
+  dms-shell-niri
+  polkit
+  xdg-desktop-portal-gnome
+  xdg-desktop-portal-gtk
+  xorg-xwayland
+  xwayland-satellite
+  greetd
+  greetd-tuigreet
+  pipewire
+  pipewire-pulse
+  pipewire-alsa
+  wireplumber
+  matugen
+  cava
+  qt6-multimedia
+  qt6-multimedia-ffmpeg
+  wtype
+  brightnessctl
+  wl-clipboard
+  alacritty
+  firefox
+  noto-fonts
+  noto-fonts-emoji
+  inter-font
+  ttf-fira-code
+  ttf-liberation
+  power-profiles-daemon
+  cups-pk-helper
+)
+optdepends=(
+  'thunar: file manager'
+  'nautilus: GNOME file manager'
+  'imv: image viewer'
+  'mpv: media player'
+  'ghostty: alternative terminal'
+)
+install=ursaos-desktop-niri.install
+
+package() {
+  # New-user defaults (Niri, DMS state and systemd wiring)
+  install -d "${pkgdir}/etc/skel"
+  # The source tree may live on NFS; do not preserve its synthetic ownership.
+  cp -r "${startdir}/skel/." "${pkgdir}/etc/skel/"
+
+  install -Dm644 "${startdir}/artwork/ursa-major.png" \
+    "${pkgdir}/usr/share/backgrounds/ursaos/ursa-major.png"
+  install -Dm644 "${startdir}/artwork/ursaos-logo.png" \
+    "${pkgdir}/usr/share/ursaos/branding/ursaos-logo.png"
+
+  install -Dm755 "${startdir}/ursaos-apply-dms-branding" \
+    "${pkgdir}/usr/bin/ursaos-apply-dms-branding"
+  install -Dm644 "${startdir}/95-ursaos-dms-branding.hook" \
+    "${pkgdir}/usr/share/libalpm/hooks/95-ursaos-dms-branding.hook"
+
+  install -Dm755 "${startdir}/ursaos-greeter" \
+    "${pkgdir}/usr/bin/ursaos-greeter"
+  install -Dm755 "${startdir}/ursaos-niri-session" \
+    "${pkgdir}/usr/bin/ursaos-niri-session"
+  # Prefer UrsaOS session entry in greeters that scan wayland-sessions
+  install -Dm644 /dev/stdin \
+    "${pkgdir}/usr/share/wayland-sessions/ursaos-niri.desktop" << 'EOF'
+[Desktop Entry]
+Name=UrsaOS Niri
+Comment=Niri + DMS (UrsaOS)
+Exec=ursaos-niri-session
+Type=Application
+DesktopNames=niri
+EOF
+
+  # greeter config under /usr/share — applied by .install (avoids pacman conflict)
+  install -Dm644 "${startdir}/greetd/config.toml" \
+    "${pkgdir}/usr/share/ursaos/greetd/config.toml"
+
+  install -Dm644 /dev/stdin "${pkgdir}/usr/lib/ursaos/desktop-niri-version" << EOF
+URSAOS_DESKTOP=niri
+URSAOS_DESKTOP_VERSION=${pkgver}
+URSAOS_SHELL=dms
+EOF
+
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/doc/${pkgname}/README.md" << 'EOF'
+# UrsaOS · Niri
+
+**Niri** (scrollable tiling Wayland compositor) + **Dank Material Shell (DMS)**.
+
+## Login
+
+- `greetd` + `tuigreet` → `ursaos-niri-session`
+- DMS starts once through `niri.service.wants/dms.service`
+- The DMS About header uses UrsaOS branding; upstream DMS links and version remain visible
+
+## Config locations
+
+| Path | Purpose |
+|------|---------|
+| `~/.config/niri/config.kdl` | Niri main config |
+| `~/.config/niri/dms/` | DMS layout / binds / colors |
+| `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper and theme state |
+| `/etc/skel/.config/niri/` | Defaults for new users |
+
+## Keys (defaults)
+
+- Super+Space — launcher
+- Super+T — terminal
+- Super+Comma — DMS settings
+
+## Existing users
+
+```bash
+cp -an /etc/skel/.config/niri ~/.config/
+cp -an /etc/skel/.config/systemd ~/.config/
+mkdir -p ~/.local/state
+cp -an /etc/skel/.local/state/DankMaterialShell ~/.local/state/
+systemctl --user daemon-reload
+```
+EOF
+}

@@ -1,0 +1,14 @@
+# UrsaOS live medium: start the desktop directly without authentication.
+# The installed target receives the regular tuigreet config from
+# ursaos-desktop-niri; this file exists only in the live ISO overlay.
+
+[terminal]
+vt = 1
+
+[default_session]
+user = "greeter"
+command = "ursaos-greeter"
+
+[initial_session]
+user = "ursa"
+command = "ursaos-niri-session"

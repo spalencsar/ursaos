@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = lsb-release
+Target = ursaos-base
+
+[Action]
+Description = Applying UrsaOS branding
+When = PostTransaction
+Exec = /usr/bin/ursaos-apply-branding

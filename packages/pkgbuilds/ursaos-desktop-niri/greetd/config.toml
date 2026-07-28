@@ -1,0 +1,9 @@
+# UrsaOS · Niri — greetd login
+# Desktop shell (DMS) starts after login via niri user unit, not here.
+
+[terminal]
+vt = 1
+
+[default_session]
+user = "greeter"
+command = "ursaos-greeter"

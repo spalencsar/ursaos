@@ -1,0 +1,40 @@
+# Build artifacts
+/work/
+/out/
+*.iso
+*.img
+*.tar
+*.tar.*
+
+# Local-only maintainer files
+/AGENTS.md
+/Memory.md
+/cmd_history.txt
+
+# Editor / OS junk
+*~
+*.swp
+.DS_Store
+.idea/
+.vscode/
+
+# Package build
+packages/**/pkg/
+packages/**/src/
+packages/**/*.pkg.tar*
+packages/**/*.log
+packages/repo/*
+!packages/repo/.gitkeep
+
+# Local ISO work trees (if someone points WORK_DIR into the repo)
+work/
+**/ursaos-iso-work/
+install.log
+__pycache__/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem

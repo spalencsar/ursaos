@@ -1,0 +1,37 @@
+# Changelog
+
+All notable project changes will be documented in this file. UrsaOS has not
+made a stable release yet; current work remains under **Unreleased**.
+
+## Unreleased
+
+### Added
+
+- Graphical Niri + Dank Material Shell Try & Install live environment.
+- Branded German/English GRUB and Syslinux boot paths with safe-console
+  recovery.
+- Calamares live-squashfs installer as the primary installation path.
+- Btrfs automatic layout with Snapper, Timeshift or no snapshot manager.
+- UrsaOS installer, desktop and base packages in a custom-only local repo.
+
+### Changed
+
+- Original UrsaOS project material is licensed under `GPL-3.0-or-later`.
+- Archinstall is now an advanced online fallback instead of the normal user
+  path.
+- Package repository refresh and ISO staging are version-aware.
+- DMS and installer branding use the UrsaOS identity and artwork.
+
+### Fixed
+
+- Calamares startup under Niri/Wayland and missing KDE runtime libraries.
+- Target initramfs generation and required chroot virtual filesystems.
+- Snapper configuration without a running target D-Bus.
+- GRUB Btrfs boot failure caused by a sparse trailing kernel block.
+
+### Validation
+
+- A newly built ISO with `ursaos-installer 0.1.0-10` completed a clean UEFI
+  installation without a live hotfix, through Btrfs + Snapper, GRUB, tuigreet
+  and the branded Niri+DMS desktop.
+- BIOS end-to-end installation remains pending.

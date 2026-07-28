@@ -1,0 +1,13 @@
+# Packages pulled in by the ursaos-base metapackage (see PKGBUILD depends=).
+# Kept as a flat list for docs and ISO planning.
+
+base
+linux
+linux-firmware
+networkmanager
+sudo
+vim
+nano
+git
+fastfetch
+htop

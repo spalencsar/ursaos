@@ -1,0 +1,53 @@
+# Release Checklist
+
+UrsaOS is not yet a stable distribution. Use this checklist for development
+ISO candidates and future tagged releases.
+
+## Repository
+
+- [ ] Working tree contains only intentional source changes.
+- [ ] `CHANGELOG.md`, `README.md` and roadmap status are current.
+- [ ] No credentials, command histories, local paths or private data are staged.
+- [ ] Package versions were bumped for changed payloads.
+- [ ] The local repo database selects the newest package versions.
+
+## Build
+
+```bash
+./scripts/validate-profile.sh
+./scripts/build-package.sh all
+sudo ./scripts/build-iso.sh
+sha256sum out/ursaos-*.iso
+```
+
+- [ ] Package and ISO builds complete without unresolved dependencies.
+- [ ] The build trap removes the temporary host repo from `pacman.conf` and
+      the staged airootfs repo.
+- [ ] ISO and package archives remain outside Git.
+- [ ] Publish SHA-256 checksums alongside the ISO.
+
+## Live tests
+
+- [ ] UEFI branded GRUB: German and English entries.
+- [ ] BIOS Syslinux: German and English entries.
+- [ ] Niri+DMS starts without an automatic terminal.
+- [ ] NetworkManager controls networking; DMS sees network devices.
+- [ ] Safe console starts with `ursaos_console=1` and skips greetd.
+
+## Installation tests
+
+- [ ] Calamares erase-disk install with Btrfs + Snapper.
+- [ ] Installer completes, ISO is ejected and target GRUB loads the kernel.
+- [ ] tuigreet accepts the created user and starts branded Niri+DMS.
+- [ ] Root password behavior matches the installer selection.
+- [ ] Snapper config, cleanup/timeline timers and Btrfs Assistant are present.
+- [ ] Timeshift and no-snapshot paths are smoke-tested when changed.
+- [ ] BIOS installation is tested before claiming BIOS support for a release.
+- [ ] Advanced archinstall fallback is smoke-tested when its profile changes.
+
+## Publication
+
+- [ ] Tag matches the documented release or development milestone.
+- [ ] Release notes describe known limitations and untested paths.
+- [ ] License, source revision and checksum files are included or linked.
+- [ ] Security and support policies are visible from the repository front page.

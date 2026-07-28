@@ -1,0 +1,13 @@
+post_install() {
+  /usr/bin/ursaos-apply-branding || true
+  echo "==> ursaos-base: branding applied (ID=ursaos, bootloader titles if present)"
+}
+
+post_upgrade() {
+  /usr/bin/ursaos-apply-branding || true
+}
+
+pre_remove() {
+  # Leave identity files; reverting to pure Arch is intentional only if user wants it.
+  echo "==> ursaos-base: branding files left in place; restore from filesystem package if needed"
+}

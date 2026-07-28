@@ -1,0 +1,22 @@
+#!/bin/sh
+# Keep the distro identity in DMS while preserving its upstream attribution,
+# version information and project links on the About page.
+set -eu
+
+about_file=${1:-/usr/share/quickshell/dms/Modules/Settings/AboutTab.qml}
+
+if [ ! -f "$about_file" ]; then
+	printf '%s\n' 'ursaos-apply-dms-branding: DMS About page not found; skipping' >&2
+	exit 0
+fi
+
+sed -i \
+	-e 's#source: "file://" + Theme.shellDir + "/assets/danklogonormal.svg"#source: "file:///usr/share/ursaos/branding/ursaos-logo.png"#' \
+	-e 's/text: "DANK LINUX"/text: "UrsaOS"/' \
+	"$about_file"
+
+if ! grep -q 'source: "file:///usr/share/ursaos/branding/ursaos-logo.png"' "$about_file" \
+	|| ! grep -q 'text: "UrsaOS"' "$about_file"; then
+	printf '%s\n' 'ursaos-apply-dms-branding: upstream About page changed; branding was not applied' >&2
+	exit 1
+fi

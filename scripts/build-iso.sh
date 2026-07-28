@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Build the UrsaOS live ISO with archiso (mkarchiso).
+# Calamares copies the tested live squashfs to the target. The staged repository
+# still contains only custom ursaos-* packages, never a full Arch mirror.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROFILE="${ROOT}/archiso/profile"
+OUT_DIR="${ROOT}/out"
+HOST_REPO="${ROOT}/packages/repo"
+LIVE_REPO_REL="srv/ursaos/repo"
+LIVE_REPO="${PROFILE}/airootfs/${LIVE_REPO_REL}"
+PACMAN_CONF="${PROFILE}/pacman.conf"
+
+if [[ -n "${URSAOS_WORK_DIR:-}" ]]; then
+  WORK_DIR="${URSAOS_WORK_DIR}"
+else
+  WORK_DIR="/var/tmp/ursaos-iso-work"
+fi
+
+die() { echo "error: $*" >&2; exit 1; }
+
+if ! command -v mkarchiso >/dev/null 2>&1; then
+  die "mkarchiso not found. Install:  sudo pacman -S archiso"
+fi
+
+[[ -f "${PROFILE}/profiledef.sh" ]] || die "missing profile at ${PROFILE}"
+[[ -f "${PROFILE}/packages.x86_64" ]] || die "missing packages.x86_64"
+
+if [[ "${EUID}" -ne 0 ]]; then
+  die "building an ISO requires root. Re-run:  sudo $0"
+fi
+
+cleanup_build_state() {
+  if [[ -d "${LIVE_REPO}" ]]; then
+    rm -rf "${LIVE_REPO}"
+  fi
+  if grep -q 'BEGIN URSAOS_LOCAL_REPO' "${PACMAN_CONF}"; then
+    sed -i '/# BEGIN URSAOS_LOCAL_REPO/,/# END URSAOS_LOCAL_REPO/d' "${PACMAN_CONF}"
+    while [[ -s "${PACMAN_CONF}" && -z "$(tail -n 1 "${PACMAN_CONF}")" ]]; do
+      sed -i '$d' "${PACMAN_CONF}"
+    done
+  fi
+}
+trap cleanup_build_state EXIT
+
+if [[ -x "${ROOT}/scripts/sync-branding.sh" ]]; then
+  bash "${ROOT}/scripts/sync-branding.sh" || true
+fi
+
+# Keep only custom UrsaOS metapackages in packages/repo (drop bulk offline Arch pkgs)
+prune_host_repo() {
+  shopt -s nullglob
+  mkdir -p "${HOST_REPO}"
+  local f
+  for f in "${HOST_REPO}"/*; do
+    [[ -e "${f}" ]] || continue
+    local base
+    base="$(basename "${f}")"
+    case "${base}" in
+      ursaos-*-debug-*.pkg.tar.*) rm -f "${f}" ;;
+      ursaos-*.pkg.tar.zst|ursaos-*.pkg.tar.xz|ursaos-*.pkg.tar.zst.sig|.gitkeep) ;;
+      ursaos.db|ursaos.db.tar.zst|ursaos.files|ursaos.files.tar.zst) ;;
+      *)
+        # Remove offline bulk (linux-*, niri-*, core.db, extra.db, …)
+        rm -f "${f}"
+        ;;
+    esac
+  done
+  # Drop core/extra aliases from old offline mode
+  rm -f "${HOST_REPO}"/core.db* "${HOST_REPO}"/core.files* \
+        "${HOST_REPO}"/extra.db* "${HOST_REPO}"/extra.files*
+}
+
+ensure_ursaos_packages() {
+  shopt -s nullglob
+  prune_host_repo
+
+  local need=0
+  local p
+  for p in ursaos-base ursaos-desktop-niri ursaos-installer; do
+    local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
+    if [[ ${#hits[@]} -eq 0 ]]; then
+      need=1
+      break
+    fi
+  done
+
+  if [[ "${need}" -eq 1 || "${URSAOS_REBUILD_PKG:-0}" == "1" ]]; then
+    echo "==> Building UrsaOS metapackages"
+    if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
+      sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" all
+    else
+      die "missing metapackages. Run:  ./scripts/build-package.sh all"
+    fi
+    prune_host_repo
+  fi
+
+  # Refresh db with only ursaos packages
+  (
+    cd "${HOST_REPO}"
+    shopt -s nullglob
+    local pkgs=( ursaos-*.pkg.tar.zst ursaos-*.pkg.tar.xz )
+    [[ ${#pkgs[@]} -gt 0 ]] || die "no ursaos-*.pkg.tar.* in ${HOST_REPO}"
+    mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | sort -V)
+    rm -f ursaos.db* ursaos.files*
+    repo-add -q ursaos.db.tar.zst "${pkgs[@]}"
+  )
+
+  for p in ursaos-base ursaos-desktop-niri ursaos-installer; do
+    local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
+    [[ ${#hits[@]} -gt 0 ]] || die "missing ${p} in ${HOST_REPO}"
+    local latest
+    latest="$(printf '%s\n' "${hits[@]}" | sort -V | tail -n 1)"
+    echo "    ${latest##*/}"
+  done
+}
+
+inject_build_repo() {
+  local abs_repo
+  abs_repo="$(cd "${HOST_REPO}" && pwd)"
+  if grep -q 'BEGIN URSAOS_LOCAL_REPO' "${PACMAN_CONF}"; then
+    sed -i '/# BEGIN URSAOS_LOCAL_REPO/,/# END URSAOS_LOCAL_REPO/d' "${PACMAN_CONF}"
+    while [[ -s "${PACMAN_CONF}" && -z "$(tail -n 1 "${PACMAN_CONF}")" ]]; do
+      sed -i '$d' "${PACMAN_CONF}"
+    done
+  fi
+  cat >> "${PACMAN_CONF}" << EOF
+
+# BEGIN URSAOS_LOCAL_REPO
+# Host path only — for installing ursaos-* into the live image during mkarchiso.
+[ursaos]
+SigLevel = Optional TrustAll
+Server = file://${abs_repo}
+# END URSAOS_LOCAL_REPO
+EOF
+  echo "==> pacman.conf [ursaos] -> file://${abs_repo}"
+}
+
+stage_live_repo() {
+  echo "==> Staging latest metapackages at /${LIVE_REPO_REL}"
+  rm -rf "${LIVE_REPO}"
+  mkdir -p "${LIVE_REPO}"
+  shopt -s nullglob
+
+  local package
+  for package in ursaos-base ursaos-desktop-niri ursaos-installer; do
+    local matches=( "${HOST_REPO}/${package}"-*.pkg.tar.zst "${HOST_REPO}/${package}"-*.pkg.tar.xz )
+    [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while staging live repo"
+    local latest
+    latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"
+    cp -a "${latest}" "${LIVE_REPO}/"
+  done
+
+  local f
+  for f in "${HOST_REPO}"/ursaos.db* "${HOST_REPO}"/ursaos.files*; do
+    [[ -e "${f}" ]] || continue
+    cp -a "${f}" "${LIVE_REPO}/"
+  done
+  ls -lh "${LIVE_REPO}"
+}
+
+ensure_package_list() {
+  local package
+  for package in ursaos-base ursaos-desktop-niri ursaos-installer; do
+    if ! grep -qxF "${package}" "${PROFILE}/packages.x86_64"; then
+      echo "${package}" >> "${PROFILE}/packages.x86_64"
+      echo "==> Added ${package} to packages.x86_64"
+    fi
+  done
+  sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
+}
+
+ensure_ursaos_packages
+inject_build_repo
+stage_live_repo
+ensure_package_list
+
+mkdir -p "${WORK_DIR}" "${OUT_DIR}"
+
+FSTYPE="$(findmnt -n -o FSTYPE --target "${WORK_DIR}" 2>/dev/null || true)"
+case "${FSTYPE}" in
+  nfs|nfs4|cifs|smb3|fuse.sshfs)
+    echo "warning: work dir is on ${FSTYPE} (${WORK_DIR}). Prefer local disk." >&2
+    ;;
+esac
+
+echo "==> UrsaOS ISO build (Calamares live-copy install model)"
+echo "    profile: ${PROFILE}"
+echo "    work:    ${WORK_DIR} (fstype=${FSTYPE:-unknown})"
+echo "    out:     ${OUT_DIR}"
+echo "    date:    $(date -Iseconds)"
+echo
+
+if [[ "${URSAOS_KEEP_WORK:-0}" != "1" ]]; then
+  echo "==> Cleaning work directory"
+  rm -rf "${WORK_DIR:?}/"*
+fi
+
+LOG="${OUT_DIR}/build-$(date +%Y%m%d-%H%M%S).log"
+echo "==> Running mkarchiso (log: ${LOG})"
+mkarchiso -v -w "${WORK_DIR}" -o "${OUT_DIR}" "${PROFILE}" 2>&1 | tee "${LOG}"
+
+echo
+echo "==> Done. Images in: ${OUT_DIR}"
+ls -lh "${OUT_DIR}"/*.iso 2>/dev/null || ls -lh "${OUT_DIR}"
+echo
+echo "    Live: Niri + DMS as user 'ursa'; installer in the app launcher"
+echo "    Repo: custom UrsaOS packages in /${LIVE_REPO_REL}/"
+echo "    Install: ursaos-install  (graphical, works without an Arch mirror)"
+echo "    Advanced fallback: ursaos-install-advanced  (archinstall, online)"

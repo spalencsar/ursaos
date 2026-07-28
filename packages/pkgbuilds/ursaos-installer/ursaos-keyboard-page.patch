@@ -1,0 +1,72 @@
+diff --git a/src/modules/keyboard/KeyboardLayoutModel.cpp b/src/modules/keyboard/KeyboardLayoutModel.cpp
+index e5cd6d0..ba14676 100644
+--- a/src/modules/keyboard/KeyboardLayoutModel.cpp
++++ b/src/modules/keyboard/KeyboardLayoutModel.cpp
+@@ -17,10 +17,28 @@
+ 
+ #include <QTranslator>
+ 
++#include <libintl.h>
++
+ #include <algorithm>
+ 
+ static QTranslator* s_kbtranslator = nullptr;
+ 
++static QString
++translateXkbLabel( const QString& label )
++{
++    const QByteArray source = label.toUtf8();
++    const char* translated = dgettext( "xkeyboard-config", source.constData() );
++    if ( translated && translated != source.constData() )
++    {
++        const QString result = QString::fromUtf8( translated );
++        if ( !result.isEmpty() )
++        {
++            return result;
++        }
++    }
++    return label;
++}
++
+ void
+ retranslateKeyboardModels()
+ {
+@@ -60,7 +76,7 @@ XKBListModel::data( const QModelIndex& index, int role ) const
+                 return s;
+             }
+         }
+-        return item.label;
++        return translateXkbLabel( item.label );
+     case KeyRole:
+         return item.key;
+     default:
+@@ -174,7 +190,7 @@ KeyboardLayoutModel::data( const QModelIndex& index, int role ) const
+                 return s;
+             }
+         }
+-        return description;
++        return translateXkbLabel( description );
+     }
+     case KeyboardVariantsRole:
+         return QVariant::fromValue( m_layouts.at( index.row() ).second.variants );
+diff --git a/src/modules/keyboard/KeyboardPage.cpp b/src/modules/keyboard/KeyboardPage.cpp
+index 5276876..2e05ccd 100644
+--- a/src/modules/keyboard/KeyboardPage.cpp
++++ b/src/modules/keyboard/KeyboardPage.cpp
+@@ -55,6 +55,16 @@ KeyboardPage::KeyboardPage( Config* config, QWidget* parent )
+ 
+     // Keyboard Preview
+     ui->KBPreviewLayout->addWidget( m_keyboardPreview );
++    // Arch does not package ckbcomp, so the upstream preview contains only
++    // empty keys. Keep the useful layout and variant controls instead.
++    m_keyboardPreview->setVisible( false );
++
++    // The physical XKB model is an expert setting and defaults to pc105.
++    // Showing hardware-specific names here distracts from choosing the
++    // actual keyboard layout.
++    ui->label->setVisible( false );
++    ui->physicalModelSelector->setVisible( false );
++    ui->buttonRestore->setVisible( false );
+ 
+     {
+         auto* model = config->keyboardModels();

@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Apply UrsaOS identity files over Arch defaults (os-release + bootloader titles).
+# Safe to run repeatedly (idempotent). Works on installed systems and in arch-chroot.
+set -euo pipefail
+
+SRC=/usr/share/ursaos/branding
+[[ -d "${SRC}" ]] || exit 0
+
+# --- os-release / issue / lsb-release ---
+if [[ -f "${SRC}/os-release" ]]; then
+  install -Dm644 "${SRC}/os-release" /usr/lib/os-release
+  if [[ -L /etc/os-release ]] || [[ ! -e /etc/os-release ]]; then
+    ln -sfn ../usr/lib/os-release /etc/os-release
+  else
+    install -Dm644 "${SRC}/os-release" /etc/os-release
+  fi
+fi
+
+[[ -f "${SRC}/issue" ]] && install -Dm644 "${SRC}/issue" /etc/issue
+[[ -f "${SRC}/lsb-release" ]] && install -Dm644 "${SRC}/lsb-release" /etc/lsb-release
+
+# Prefer a stable entry token for future kernel-install BLS entries
+if [[ -d /etc/kernel ]]; then
+  printf 'ursaos\n' > /etc/kernel/entry-token
+fi
+
+# --- systemd-boot / BLS entries ---
+# archinstall writes:  title<TAB>Arch Linux ({kernel})
+rebrand_bls_dir() {
+  local dir="$1"
+  [[ -d "${dir}" ]] || return 0
+  local f
+  shopt -s nullglob
+  for f in "${dir}"/*.conf; do
+    # Only touch title lines / menu labels — not paths
+    sed -i -E \
+      -e 's/^(title[[:space:]]+)Arch Linux/\1UrsaOS/' \
+      -e 's/^(#.*)?Arch Linux/UrsaOS/g' \
+      "${f}"
+    # Comments from archinstall
+    sed -i 's/Created by: archinstall/Created by: ursaos-base branding/g' "${f}" 2>/dev/null || true
+  done
+}
+
+for bls in \
+  /boot/loader/entries \
+  /efi/loader/entries \
+  /boot/efi/loader/entries \
+  /boot/EFI/loader/entries; do
+  rebrand_bls_dir "${bls}"
+done
+
+# --- GRUB ---
+if [[ -f /etc/default/grub ]]; then
+  if grep -qE '^GRUB_DISTRIBUTOR=' /etc/default/grub; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="UrsaOS"/' /etc/default/grub
+  else
+    printf '\nGRUB_DISTRIBUTOR="UrsaOS"\n' >> /etc/default/grub
+  fi
+  if command -v grub-mkconfig >/dev/null 2>&1; then
+    for cfg in /boot/grub/grub.cfg /boot/grub2/grub.cfg; do
+      if [[ -d "$(dirname "${cfg}")" ]]; then
+        grub-mkconfig -o "${cfg}" >/dev/null 2>&1 || true
+        break
+      fi
+    done
+  fi
+fi
+
+# --- Limine ---
+for limine in /boot/limine.conf /boot/limine/limine.conf /boot/EFI/BOOT/limine.conf; do
+  if [[ -f "${limine}" ]]; then
+    sed -i 's/Arch Linux/UrsaOS/g' "${limine}"
+  fi
+done
+
+# --- rEFInd ---
+if [[ -f /boot/refind_linux.conf ]]; then
+  sed -i 's/Arch Linux/UrsaOS/g' /boot/refind_linux.conf 2>/dev/null || true
+fi
+for refind in /boot/EFI/refind/refind.conf /boot/efi/EFI/refind/refind.conf; do
+  if [[ -f "${refind}" ]]; then
+    sed -i 's/Arch Linux/UrsaOS/g' "${refind}" 2>/dev/null || true
+  fi
+done
+
+exit 0

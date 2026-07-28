@@ -1,0 +1,29 @@
+QWidget {
+    font-family: "Inter";
+    font-size: 10.5pt;
+}
+
+#sidebarApp {
+    background: #08131f;
+    color: #b9c7d5;
+}
+
+QPushButton {
+    min-height: 34px;
+    padding: 0 16px;
+    border: 1px solid #385264;
+    border-radius: 7px;
+    background: #102434;
+    color: #eef7fa;
+}
+
+QPushButton:hover, QPushButton:focus {
+    border-color: #39b8c8;
+    background: #153044;
+}
+
+QPushButton:default {
+    background: #16899a;
+    border-color: #55d0dc;
+    color: #ffffff;
+}

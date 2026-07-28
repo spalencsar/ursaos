@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Runs inside the new target immediately after unpackfs and before initcpio.
+set -euo pipefail
+
+rm -f \
+  /etc/mkinitcpio.conf.d/archiso.conf \
+  /etc/systemd/system/ursaos-live-setup.service \
+  /etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service \
+  /etc/systemd/system/greetd.service.d/10-ursaos-live.conf \
+  /etc/systemd/system/getty@tty1.service.d/autologin.conf \
+  /etc/systemd/system/getty@tty2.service.d/autologin.conf \
+  /etc/sudoers.d/10-ursaos-live \
+  /etc/ssh/sshd_config.d/10-archiso.conf \
+  /etc/pacman.d/hooks/uncomment-mirrors.hook \
+  /etc/pacman.d/hooks/zzzz99-remove-custom-hooks-from-airootfs.hook \
+  /usr/local/lib/ursaos/prepare-live-user \
+  /usr/local/share/ursaos/greetd-live.toml \
+  /usr/local/bin/ursaos-install \
+  /usr/local/bin/ursaos-install-base \
+  /usr/local/bin/Installation_guide \
+  /usr/local/bin/choose-mirror \
+  /usr/local/bin/livecd-sound \
+  /usr/share/applications/ursaos-install.desktop
+
+rm -rf \
+  /usr/share/ursaos/archinstall \
+  /root/.automated_script.sh \
+  /root/.zlogin \
+  /root/.gnupg \
+  /usr/local/share/livecd-sound \
+  /etc/systemd/system/cloud-init.target.wants \
+  /etc/systemd/network \
+  /etc/systemd/networkd.conf.d \
+  /etc/systemd/resolved.conf.d \
+  /etc/systemd/journald.conf.d/volatile-storage.conf \
+  /etc/systemd/logind.conf.d/do-not-suspend.conf
+
+rm -f /etc/motd
+
+for unit in \
+  choose-mirror.service pacman-init.service livecd-talk.service \
+  livecd-alsa-unmuter.service sshd.service systemd-resolved.service \
+  hv_fcopy_daemon.service hv_kvp_daemon.service hv_vss_daemon.service \
+  vboxservice.service vmtoolsd.service vmware-vmblock-fuse.service; do
+  rm -f "/etc/systemd/system/multi-user.target.wants/${unit}"
+done
+
+rm -f \
+  /etc/systemd/system/choose-mirror.service \
+  /etc/systemd/system/pacman-init.service \
+  /etc/systemd/system/livecd-talk.service \
+  /etc/systemd/system/livecd-alsa-unmuter.service \
+  /etc/systemd/system/sound.target.wants/livecd-alsa-unmuter.service \
+  /etc/systemd/system/systemd-gpt-auto-generator \
+  /etc/systemd/system/etc-pacman.d-gnupg.mount
+
+rm -f \
+  /etc/systemd/system/dbus-org.freedesktop.resolve1.service \
+  /etc/systemd/system/systemd-networkd-wait-online.service.d/wait-for-only-one-interface.conf
+
+# Archiso moves the kernel image out of airootfs.sfs and onto the ISO boot
+# tree. The linux package keeps the canonical image alongside its modules;
+# restore it to /boot before Calamares runs mkinitcpio in the copied target.
+kernel_version="$(uname -r)"
+kernel_source="/usr/lib/modules/${kernel_version}/vmlinuz"
+if [[ ! -r "${kernel_source}" ]]; then
+  kernel_source="$(find /usr/lib/modules -mindepth 2 -maxdepth 2 \
+    -type f -name vmlinuz -print -quit)"
+fi
+if [[ -z "${kernel_source}" || ! -r "${kernel_source}" ]]; then
+  echo "UrsaOS installer: target kernel image not found" >&2
+  exit 1
+fi
+# Do not use install(1) or a sparse-aware copy here. The Arch kernel ends in
+# one 512-byte block of zeroes; representing that block as a trailing hole is
+# valid to Linux, but GRUB's Btrfs reader stops at the last allocated extent
+# and reports an unexpected EOF. A block-wise write keeps the final block
+# physically allocated and makes the image readable by GRUB.
+install -d -m755 /boot
+kernel_target="/boot/.vmlinuz-linux.ursaos-new"
+rm -f "${kernel_target}"
+dd if="${kernel_source}" of="${kernel_target}" \
+  bs=1M iflag=fullblock conv=fsync status=none
+chown root:root "${kernel_target}"
+chmod 0644 "${kernel_target}"
+mv -f "${kernel_target}" /boot/vmlinuz-linux
+
+install -Dm644 /usr/share/ursaos-installer/linux.preset \
+  /etc/mkinitcpio.d/linux.preset
+install -Dm644 /usr/share/ursaos/greetd/config.toml \
+  /etc/greetd/config.toml
+
+# NetworkManager owns name resolution in the installed system.
+rm -f /etc/resolv.conf
+ln -s /run/NetworkManager/resolv.conf /etc/resolv.conf

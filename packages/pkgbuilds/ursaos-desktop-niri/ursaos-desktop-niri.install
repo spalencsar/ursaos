@@ -1,0 +1,59 @@
+# shellcheck shell=bash
+
+_enable_login() {
+  # Config
+  if [[ -f /usr/share/ursaos/greetd/config.toml ]]; then
+    install -Dm644 /usr/share/ursaos/greetd/config.toml /etc/greetd/config.toml
+  fi
+
+  # Create greeter user/dirs if packages provide sysusers/tmpfiles
+  if command -v systemd-sysusers >/dev/null 2>&1; then
+    systemd-sysusers 2>/dev/null || true
+  fi
+  if command -v systemd-tmpfiles >/dev/null 2>&1; then
+    systemd-tmpfiles --create 2>/dev/null || true
+  fi
+
+  # Enable greetd via symlink (works in chroot; systemctl enable often fails silently)
+  mkdir -p /etc/systemd/system/multi-user.target.wants
+  if [[ -f /usr/lib/systemd/system/greetd.service ]]; then
+    ln -sfn /usr/lib/systemd/system/greetd.service \
+      /etc/systemd/system/multi-user.target.wants/greetd.service
+  fi
+  systemctl enable greetd.service 2>/dev/null || true
+
+  # Only drop getty@tty1 once greetd is actually enabled
+  if [[ -L /etc/systemd/system/multi-user.target.wants/greetd.service ]] \
+    || [[ -e /etc/systemd/system/multi-user.target.wants/greetd.service ]]; then
+    systemctl disable getty@tty1.service 2>/dev/null || true
+    rm -f /etc/systemd/system/getty.target.wants/getty@tty1.service
+  fi
+}
+
+_apply_dms_branding() {
+  if [[ -x /usr/bin/ursaos-apply-dms-branding ]]; then
+    /usr/bin/ursaos-apply-dms-branding
+  fi
+}
+
+post_install() {
+  _enable_login
+  _apply_dms_branding
+  echo "==> ursaos-desktop-niri: Niri + DMS"
+  echo "    login:  greetd → ursaos-greeter (tuigreet) → ursaos-niri-session"
+  echo "    shell:  DMS after login (niri.service Wants=dms.service)"
+}
+
+post_upgrade() {
+  _enable_login
+  _apply_dms_branding
+}
+
+pre_remove() {
+  rm -f /etc/systemd/system/multi-user.target.wants/greetd.service
+  systemctl disable greetd.service 2>/dev/null || true
+  systemctl enable getty@tty1.service 2>/dev/null || true
+  mkdir -p /etc/systemd/system/getty.target.wants
+  ln -sfn /usr/lib/systemd/system/getty@.service \
+    /etc/systemd/system/getty.target.wants/getty@tty1.service 2>/dev/null || true
+}

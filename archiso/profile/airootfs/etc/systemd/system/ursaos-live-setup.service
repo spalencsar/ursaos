@@ -1,0 +1,11 @@
+[Unit]
+Description=Prepare the UrsaOS live desktop user
+Before=greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/ursaos/prepare-live-user
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,77 @@
+# UrsaOS · Niri (Niri + DMS)
+
+Default desktop edition for UrsaOS.
+
+## Stack
+
+| Component | Package / role |
+|-----------|----------------|
+| Compositor | `niri` |
+| Shell | `dms-shell` via `dms-shell-niri` (Dank Material Shell) |
+| Login | `greetd` + **tuigreet** → `ursaos-niri-session` |
+| Audio | PipeWire + WirePlumber |
+| Terminal | Alacritty |
+| Browser | Firefox |
+| Identity | `ursaos-base` |
+
+## Install
+
+The live ISO starts this complete desktop automatically as user `ursa`. To
+install the tested live system:
+
+```bash
+ursaos-install
+```
+
+Calamares installs the same **UrsaOS Niri** payload that is running in the live
+session. It does not download the desktop again from Arch mirrors. The
+`ursaos-install-advanced` archinstall path remains available as an expert
+fallback and does require network access.
+
+Automatic installation uses Btrfs and lets the user select Snapper,
+Timeshift, or no snapshot manager before account creation. Snapshot management
+is independent of the Niri/DMS session.
+
+The **Install UrsaOS** application is pinned in the live DMS session. It is
+live-only and is not pinned on the installed target.
+
+The live desktop does not open a terminal automatically. Use Super+T when a
+terminal is wanted; the installed system retains its conditional emergency
+fallback for a failed DMS service.
+
+## After first login
+
+1. **tuigreet** login screen (TUI) → user + password  
+2. **Niri** starts; **DMS** as desktop shell (panel/launcher)  
+3. UrsaOS wallpaper and dark DMS palette are preselected  
+4. Super+Space — app launcher  
+5. Super+T — terminal  
+6. Super+Comma — DMS settings (themes, dock, wallpaper; matugen available)
+
+If you only get a black screen: boot with recovery, check `systemctl status greetd` and that `getty@tty1` is disabled.
+
+The newly built Calamares UEFI ISO has been verified through tuigreet, user
+login and the complete branded Niri+DMS desktop on the installed system,
+without a live hotfix. BIOS remains to be validated separately.
+
+## Config paths
+
+| Path | Purpose |
+|------|---------|
+| `~/.config/niri/config.kdl` | Niri |
+| `~/.config/niri/dms/` | DMS fragments (binds, layout, colors) |
+| `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper/theme state |
+| `/usr/share/backgrounds/ursaos/` | UrsaOS wallpapers |
+| `/etc/skel/.config/niri/` | Defaults for new users |
+
+## Rebuild
+
+```bash
+./scripts/build-package.sh all
+sudo ./scripts/build-iso.sh
+```
+
+## Minimal install (advanced)
+
+Run `ursaos-install-advanced` and choose profile **UrsaOS**
+(`ursaos_profile.py`) instead of **UrsaOS Niri**.

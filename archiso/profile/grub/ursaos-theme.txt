@@ -1,0 +1,73 @@
+title-text: ""
+desktop-color: "#142641"
+desktop-image: "ursaos-background.png"
+message-font: "UrsaOS Sans Regular 18"
+message-color: "#d7e4ea"
+message-bg-color: "#142641"
+
++ label {
+    left = 0
+    top = 29%
+    width = 100%
+    height = 48
+    text = "UrsaOS Live"
+    align = "center"
+    font = "UrsaOS Sans Bold 30"
+    color = "#f4f7f2"
+}
+
++ label {
+    left = 0
+    top = 35%
+    width = 100%
+    height = 30
+    text = "Sprache wählen  ·  Choose language"
+    align = "center"
+    font = "UrsaOS Sans Regular 18"
+    color = "#9eb6c2"
+}
+
++ boot_menu {
+    left = 24%
+    top = 41%
+    width = 52%
+    height = 18%
+
+    item_height = 34
+    item_padding = 4
+    item_spacing = 4
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    item_font = "UrsaOS Sans Regular 18"
+    item_color = "#d7e4ea"
+    selected_item_font = "UrsaOS Sans Bold 18"
+    selected_item_color = "#29d6e7"
+    selected_item_pixmap_style = "highlight_*.png"
+    menu_pixmap_style = "panel_*.png"
+    scrollbar = false
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 32%
+    top = 63%
+    width = 36%
+    height = 18
+    show_text = true
+    font = "UrsaOS Sans Regular 18"
+    text_color = "#78909d"
+    align = "center"
+    text = "@TIMEOUT_NOTIFICATION_MIDDLE@"
+}
+
++ label {
+    left = 0
+    top = 74%
+    width = 100%
+    height = 24
+    text = "↑ ↓  Auswahl        Enter  Start"
+    align = "center"
+    font = "UrsaOS Sans Regular 18"
+    color = "#9eb6c2"
+}

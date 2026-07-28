@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Install ursaos-base into a mounted target root (default: /mnt).
+# Run from the UrsaOS live ISO after pacstrap.
+set -euo pipefail
+
+TARGET="${1:-/mnt}"
+REPO=/srv/ursaos/repo
+
+die() { echo "error: $*" >&2; exit 1; }
+
+[[ "$(id -u)" -eq 0 ]] || die "run as root"
+[[ -d "${TARGET}/etc" ]] || die "'${TARGET}' does not look like a pacstrapped root (missing etc/)"
+[[ -d "${REPO}" ]] || die "live repo missing at ${REPO}"
+
+shopt -s nullglob
+pkgs=( "${REPO}"/ursaos-base-*.pkg.tar.zst )
+[[ ${#pkgs[@]} -gt 0 ]] || die "no ursaos-base package in ${REPO}"
+
+echo "==> Installing $(basename "${pkgs[0]}") into ${TARGET}"
+
+mkdir -p "${TARGET}/root"
+cp -f "${pkgs[0]}" "${TARGET}/root/"
+
+# Install inside the target (uses target's pacman DB)
+if command -v arch-chroot >/dev/null 2>&1; then
+  arch-chroot "${TARGET}" pacman -U --noconfirm "/root/$(basename "${pkgs[0]}")"
+else
+  pacman -U --noconfirm --root "${TARGET}" --dbpath "${TARGET}/var/lib/pacman" \
+    --cachedir "${TARGET}/var/cache/pacman/pkg" "${pkgs[0]}"
+fi
+
+# Branding safety net
+if [[ -x "${TARGET}/usr/bin/ursaos-apply-branding" ]]; then
+  arch-chroot "${TARGET}" /usr/bin/ursaos-apply-branding || true
+fi
+
+if [[ ! -s "${TARGET}/etc/hostname" ]]; then
+  echo 'ursaos' > "${TARGET}/etc/hostname"
+fi
+
+echo
+echo "==> Done. Verify after reboot:  cat /etc/os-release"
+echo "    Still needed: locale, users, bootloader (see Arch / UrsaOS install docs)."
