@@ -63,7 +63,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] Version-aware repository refresh and newest-package ISO staging
 - [ ] Public signed package repository
 - [ ] CI ISO builds
-- [ ] Public download page / checksums
+- [x] Public GitHub development release / checksums
 
 ## Later
 

@@ -1,9 +1,11 @@
 # Changelog
 
 All notable project changes will be documented in this file. UrsaOS has not
-made a stable release yet; current work remains under **Unreleased**.
+made a stable release yet; published builds are development previews.
 
 ## Unreleased
+
+## 0.1.0-alpha.1 — 2026-07-28
 
 ### Added
 

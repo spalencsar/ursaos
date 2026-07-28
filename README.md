@@ -102,10 +102,12 @@ See [`docs/install.md`](docs/install.md) and [`docs/desktop-niri.md`](docs/deskt
 
 ## Status
 
-Early development. A freshly built ISO containing `ursaos-installer 0.1.0-10`
-has passed the complete Calamares UEFI path through Btrfs + Snapper
+UrsaOS remains in early development. The first public development preview is
+[v0.1.0-alpha.1](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-alpha.1).
+Its Calamares UEFI path has been validated through Btrfs + Snapper
 installation, GRUB boot, tuigreet, user login and the Niri+DMS desktop. BIOS
-installation remains unvalidated. UrsaOS is not a released distribution yet.
+installation remains unvalidated; this preview is not intended for production
+systems.
 
 ## License
 
