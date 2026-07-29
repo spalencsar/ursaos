@@ -31,6 +31,7 @@ sha256sum out/ursaos-*.iso
 - [ ] UEFI branded GRUB: German and English entries.
 - [ ] BIOS Syslinux: German and English entries.
 - [ ] Niri+DMS starts without an automatic terminal.
+- [ ] `ldd /usr/bin/calamares` reports no missing library and the installer opens.
 - [ ] NetworkManager controls networking; DMS sees network devices.
 - [ ] Safe console starts with `ursaos_console=1` and skips greetd.
 
@@ -40,6 +41,8 @@ sha256sum out/ursaos-*.iso
 - [ ] Installer completes, ISO is ejected and target GRUB loads the kernel.
 - [ ] tuigreet accepts the created user and starts branded Niri+DMS.
 - [ ] Root password behavior matches the installer selection.
+- [ ] The fresh target completes an official `pacman` package transaction
+      without PGP import prompts or `unknown trust` errors.
 - [ ] Snapper config, cleanup/timeline timers and Btrfs Assistant are present.
 - [ ] Timeshift and no-snapshot paths are smoke-tested when changed.
 - [ ] BIOS installation is tested before claiming BIOS support for a release.

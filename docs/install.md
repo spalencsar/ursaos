@@ -93,12 +93,20 @@ ursaos-install-base /mnt
 ```bash
 cat /etc/os-release    # ID=ursaos
 pacman -Q ursaos-base ursaos-desktop-niri niri dms-shell-niri
+sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
 
-The UEFI default path has been validated from a newly built ISO containing
-`ursaos-installer 0.1.0-10`: Calamares, Btrfs + Snapper, GRUB, tuigreet, user
-login and the branded Niri+DMS desktop all completed without a live hotfix.
-BIOS installation remains a separate test item.
+The UEFI default path through Calamares, Btrfs + Snapper, GRUB, tuigreet, user
+login and the branded Niri+DMS desktop has been validated repeatedly. The
+first public alpha used `ursaos-installer 0.1.0-10`; `0.1.0-11` added a
+persistent target Pacman keyring. Version `0.1.0-12` also declares the Python
+runtime directly, while the ISO build rejects stale or ABI-incomplete
+Calamares packages. The BIOS path through MBR GRUB, reboot, login and Niri+DMS
+has been validated after upgrading the running live environment from installer
+`0.1.0-10` to `0.1.0-11`. A clean release-candidate ISO containing
+`0.1.0-12` directly still needs the same BIOS and UEFI verification. The
+installed BIOS target also completed `sudo pacman -Syu` successfully, confirming
+that the persistent target keyring trusts official Arch package signatures.
 
 ## Build (developers)
 

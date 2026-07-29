@@ -5,6 +5,14 @@ made a stable release yet; published builds are development previews.
 
 ## Unreleased
 
+### Fixed
+
+- ISO builds now rebuild stale UrsaOS packages and reject a Calamares binary
+  with unresolved runtime libraries, preventing Python ABI mismatches.
+- Calamares now replaces the temporary live Pacman keyring with a persistent
+  target keyring, preventing `unknown trust` failures after installation; an
+  installed BIOS target completed a full `pacman -Syu` successfully.
+
 ## 0.1.0-alpha.1 — 2026-07-28
 
 ### Added
