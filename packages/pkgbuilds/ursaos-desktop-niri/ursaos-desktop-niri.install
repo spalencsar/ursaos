@@ -36,8 +36,22 @@ _apply_dms_branding() {
   fi
 }
 
+_enable_bluetooth() {
+  # Enable BlueZ without requiring a running systemd instance. This also works
+  # while pacman installs the desktop package into an image or chroot.
+  if [[ -f /usr/lib/systemd/system/bluetooth.service ]]; then
+    mkdir -p /etc/systemd/system/bluetooth.target.wants
+    ln -sfn /usr/lib/systemd/system/bluetooth.service \
+      /etc/systemd/system/bluetooth.target.wants/bluetooth.service
+    ln -sfn /usr/lib/systemd/system/bluetooth.service \
+      /etc/systemd/system/dbus-org.bluez.service
+  fi
+  systemctl enable bluetooth.service 2>/dev/null || true
+}
+
 post_install() {
   _enable_login
+  _enable_bluetooth
   _apply_dms_branding
   echo "==> ursaos-desktop-niri: Niri + DMS"
   echo "    login:  greetd → ursaos-greeter (tuigreet) → ursaos-niri-session"
@@ -46,6 +60,7 @@ post_install() {
 
 post_upgrade() {
   _enable_login
+  _enable_bluetooth
   _apply_dms_branding
 }
 

@@ -19,6 +19,11 @@ made a stable release yet; published builds are development previews.
   to `bat --style header,snip,changes` without replacing `/usr/bin/cat`.
 - Replaced Alacritty with a branded Kitty configuration across Niri, DMS, the
   emergency fallback and the advanced archinstall profile.
+- Added a compact everyday desktop set: Nautilus with MTP support, File Roller,
+  Loupe, Papers, Celluloid, GNOME Text Editor and Calculator, plus common free
+  archive tools.
+- Added BlueZ and its command-line utilities and enabled the Bluetooth service
+  for the DMS Bluetooth controls.
 
 ### Changed
 

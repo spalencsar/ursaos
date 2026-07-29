@@ -13,6 +13,10 @@ Default desktop edition for UrsaOS.
 | Terminal | Kitty with UrsaOS defaults and Fish shell integration |
 | CLI shell | Fish + Starship + Bat + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
+| Files | Nautilus + GVfs/MTP + File Roller |
+| Viewers | Loupe, Papers and Celluloid |
+| Utilities | GNOME Text Editor and Calculator |
+| Bluetooth | BlueZ backend enabled for DMS |
 | Identity | `ursaos-base` |
 
 ## Install

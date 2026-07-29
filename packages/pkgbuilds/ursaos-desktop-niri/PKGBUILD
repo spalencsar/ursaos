@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-niri
 pkgver=0.2.0
-pkgrel=6
+pkgrel=7
 pkgdesc='UrsaOS Niri edition — Niri + Dank Material Shell (DMS) desktop stack'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -30,6 +30,20 @@ depends=(
   wl-clipboard
   kitty
   firefox
+  nautilus
+  gvfs-mtp
+  file-roller
+  xdg-user-dirs
+  loupe
+  papers
+  celluloid
+  gnome-text-editor
+  gnome-calculator
+  bluez
+  bluez-utils
+  7zip
+  unzip
+  unrar-free
   noto-fonts
   noto-fonts-emoji
   inter-font
@@ -40,7 +54,6 @@ depends=(
 )
 optdepends=(
   'thunar: file manager'
-  'nautilus: GNOME file manager'
   'imv: image viewer'
   'mpv: media player'
 )
