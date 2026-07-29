@@ -5,6 +5,8 @@ made a stable release yet; published builds are development previews.
 
 ## Unreleased
 
+## 0.1.0-alpha.2 — 2026-07-29
+
 ### Fixed
 
 - ISO builds now rebuild stale UrsaOS packages and reject a Calamares binary
@@ -12,6 +14,12 @@ made a stable release yet; published builds are development previews.
 - Calamares now replaces the temporary live Pacman keyring with a persistent
   target keyring, preventing `unknown trust` failures after installation; an
   installed BIOS target completed a full `pacman -Syu` successfully.
+
+### Validation
+
+- The release ISO boots through both UEFI GRUB and BIOS Syslinux.
+- The BIOS/MBR installation path completed installation, reboot, login and the
+  branded Niri+DMS desktop during development testing.
 
 ## 0.1.0-alpha.1 — 2026-07-28
 
