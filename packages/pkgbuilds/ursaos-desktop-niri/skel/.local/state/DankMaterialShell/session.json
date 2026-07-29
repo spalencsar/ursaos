@@ -2,7 +2,7 @@
   "isLightMode": false,
   "doNotDisturb": false,
   "doNotDisturbUntil": 0,
-  "terminalOverride": "",
+  "terminalOverride": "kitty",
   "wallpaperPath": "/usr/share/backgrounds/ursaos/ursa-major.png",
   "perMonitorWallpaper": false,
   "monitorWallpapers": {},

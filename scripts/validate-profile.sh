@@ -112,6 +112,25 @@ else
   bad "pkg ursaos-desktop-niri missing from live image"
 fi
 
+desktop_dir="${ROOT}/packages/pkgbuilds/ursaos-desktop-niri"
+if grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
+  && ! grep -q '^  alacritty$' "${desktop_dir}/PKGBUILD" \
+  && [[ -f "${desktop_dir}/skel/.config/kitty/kitty.conf" ]] \
+  && grep -q 'TERMINAL "kitty"' \
+    "${desktop_dir}/skel/.config/niri/config.kdl" \
+  && grep -q 'exec kitty' "${desktop_dir}/skel/.config/niri/config.kdl" \
+  && grep -q 'spawn "kitty"' \
+    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
+  && grep -q '"terminalOverride": "kitty"' \
+    "${desktop_dir}/skel/.local/state/DankMaterialShell/session.json" \
+  && grep -q "'kitty'" "${ROOT}/configs/archinstall/ursaos_niri_profile.py" \
+  && ! grep -q "'alacritty'" \
+    "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
+  ok "Kitty is the consistent terminal default across Niri, DMS and archinstall"
+else
+  bad "Kitty terminal default is incomplete or Alacritty remains required"
+fi
+
 base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
 if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q '^  bat$' "${base_dir}/PKGBUILD" \
@@ -291,11 +310,11 @@ else
   bad "live greetd session is not configured for user ursa"
 fi
 
-if grep -q "spawn-sh-at-startup .*dms\\\\.service.*alacritty/d" \
+if grep -q "spawn-sh-at-startup .*dms\\\\.service.*kitty/d" \
   "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user"; then
-  ok "live setup suppresses the timed Alacritty fallback"
+  ok "live setup suppresses the timed Kitty fallback"
 else
-  bad "live setup does not suppress the timed Alacritty fallback"
+  bad "live setup does not suppress the timed Kitty fallback"
 fi
 
 if grep -q 'ursaos_lang=de' "${PROFILE}/grub/grub.cfg" \

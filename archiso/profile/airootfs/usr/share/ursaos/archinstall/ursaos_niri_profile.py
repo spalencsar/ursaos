@@ -45,7 +45,7 @@ class UrsaOSNiriProfile(Profile):
 				'cava',
 				'qt6-multimedia',
 				'qt6-multimedia-ffmpeg',
-				'alacritty',
+				'kitty',
 				'firefox',
 				'noto-fonts',
 				'noto-fonts-emoji',
@@ -85,6 +85,8 @@ class UrsaOSNiriProfile(Profile):
 		"""Copy Niri/DMS defaults into each created user home."""
 		skel_niri = install_session.target / 'etc/skel/.config/niri'
 		skel_fish = install_session.target / 'etc/skel/.config/fish'
+		skel_kitty = install_session.target / 'etc/skel/.config/kitty'
+		skel_starship = install_session.target / 'etc/skel/.config/starship.toml'
 		skel_systemd = install_session.target / 'etc/skel/.config/systemd/user'
 		skel_dms_state = install_session.target / 'etc/skel/.local/state/DankMaterialShell'
 
@@ -115,6 +117,18 @@ class UrsaOSNiriProfile(Profile):
 					shutil.rmtree(fish_dest)
 				fish_dest.parent.mkdir(parents=True, exist_ok=True)
 				shutil.copytree(skel_fish, fish_dest)
+
+			if skel_kitty.is_dir():
+				kitty_dest = home / '.config/kitty'
+				if kitty_dest.exists():
+					shutil.rmtree(kitty_dest)
+				kitty_dest.parent.mkdir(parents=True, exist_ok=True)
+				shutil.copytree(skel_kitty, kitty_dest)
+
+			if skel_starship.is_file():
+				starship_dest = home / '.config/starship.toml'
+				starship_dest.parent.mkdir(parents=True, exist_ok=True)
+				shutil.copy2(skel_starship, starship_dest)
 
 			install_session.arch_chroot(
 				f'usermod --shell /usr/bin/fish {user.username}'

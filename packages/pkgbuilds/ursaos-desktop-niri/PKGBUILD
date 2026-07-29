@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-niri
 pkgver=0.2.0
-pkgrel=4
+pkgrel=6
 pkgdesc='UrsaOS Niri edition — Niri + Dank Material Shell (DMS) desktop stack'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -28,7 +28,7 @@ depends=(
   wtype
   brightnessctl
   wl-clipboard
-  alacritty
+  kitty
   firefox
   noto-fonts
   noto-fonts-emoji
@@ -43,7 +43,6 @@ optdepends=(
   'nautilus: GNOME file manager'
   'imv: image viewer'
   'mpv: media player'
-  'ghostty: alternative terminal'
 )
 install=ursaos-desktop-niri.install
 
@@ -105,6 +104,7 @@ EOF
 |------|---------|
 | `~/.config/niri/config.kdl` | Niri main config |
 | `~/.config/niri/dms/` | DMS layout / binds / colors |
+| `~/.config/kitty/kitty.conf` | Kitty terminal defaults |
 | `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper and theme state |
 | `/etc/skel/.config/niri/` | Defaults for new users |
 
@@ -118,6 +118,9 @@ EOF
 
 ```bash
 cp -an /etc/skel/.config/niri ~/.config/
+cp -an /etc/skel/.config/kitty ~/.config/
+cp -an /etc/skel/.config/fish ~/.config/
+cp -an /etc/skel/.config/starship.toml ~/.config/
 cp -an /etc/skel/.config/systemd ~/.config/
 mkdir -p ~/.local/state
 cp -an /etc/skel/.local/state/DankMaterialShell ~/.local/state/

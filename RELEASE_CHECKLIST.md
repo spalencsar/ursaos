@@ -31,6 +31,8 @@ sha256sum out/ursaos-*.iso
 - [ ] UEFI branded GRUB: German and English entries.
 - [ ] BIOS Syslinux: German and English entries.
 - [ ] Niri+DMS starts without an automatic terminal.
+- [ ] Super+T and DMS `Terminal=true` launch Kitty; its UrsaOS configuration
+      opens Fish with the branded Starship prompt.
 - [ ] `ldd /usr/bin/calamares` reports no missing library and the installer opens.
 - [ ] NetworkManager controls networking; DMS sees network devices.
 - [ ] Safe console starts with `ursaos_console=1` and skips greetd.

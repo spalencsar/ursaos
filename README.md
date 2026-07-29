@@ -25,6 +25,7 @@ app names.
 - Rolling-release system on Arch foundations
 - Own branding and packages (`ursaos-base`, `ursaos-desktop-niri`, `ursaos-update`)
 - Flatpak plus source-built Yay and Paru helpers for optional user-managed software
+- Kitty terminal with Fish, branded Starship, command-not-found and Bat defaults
 - Graphical Try & Install ISO via **archiso**
 - Graphical installation (`ursaos-install` / Calamares)
 - Btrfs by default with Snapper, Timeshift, or no snapshot manager

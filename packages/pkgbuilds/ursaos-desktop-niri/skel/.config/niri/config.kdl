@@ -160,6 +160,7 @@ overview {
 // This line starts waybar, a commonly used bar for Wayland compositors.
 environment {
   XDG_CURRENT_DESKTOP "niri"
+  TERMINAL "kitty"
 }
 hotkey-overlay {
     skip-at-startup
@@ -239,7 +240,6 @@ window-rule {
 }
 window-rule {
     match app-id=r#"^org\.wezfurlong\.wezterm$"#
-    match app-id="Alacritty"
     match app-id="zen"
     match app-id="com.mitchellh.ghostty"
     match app-id="kitty"
@@ -280,4 +280,4 @@ include "dms/cursor.kdl"
 
 // DMS is started exactly once through niri.service.wants/dms.service.
 // If that service fails, leave the user a terminal instead of an empty session.
-spawn-sh-at-startup "sleep 3; systemctl --user is-active --quiet dms.service || exec alacritty"
+spawn-sh-at-startup "sleep 3; systemctl --user is-active --quiet dms.service || exec kitty"

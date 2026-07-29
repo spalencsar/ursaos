@@ -10,7 +10,7 @@ Default desktop edition for UrsaOS.
 | Shell | `dms-shell` via `dms-shell-niri` (Dank Material Shell) |
 | Login | `greetd` + **tuigreet** → `ursaos-niri-session` |
 | Audio | PipeWire + WirePlumber |
-| Terminal | Alacritty |
+| Terminal | Kitty with UrsaOS defaults and Fish shell integration |
 | CLI shell | Fish + Starship + Bat + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
 | Identity | `ursaos-base` |
@@ -47,7 +47,7 @@ fallback for a failed DMS service.
 3. UrsaOS wallpaper and dark DMS palette are preselected  
 4. Super+Space — app launcher  
 5. Super+T — terminal  
-6. Alacritty opens Fish with Starship; `cat` expands to the styled `bat`
+6. Kitty opens Fish with Starship; `cat` expands to the styled `bat`
    viewer and unknown commands can be resolved through `pkgfile`
 7. Super+Comma — DMS settings (themes, dock, wallpaper; matugen available)
 
@@ -66,6 +66,7 @@ BIOS Syslinux.
 | `~/.config/niri/dms/` | DMS fragments (binds, layout, colors) |
 | `~/.config/fish/config.fish` | Fish, Starship and command-not-found initialization |
 | `~/.config/starship.toml` | UrsaOS prompt colors, layout and status modules |
+| `~/.config/kitty/kitty.conf` | UrsaOS terminal colors, tabs and key bindings |
 | `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper/theme state |
 | `/usr/share/backgrounds/ursaos/` | UrsaOS wallpapers |
 | `/etc/skel/.config/niri/` | Defaults for new users |
