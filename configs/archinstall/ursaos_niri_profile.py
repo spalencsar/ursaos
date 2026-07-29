@@ -29,6 +29,8 @@ class UrsaOSNiriProfile(Profile):
 			ProfileType.WindowMgr,
 			packages=[
 				# Fallback if local metapackage is missing — still get a usable stack
+				'fish',
+				'pkgfile',
 				'niri',
 				'dms-shell-niri',
 				'polkit',
@@ -82,6 +84,7 @@ class UrsaOSNiriProfile(Profile):
 	def provision(self, install_session: Installer, users: list[User]) -> None:
 		"""Copy Niri/DMS defaults into each created user home."""
 		skel_niri = install_session.target / 'etc/skel/.config/niri'
+		skel_fish = install_session.target / 'etc/skel/.config/fish'
 		skel_systemd = install_session.target / 'etc/skel/.config/systemd/user'
 		skel_dms_state = install_session.target / 'etc/skel/.local/state/DankMaterialShell'
 
@@ -105,6 +108,17 @@ class UrsaOSNiriProfile(Profile):
 					shutil.copytree(skel_systemd, sys_dest, symlinks=True)
 			else:
 				self._seed_minimal_config(home)
+
+			if skel_fish.is_dir():
+				fish_dest = home / '.config/fish'
+				if fish_dest.exists():
+					shutil.rmtree(fish_dest)
+				fish_dest.parent.mkdir(parents=True, exist_ok=True)
+				shutil.copytree(skel_fish, fish_dest)
+
+			install_session.arch_chroot(
+				f'usermod --shell /usr/bin/fish {user.username}'
+			)
 
 			if skel_dms_state.is_dir():
 				dms_state_dest = home / '.local/state/DankMaterialShell'

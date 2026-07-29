@@ -1,13 +1,37 @@
+# shellcheck shell=bash
+
+_configure_fish() {
+  # Default for users created after package installation. Existing accounts
+  # are intentionally not changed during upgrades.
+  if [[ -x /usr/bin/fish ]] && command -v useradd >/dev/null 2>&1; then
+    useradd -D -s /usr/bin/fish
+  fi
+
+  mkdir -p /etc/systemd/system/multi-user.target.wants
+  if [[ -f /usr/lib/systemd/system/pkgfile-update.timer ]]; then
+    ln -sfn /usr/lib/systemd/system/pkgfile-update.timer \
+      /etc/systemd/system/multi-user.target.wants/pkgfile-update.timer
+  fi
+  systemctl enable pkgfile-update.timer 2>/dev/null || true
+}
+
 post_install() {
   /usr/bin/ursaos-apply-branding || true
+  _configure_fish
   echo "==> ursaos-base: branding applied (ID=ursaos, bootloader titles if present)"
 }
 
 post_upgrade() {
   /usr/bin/ursaos-apply-branding || true
+  _configure_fish
 }
 
 pre_remove() {
+  rm -f /etc/systemd/system/multi-user.target.wants/pkgfile-update.timer
+  if command -v useradd >/dev/null 2>&1 \
+    && useradd -D | grep -qx 'SHELL=/usr/bin/fish'; then
+    useradd -D -s /bin/bash
+  fi
   # Leave identity files; reverting to pure Arch is intentional only if user wants it.
   echo "==> ursaos-base: branding files left in place; restore from filesystem package if needed"
 }

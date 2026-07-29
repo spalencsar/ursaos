@@ -53,6 +53,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] End-to-end: install → graphical login → niri+dms session
 - [ ] Optional later: Hyprland edition (`ursaos-desktop-hyprland`)
 - [x] Initial desktop artwork + themed tuigreet
+- [x] Fish as default CLI shell with official `pkgfile` command-not-found integration
 - [x] Initial branded GRUB/Syslinux background
 - [x] Flat branded GRUB language menu (centered logo, text entries, focus bar)
 - [ ] Plymouth transition (optional)

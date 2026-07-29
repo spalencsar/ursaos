@@ -11,6 +11,7 @@ Default desktop edition for UrsaOS.
 | Login | `greetd` + **tuigreet** → `ursaos-niri-session` |
 | Audio | PipeWire + WirePlumber |
 | Terminal | Alacritty |
+| CLI shell | Fish + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
 | Identity | `ursaos-base` |
 
@@ -46,7 +47,8 @@ fallback for a failed DMS service.
 3. UrsaOS wallpaper and dark DMS palette are preselected  
 4. Super+Space — app launcher  
 5. Super+T — terminal  
-6. Super+Comma — DMS settings (themes, dock, wallpaper; matugen available)
+6. Alacritty opens Fish; unknown commands can be resolved through `pkgfile`
+7. Super+Comma — DMS settings (themes, dock, wallpaper; matugen available)
 
 If you only get a black screen: boot with recovery, check `systemctl status greetd` and that `getty@tty1` is disabled.
 
@@ -61,9 +63,18 @@ BIOS Syslinux.
 |------|---------|
 | `~/.config/niri/config.kdl` | Niri |
 | `~/.config/niri/dms/` | DMS fragments (binds, layout, colors) |
+| `~/.config/fish/config.fish` | Fish defaults and command-not-found hook |
 | `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper/theme state |
 | `/usr/share/backgrounds/ursaos/` | UrsaOS wallpapers |
 | `/etc/skel/.config/niri/` | Defaults for new users |
+
+Fresh Calamares and advanced installations use Fish as the account login
+shell. Existing users upgrading `ursaos-base` are not changed automatically;
+they can opt in with:
+
+```bash
+chsh -s /usr/bin/fish
+```
 
 ## Rebuild
 

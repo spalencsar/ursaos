@@ -93,6 +93,7 @@ ursaos-install-base /mnt
 ```bash
 cat /etc/os-release    # ID=ursaos
 pacman -Q ursaos-base ursaos-update ursaos-desktop-niri niri dms-shell-niri
+getent passwd "$USER"  # login shell: /usr/bin/fish
 sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
 

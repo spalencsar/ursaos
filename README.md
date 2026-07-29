@@ -14,6 +14,7 @@ app names.
 | ID           | `ursaos` |
 | Base         | Arch Linux |
 | Desktop      | **Niri + DMS** (edition) |
+| CLI shell    | **Fish** with `pkgfile` command-not-found suggestions |
 | Live         | **Try & Install** with Niri + DMS |
 | Install      | **Calamares** copies the tested live system; no network required during the normal install |
 | Filesystem   | **Btrfs** by default (`@`, `@home`, `@cache`, `@log`) |

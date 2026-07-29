@@ -99,6 +99,30 @@ else
   bad "pkg ursaos-desktop-niri missing from live image"
 fi
 
+base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
+if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  pkgfile$' "${base_dir}/PKGBUILD" \
+  && [[ -f "${base_dir}/config.fish" ]] \
+  && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
+    "${base_dir}/config.fish" \
+  && grep -q 'useradd -D -s /usr/bin/fish' \
+    "${base_dir}/ursaos-base.install" \
+  && grep -q 'pkgfile-update.timer' "${base_dir}/ursaos-base.install" \
+  && grep -q 'ConditionPathExists=!/run/archiso/bootmnt' \
+    "${base_dir}/PKGBUILD" \
+  && grep -q 'shell: /usr/bin/fish' \
+    "${ROOT}/packages/pkgbuilds/ursaos-installer/config/modules/users.conf" \
+  && grep -q -- '--shell /usr/bin/fish' \
+    "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
+  && cmp -s "${ROOT}/configs/archinstall/ursaos_niri_profile.py" \
+    "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_niri_profile.py" \
+  && grep -q 'usermod --shell /usr/bin/fish' \
+    "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
+  ok "Fish and pkgfile command-not-found are consistent across user creation paths"
+else
+  bad "Fish default shell or command-not-found wiring is incomplete"
+fi
+
 if grep -qxF 'ursaos-installer' "${PROFILE}/packages.x86_64" \
   && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-installer/config/settings.conf" ]] \
   && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-installer/prepare-target" ]] \

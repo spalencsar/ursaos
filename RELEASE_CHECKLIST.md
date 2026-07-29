@@ -40,6 +40,8 @@ sha256sum out/ursaos-*.iso
 - [ ] Calamares erase-disk install with Btrfs + Snapper.
 - [ ] Installer completes, ISO is ejected and target GRUB loads the kernel.
 - [ ] tuigreet accepts the created user and starts branded Niri+DMS.
+- [ ] The created user has `/usr/bin/fish` as login shell; an unknown command
+      produces `pkgfile` package suggestions after its database update.
 - [ ] Root password behavior matches the installer selection.
 - [ ] The fresh target completes an official `pacman` package transaction
       without PGP import prompts or `unknown trust` errors.

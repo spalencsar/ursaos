@@ -9,6 +9,8 @@ made a stable release yet; published builds are development previews.
 
 - Added `ursaos-update`, a manually started system updater plus a user timer
   that only checks for updates and displays desktop notifications.
+- Added Fish as the default shell for new UrsaOS users with the official
+  `pkgfile` command-not-found integration and database update timer.
 
 ### Changed
 

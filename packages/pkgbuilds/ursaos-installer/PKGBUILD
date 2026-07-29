@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-installer
 pkgver=0.1.0
-pkgrel=13
+pkgrel=14
 _calamares_ver=3.4.2
 pkgdesc='UrsaOS graphical live-system installer powered by Calamares'
 arch=('x86_64')

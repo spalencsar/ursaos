@@ -50,7 +50,7 @@ install -Dm0644 /usr/local/share/ursaos/greetd-live.toml /etc/greetd/config.toml
 
 if ! id -u "${live_user}" >/dev/null 2>&1; then
   useradd --create-home --user-group --groups wheel \
-    --shell /usr/bin/bash --comment 'UrsaOS Live User' "${live_user}"
+    --shell /usr/bin/fish --comment 'UrsaOS Live User' "${live_user}"
 fi
 
 for live_group in audio input render video; do

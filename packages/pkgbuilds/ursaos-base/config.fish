@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Fish defaults
+
+# Keep interactive terminals quiet; the desktop already provides the UrsaOS
+# welcome experience.
+set -g fish_greeting
+set -gx SHELL /usr/bin/fish
+
+# Official Arch command-not-found integration. pkgfile-update.timer keeps its
+# database current on installed systems.
+if status is-interactive; and test -r /usr/share/doc/pkgfile/command-not-found.fish
+    source /usr/share/doc/pkgfile/command-not-found.fish
+end
