@@ -5,6 +5,10 @@ made a stable release yet; published builds are development previews.
 
 ## Unreleased
 
+### Changed
+
+- Enabled Arch Linux's `[multilib]` repository in the live ISO Pacman profile.
+
 ### Fixed
 
 - Rebuilt `ursaos-installer` as `0.1.0-13` against the current Arch Python ABI
