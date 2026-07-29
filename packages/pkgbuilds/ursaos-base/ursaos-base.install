@@ -28,6 +28,18 @@ _configure_pacman() {
       s|^#Include = /etc/pacman.d/mirrorlist$|Include = /etc/pacman.d/mirrorlist|
     }' "${conf}"
   fi
+
+  sed -i '/^# BEGIN URSAOS_REPOSITORY$/,/^# END URSAOS_REPOSITORY$/d' "${conf}"
+  if ! grep -q '^\[ursaos\]$' "${conf}"; then
+    cat >> "${conf}" << 'EOF'
+
+# BEGIN URSAOS_REPOSITORY
+[ursaos]
+SigLevel = Required DatabaseOptional
+Server = https://repo.ursaos.dev/$arch
+# END URSAOS_REPOSITORY
+EOF
+  fi
 }
 
 post_install() {
@@ -48,6 +60,10 @@ pre_remove() {
   if command -v useradd >/dev/null 2>&1 \
     && useradd -D | grep -qx 'SHELL=/usr/bin/fish'; then
     useradd -D -s /bin/bash
+  fi
+  if [[ -f /etc/pacman.conf ]]; then
+    sed -i '/^# BEGIN URSAOS_REPOSITORY$/,/^# END URSAOS_REPOSITORY$/d' \
+      /etc/pacman.conf
   fi
   # Leave identity files; reverting to pure Arch is intentional only if user wants it.
   echo "==> ursaos-base: branding files left in place; restore from filesystem package if needed"

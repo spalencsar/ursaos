@@ -7,6 +7,8 @@ made a stable release yet; published builds are development previews.
 
 ### Added
 
+- Added the dedicated `ursaos-keyring` package and signed public package
+  repository at `repo.ursaos.dev` for UrsaOS-owned package updates.
 - Added `ursaos-update`, a manually started system updater plus a user timer
   that only checks for updates and displays desktop notifications.
 - Added Fish as the default shell for new UrsaOS users with the official
@@ -30,6 +32,9 @@ made a stable release yet; published builds are development previews.
 
 ### Changed
 
+- Installed systems now persist the official `[ursaos]` Pacman repository;
+  package signatures are mandatory and Calamares populates both Arch and
+  UrsaOS keyrings in the target.
 - Enabled Arch Linux's `[multilib]` repository in both the ISO build profile
   and the Pacman configuration used by the live and installed systems.
 

@@ -23,7 +23,7 @@ app names.
 ## Goals
 
 - Rolling-release system on Arch foundations
-- Own branding and packages (`ursaos-base`, `ursaos-desktop-niri`, `ursaos-update`)
+- Own branding and packages (`ursaos-base`, `ursaos-keyring`, `ursaos-desktop-niri`, `ursaos-update`)
 - Flatpak plus source-built Yay and Paru helpers for optional user-managed software
 - Preinstalled BearHub graphical package manager, maintained as a pinned UrsaOS package
 - Kitty terminal with Fish, branded Starship, command-not-found and Bat defaults
@@ -104,6 +104,10 @@ desktop notification when updates are available. Updates are never installed
 automatically. Start **Update UrsaOS** from the application launcher or run
 `ursaos-update`; the normal sudo password is still required. See
 [`docs/updates.md`](docs/updates.md).
+
+Official UrsaOS packages are delivered from the signed repository at
+`https://repo.ursaos.dev/x86_64`. The `ursaos-keyring` package installs the
+dedicated repository key; package signatures are mandatory.
 
 Flatpak, Yay and Paru are available after installation. Yay and Paru remain
 manual tools: UrsaOS does not install AUR software automatically and AUR

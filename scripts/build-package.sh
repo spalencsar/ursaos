@@ -12,6 +12,7 @@ REPO_DIR="${ROOT}/packages/repo"
 # Build order matters. The installer is built last because it reuses UrsaOS
 # desktop branding at runtime and is only installed into the live image.
 ALL_PKGS=(
+  ursaos-keyring
   ursaos-yay
   ursaos-paru
   ursaos-bearhub

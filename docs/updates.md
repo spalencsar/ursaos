@@ -12,6 +12,20 @@ UrsaOS follows Arch Linux's full-system upgrade model. The installed
 
 No automatic update service and no passwordless Pacman sudo rule are shipped.
 
+## Official UrsaOS repository
+
+Installed systems use the HTTPS repository below for UrsaOS-owned packages:
+
+```ini
+[ursaos]
+SigLevel = Required DatabaseOptional
+Server = https://repo.ursaos.dev/$arch
+```
+
+`ursaos-keyring` installs the trusted UrsaOS repository key. Package
+signatures are required; the database signature is verified when present.
+Arch packages continue to come directly from the official Arch repositories.
+
 ## Manual update
 
 Open **Update UrsaOS** in the launcher or run:

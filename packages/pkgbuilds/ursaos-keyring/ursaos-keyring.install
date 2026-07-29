@@ -1,0 +1,15 @@
+# shellcheck shell=sh
+
+_populate_ursaos_keyring() {
+  if [ -x usr/bin/pacman-key ] && [ -d etc/pacman.d/gnupg ]; then
+    usr/bin/pacman-key --populate ursaos
+  fi
+}
+
+post_install() {
+  _populate_ursaos_keyring
+}
+
+post_upgrade() {
+  _populate_ursaos_keyring
+}

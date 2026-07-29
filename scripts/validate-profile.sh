@@ -93,6 +93,21 @@ else
   bad "pkg ursaos-base missing from packages.x86_64"
 fi
 
+keyring_dir="${ROOT}/packages/pkgbuilds/ursaos-keyring"
+if grep -qxF 'ursaos-keyring' "${PROFILE}/packages.x86_64" \
+  && [[ -f "${keyring_dir}/ursaos-repo-key.pub" ]] \
+  && [[ -f "${keyring_dir}/ursaos-trusted" ]] \
+  && grep -q '50585A5A4E4CD873CA5082E89B68D258BDA39AB3:4:' \
+    "${keyring_dir}/ursaos-trusted" \
+  && grep -q '^  ursaos-keyring$' \
+    "${ROOT}/packages/pkgbuilds/ursaos-base/PKGBUILD" \
+  && grep -qF 'Server = https://repo.ursaos.dev/$arch' \
+    "${ROOT}/packages/pkgbuilds/ursaos-base/ursaos-base.install"; then
+  ok "signed public UrsaOS repository and keyring are wired"
+else
+  bad "UrsaOS repository keyring or persistent Pacman configuration is incomplete"
+fi
+
 if grep -qxF 'ursaos-yay' "${PROFILE}/packages.x86_64" \
   && grep -qxF 'ursaos-paru' "${PROFILE}/packages.x86_64" \
   && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" ]] \
@@ -260,8 +275,8 @@ fi
 
 if grep -q 'rm -rf /etc/pacman.d/gnupg' "${calamares_dir}/prepare-target" \
   && grep -q 'pacman-key --init' "${calamares_dir}/prepare-target" \
-  && grep -q 'pacman-key --populate archlinux' "${calamares_dir}/prepare-target"; then
-  ok "Calamares replaces the temporary live Pacman keyring in the target"
+  && grep -q 'pacman-key --populate archlinux ursaos' "${calamares_dir}/prepare-target"; then
+  ok "Calamares replaces and populates the Arch and UrsaOS target keyrings"
 else
   bad "Calamares target does not initialize a persistent Pacman keyring"
 fi
@@ -406,7 +421,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update ursaos-yay ursaos-paru ursaos-bearhub; do
+for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-keyring ursaos-installer ursaos-update ursaos-yay ursaos-paru ursaos-bearhub; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 

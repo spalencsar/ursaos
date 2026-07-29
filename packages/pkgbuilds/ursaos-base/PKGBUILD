@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=9
+pkgrel=10
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -22,6 +22,7 @@ depends=(
   htop
   pkgfile
   starship
+  ursaos-keyring
   ursaos-paru
   ursaos-yay
 )

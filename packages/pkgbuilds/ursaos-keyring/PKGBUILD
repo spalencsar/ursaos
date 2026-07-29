@@ -1,0 +1,31 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-keyring
+pkgver=20260729
+pkgrel=1
+pkgdesc='UrsaOS repository signing keys'
+arch=('any')
+url='https://ursaos.dev'
+license=('GPL-3.0-or-later')
+depends=('pacman')
+install=ursaos-keyring.install
+source=(
+  ursaos-repo-key.pub
+  ursaos-trusted
+)
+sha256sums=(
+  SKIP
+  SKIP
+)
+
+package() {
+  install -d "${pkgdir}/usr/share/pacman/keyrings"
+  gpg --batch --yes --dearmor \
+    --output "${pkgdir}/usr/share/pacman/keyrings/ursaos.gpg" \
+    "${srcdir}/ursaos-repo-key.pub"
+  install -Dm644 "${srcdir}/ursaos-trusted" \
+    "${pkgdir}/usr/share/pacman/keyrings/ursaos-trusted"
+  install -Dm644 /dev/null \
+    "${pkgdir}/usr/share/pacman/keyrings/ursaos-revoked"
+  install -Dm644 "${srcdir}/ursaos-repo-key.pub" \
+    "${pkgdir}/usr/share/ursaos/keys/ursaos-repo-key.asc"
+}

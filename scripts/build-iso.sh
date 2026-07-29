@@ -78,7 +78,7 @@ ensure_ursaos_packages() {
 
   local need=0
   local p
-  for p in ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for p in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
     local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
     local pkgver pkgrel
     pkgver="$(sed -n 's/^pkgver=//p' "${pkgbuild}" | head -n 1)"
@@ -116,7 +116,7 @@ ensure_ursaos_packages() {
     repo-add -q ursaos.db.tar.zst "${pkgs[@]}"
   )
 
-  for p in ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for p in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
     local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
     [[ ${#hits[@]} -gt 0 ]] || die "missing ${p} in ${HOST_REPO}"
     local latest
@@ -175,7 +175,7 @@ stage_live_repo() {
   shopt -s nullglob
 
   local package
-  for package in ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for package in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
     local matches=( "${HOST_REPO}/${package}"-*.pkg.tar.zst "${HOST_REPO}/${package}"-*.pkg.tar.xz )
     [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while staging live repo"
     local latest
@@ -193,7 +193,7 @@ stage_live_repo() {
 
 ensure_package_list() {
   local package
-  for package in ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for package in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
     if ! grep -qxF "${package}" "${PROFILE}/packages.x86_64"; then
       echo "${package}" >> "${PROFILE}/packages.x86_64"
       echo "==> Added ${package} to packages.x86_64"

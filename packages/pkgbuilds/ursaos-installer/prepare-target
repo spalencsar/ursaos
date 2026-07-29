@@ -65,7 +65,7 @@ rm -f \
 # persistent target keyring while the Calamares chroot mounts are available.
 rm -rf /etc/pacman.d/gnupg
 /usr/bin/pacman-key --init
-/usr/bin/pacman-key --populate archlinux
+/usr/bin/pacman-key --populate archlinux ursaos
 
 # Archiso moves the kernel image out of airootfs.sfs and onto the ISO boot
 # tree. The linux package keeps the canonical image alongside its modules;

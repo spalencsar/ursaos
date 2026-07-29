@@ -53,6 +53,9 @@ sha256sum out/ursaos-*.iso
       without PGP import prompts or `unknown trust` errors.
 - [ ] `pacman-conf --repo-list` contains `multilib` and its database
       synchronizes successfully.
+- [ ] `pacman-conf --repo-list` contains `ursaos`; its HTTPS database syncs and
+      a downloaded UrsaOS package validates against `ursaos-keyring` without a
+      trust prompt.
 - [ ] `ursaos-update-check.timer` only reports available updates.
 - [ ] Starting `ursaos-update` manually requests normal sudo authentication;
   no privileged automatic update timer or Pacman sudoers exception is present.
@@ -66,4 +69,6 @@ sha256sum out/ursaos-*.iso
 - [ ] Tag matches the documented release or development milestone.
 - [ ] Release notes describe known limitations and untested paths.
 - [ ] License, source revision and checksum files are included or linked.
+- [ ] The newest supported `ursaos-*` packages and signed databases are
+      published at `repo.ursaos.dev` before announcing package updates.
 - [ ] Security and support policies are visible from the repository front page.

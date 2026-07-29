@@ -33,6 +33,7 @@ finished live system to disk.
 
 ```bash
 ./scripts/build-package.sh all
+# → packages/repo/ursaos-keyring-*.pkg.tar.zst
 # → packages/repo/ursaos-base-*.pkg.tar.zst
 # → packages/repo/ursaos-yay-*.pkg.tar.zst
 # → packages/repo/ursaos-paru-*.pkg.tar.zst
@@ -41,6 +42,21 @@ finished live system to disk.
 # → packages/repo/ursaos-desktop-niri-*.pkg.tar.zst
 # → packages/repo/ursaos-installer-*.pkg.tar.zst
 ```
+
+## Publish the signed package repository
+
+The newest build of each supported `ursaos-*` package is staged, signed and
+uploaded to `repo.ursaos.dev` with:
+
+```bash
+./scripts/publish-repo.sh
+```
+
+This requires the protected UrsaOS repository signing key in the local GPG
+keyring and SFTP access through the SSH host alias `hosting`. Packages and the
+repository database are signed before upload. The public key is published as
+`https://repo.ursaos.dev/ursaos-repo-key.asc`; its primary fingerprint is
+`5058 5A5A 4E4C D873 CA50 82E8 9B68 D258 BDA3 9AB3`.
 
 ## Build ISO
 

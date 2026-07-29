@@ -92,10 +92,10 @@ ursaos-install-base /mnt
 
 ```bash
 cat /etc/os-release    # ID=ursaos
-pacman -Q ursaos-base ursaos-update ursaos-yay ursaos-paru ursaos-bearhub \
+pacman -Q ursaos-base ursaos-keyring ursaos-update ursaos-yay ursaos-paru ursaos-bearhub \
   flatpak starship ursaos-desktop-niri niri dms-shell-niri kitty
 getent passwd "$USER"  # login shell: /usr/bin/fish
-pacman-conf --repo-list # core, extra, multilib
+pacman-conf --repo-list # core, extra, multilib, ursaos
 sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
 
@@ -110,7 +110,10 @@ has been validated after upgrading the running live environment from installer
 through both BIOS Syslinux and UEFI GRUB, and completed a clean installation
 through reboot, tuigreet login and Niri+DMS. The installed BIOS target also
 completed `sudo pacman -Syu` successfully, confirming that the persistent
-target keyring trusts official Arch package signatures.
+Arch keyring works. The next ISO rebuild includes `ursaos-installer 0.1.0-15`,
+the dedicated `ursaos-keyring` and the persistent signed public repository;
+that exact new ISO still requires its normal release-candidate installation
+test.
 
 ## Build (developers)
 

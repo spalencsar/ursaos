@@ -89,9 +89,9 @@ user-facing software sources. AUR builds are not part of the supported Arch or
 UrsaOS repositories; inspect their PKGBUILDs before installing them.
 
 BearHub is installed from the pinned, license-preserving `ursaos-bearhub`
-package rather than automatically from the AUR. Until UrsaOS has a public
-signed package repository, a newer BearHub build is delivered with a new
-UrsaOS package/ISO release; it is not silently replaced by an AUR package.
+package rather than automatically from the AUR. New tested BearHub builds are
+delivered through the signed UrsaOS repository; they are not silently replaced
+by an AUR package.
 
 ## Rebuild
 

@@ -66,7 +66,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] Local custom-package repo layout (`packages/repo`, `ursaos-*` only)
 - [x] Version-aware repository refresh and newest-package ISO staging
 - [x] Manual `ursaos-update` workflow with notification-only update checks
-- [ ] Public signed package repository
+- [x] Public signed package repository (`repo.ursaos.dev`) and dedicated keyring
 - [ ] CI ISO builds
 - [x] Public GitHub development release / checksums
 
