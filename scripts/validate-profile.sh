@@ -93,6 +93,19 @@ else
   bad "pkg ursaos-base missing from packages.x86_64"
 fi
 
+if grep -qxF 'ursaos-yay' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-paru' "${PROFILE}/packages.x86_64" \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" ]] \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-paru/PKGBUILD" ]] \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
+    "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
+    "${ROOT}/packages/pkgbuilds/ursaos-paru/PKGBUILD"; then
+  ok "source-built Yay and Paru packages are present with upstream licenses"
+else
+  bad "Yay/Paru package wiring or license installation is incomplete"
+fi
+
 if grep -qxF 'ursaos-desktop-niri' "${PROFILE}/packages.x86_64"; then
   ok "pkg ursaos-desktop-niri in live image"
 else
@@ -101,10 +114,15 @@ fi
 
 base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
 if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  flatpak$' "${base_dir}/PKGBUILD" \
   && grep -q '^  pkgfile$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  starship$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  ursaos-paru$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  ursaos-yay$' "${base_dir}/PKGBUILD" \
   && [[ -f "${base_dir}/config.fish" ]] \
   && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
     "${base_dir}/config.fish" \
+  && grep -q 'starship init fish' "${base_dir}/config.fish" \
   && grep -q 'useradd -D -s /usr/bin/fish' \
     "${base_dir}/ursaos-base.install" \
   && grep -q 'pkgfile-update.timer' "${base_dir}/ursaos-base.install" \
@@ -118,9 +136,9 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
     "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_niri_profile.py" \
   && grep -q 'usermod --shell /usr/bin/fish' \
     "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
-  ok "Fish and pkgfile command-not-found are consistent across user creation paths"
+  ok "Fish, Starship, Flatpak and AUR helpers are consistent across the base image"
 else
-  bad "Fish default shell or command-not-found wiring is incomplete"
+  bad "Fish, Starship, Flatpak or AUR-helper wiring is incomplete"
 fi
 
 if grep -qxF 'ursaos-installer' "${PROFILE}/packages.x86_64" \
@@ -349,7 +367,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update; do
+for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update ursaos-yay ursaos-paru; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 

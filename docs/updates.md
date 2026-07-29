@@ -21,8 +21,13 @@ ursaos-update
 ```
 
 The updater checks current Arch news, previews available packages and performs
-one complete `pacman -Syu` transaction. If an AUR helper, Flatpak, Snap or
-Reflector is installed, the corresponding optional step is offered as well.
+one complete `pacman -Syu` transaction. Yay and Paru are both shipped; the
+updater prefers Yay when both are present. Flatpak, Snap and Reflector are
+offered as optional follow-up steps when available.
+
+AUR and Flatpak operations remain explicit user actions. Their software is not
+part of the official Arch repositories and is not automatically installed by
+UrsaOS.
 
 Useful commands:
 

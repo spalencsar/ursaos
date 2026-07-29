@@ -13,6 +13,9 @@ retain their own copyright and license terms:
   distributed under `GPL-3.0-or-later`.
 - Niri, Dank Material Shell, the Linux kernel and other upstream projects keep
   their respective licenses.
+- The `ursaos-yay` and `ursaos-paru` packages build the unmodified Yay and Paru
+  release sources under `GPL-3.0-or-later`; their upstream license texts are
+  installed below `/usr/share/licenses/`.
 - A package's `PKGBUILD` license metadata describes the installed package
   payload and may differ when third-party material uses another license.
 

@@ -92,7 +92,8 @@ ursaos-install-base /mnt
 
 ```bash
 cat /etc/os-release    # ID=ursaos
-pacman -Q ursaos-base ursaos-update ursaos-desktop-niri niri dms-shell-niri
+pacman -Q ursaos-base ursaos-update ursaos-yay ursaos-paru \
+  flatpak starship ursaos-desktop-niri niri dms-shell-niri
 getent passwd "$USER"  # login shell: /usr/bin/fish
 sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
@@ -104,11 +105,11 @@ persistent target Pacman keyring. Version `0.1.0-12` also declares the Python
 runtime directly, while the ISO build rejects stale or ABI-incomplete
 Calamares packages. The BIOS path through MBR GRUB, reboot, login and Niri+DMS
 has been validated after upgrading the running live environment from installer
-`0.1.0-10` to `0.1.0-11`. The published alpha.2 ISO contains `0.1.0-12` and
-boots through both BIOS Syslinux and UEFI GRUB; its full clean-image install
-path has not yet been repeated. The installed BIOS target also completed
-`sudo pacman -Syu` successfully, confirming that the persistent target keyring
-trusts official Arch package signatures.
+`0.1.0-10` to `0.1.0-11`. The published alpha.2 ISO contains `0.1.0-12`, boots
+through both BIOS Syslinux and UEFI GRUB, and completed a clean installation
+through reboot, tuigreet login and Niri+DMS. The installed BIOS target also
+completed `sudo pacman -Syu` successfully, confirming that the persistent
+target keyring trusts official Arch package signatures.
 
 ## Build (developers)
 

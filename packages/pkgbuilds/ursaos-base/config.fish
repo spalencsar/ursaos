@@ -11,3 +11,8 @@ set -gx SHELL /usr/bin/fish
 if status is-interactive; and test -r /usr/share/doc/pkgfile/command-not-found.fish
     source /usr/share/doc/pkgfile/command-not-found.fish
 end
+
+# Use the packaged Starship prompt for every interactive Fish shell.
+if status is-interactive; and type -q starship
+    starship init fish | source
+end

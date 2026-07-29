@@ -11,6 +11,10 @@ made a stable release yet; published builds are development previews.
   that only checks for updates and displays desktop notifications.
 - Added Fish as the default shell for new UrsaOS users with the official
   `pkgfile` command-not-found integration and database update timer.
+- Added Starship as the default Fish prompt and Flatpak as an installed
+  software source.
+- Added source-built `ursaos-yay` and `ursaos-paru` packages while preserving
+  the upstream GPL license notices.
 
 ### Changed
 

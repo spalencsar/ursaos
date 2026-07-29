@@ -3,12 +3,13 @@
 ## Host requirements
 
 - Arch Linux (or Arch-based) host
-- Packages: `archiso`, `git`, `base-devel`, `pacman-contrib` plus the Calamares build dependencies below
+- Packages: `archiso`, `git`, `base-devel`, `pacman-contrib`, `cargo`, `go`
+  plus the Calamares build dependencies below
 - Root for `mkarchiso`
 - Network (to download packages while building the ISO)
 
 ```bash
-sudo pacman -Syu --needed archiso git base-devel pacman-contrib \
+sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
   extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 ```
@@ -32,6 +33,8 @@ finished live system to disk.
 ```bash
 ./scripts/build-package.sh all
 # → packages/repo/ursaos-base-*.pkg.tar.zst
+# → packages/repo/ursaos-yay-*.pkg.tar.zst
+# → packages/repo/ursaos-paru-*.pkg.tar.zst
 # → packages/repo/ursaos-update-*.pkg.tar.zst
 # → packages/repo/ursaos-desktop-niri-*.pkg.tar.zst
 # → packages/repo/ursaos-installer-*.pkg.tar.zst

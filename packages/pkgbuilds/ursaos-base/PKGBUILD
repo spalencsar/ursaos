@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=4
+pkgrel=5
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -17,8 +17,12 @@ depends=(
   git
   fastfetch
   fish
+  flatpak
   htop
   pkgfile
+  starship
+  ursaos-paru
+  ursaos-yay
 )
 optdepends=(
   'grub: bootloader'

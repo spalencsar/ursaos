@@ -42,6 +42,8 @@ sha256sum out/ursaos-*.iso
 - [ ] tuigreet accepts the created user and starts branded Niri+DMS.
 - [ ] The created user has `/usr/bin/fish` as login shell; an unknown command
       produces `pkgfile` package suggestions after its database update.
+- [ ] Fish initializes Starship and `yay --version`, `paru --version` and
+      `flatpak --version` succeed as the created user.
 - [ ] Root password behavior matches the installer selection.
 - [ ] The fresh target completes an official `pacman` package transaction
       without PGP import prompts or `unknown trust` errors.

@@ -14,7 +14,7 @@ app names.
 | ID           | `ursaos` |
 | Base         | Arch Linux |
 | Desktop      | **Niri + DMS** (edition) |
-| CLI shell    | **Fish** with `pkgfile` command-not-found suggestions |
+| CLI shell    | **Fish + Starship** with `pkgfile` command-not-found suggestions |
 | Live         | **Try & Install** with Niri + DMS |
 | Install      | **Calamares** copies the tested live system; no network required during the normal install |
 | Filesystem   | **Btrfs** by default (`@`, `@home`, `@cache`, `@log`) |
@@ -24,6 +24,7 @@ app names.
 
 - Rolling-release system on Arch foundations
 - Own branding and packages (`ursaos-base`, `ursaos-desktop-niri`, `ursaos-update`)
+- Flatpak plus source-built Yay and Paru helpers for optional user-managed software
 - Graphical Try & Install ISO via **archiso**
 - Graphical installation (`ursaos-install` / Calamares)
 - Btrfs by default with Snapper, Timeshift, or no snapshot manager
@@ -53,7 +54,7 @@ app names.
 ├── configs/archinstall/ # advanced fallback
 ├── docs/
 ├── packages/
-│   ├── pkgbuilds/     # base, Niri desktop, updater and Calamares packages
+│   ├── pkgbuilds/     # base, desktop, updater, installer and AUR-helper packages
 │   └── repo/          # built ursaos-*.pkg.tar.zst only
 └── scripts/
 ```
@@ -61,7 +62,7 @@ app names.
 ## Quick start
 
 ```bash
-sudo pacman -Syu --needed archiso git base-devel pacman-contrib \
+sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
   extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 
@@ -98,6 +99,10 @@ desktop notification when updates are available. Updates are never installed
 automatically. Start **Update UrsaOS** from the application launcher or run
 `ursaos-update`; the normal sudo password is still required. See
 [`docs/updates.md`](docs/updates.md).
+
+Flatpak, Yay and Paru are available after installation. Yay and Paru remain
+manual tools: UrsaOS does not install AUR software automatically and AUR
+packages are still user-maintained, unsupported third-party builds.
 
 ## Contributing and support
 

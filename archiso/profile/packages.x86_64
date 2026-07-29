@@ -130,7 +130,9 @@ udftools
 ursaos-base
 ursaos-desktop-niri
 ursaos-installer
+ursaos-paru
 ursaos-update
+ursaos-yay
 usb_modeswitch
 usbmuxd
 usbutils

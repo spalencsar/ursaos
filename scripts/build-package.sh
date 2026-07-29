@@ -11,7 +11,14 @@ PKGBUILDS="${ROOT}/packages/pkgbuilds"
 REPO_DIR="${ROOT}/packages/repo"
 # Build order matters. The installer is built last because it reuses UrsaOS
 # desktop branding at runtime and is only installed into the live image.
-ALL_PKGS=(ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer)
+ALL_PKGS=(
+  ursaos-yay
+  ursaos-paru
+  ursaos-base
+  ursaos-update
+  ursaos-desktop-niri
+  ursaos-installer
+)
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -20,6 +27,15 @@ command -v makepkg >/dev/null || die "makepkg not found (pacman / base-devel)"
 build_one() {
   local PKG="$1"
   [[ -d "${PKGBUILDS}/${PKG}" ]] || die "unknown package '${PKG}' (expected ${PKGBUILDS}/${PKG})"
+
+  case "${PKG}" in
+    ursaos-yay)
+      command -v go >/dev/null || die "go not found (install the official Arch package: sudo pacman -S go)"
+      ;;
+    ursaos-paru)
+      command -v cargo >/dev/null || die "cargo not found (install the official Arch package: sudo pacman -S cargo)"
+      ;;
+  esac
 
   if [[ "${PKG}" == "ursaos-base" && -d "${ROOT}/branding" ]]; then
     cp -f "${ROOT}/branding/os-release" "${PKGBUILDS}/${PKG}/os-release"
