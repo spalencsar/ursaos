@@ -233,6 +233,16 @@ LOG="${OUT_DIR}/build-$(date +%Y%m%d-%H%M%S).log"
 echo "==> Running mkarchiso (log: ${LOG})"
 mkarchiso -v -w "${WORK_DIR}" -o "${OUT_DIR}" "${PROFILE}" 2>&1 | tee "${LOG}"
 
+latest_iso="$(find "${OUT_DIR}" -maxdepth 1 -type f -name '*.iso' \
+  -printf '%T@ %p\n' | sort -n | tail -n 1 | cut -d' ' -f2-)"
+[[ -n "${latest_iso}" ]] || die "mkarchiso completed but no ISO was found in ${OUT_DIR}"
+(
+  cd "${OUT_DIR}"
+  sha256sum "${latest_iso##*/}" > "${latest_iso##*/}.sha256"
+)
+echo "==> SHA-256: ${latest_iso}.sha256"
+cat "${latest_iso}.sha256"
+
 echo
 echo "==> Done. Images in: ${OUT_DIR}"
 ls -lh "${OUT_DIR}"/*.iso 2>/dev/null || ls -lh "${OUT_DIR}"

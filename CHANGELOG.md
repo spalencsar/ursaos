@@ -37,6 +37,8 @@ made a stable release yet; published builds are development previews.
 
 - Rebuilt `ursaos-installer` as `0.1.0-13` against the current Arch Python ABI
   after the previous Calamares binary still required `libpython3.11.so.1.0`.
+- ISO builds now create or replace the matching `.sha256` file, preventing an
+  older release checksum from remaining next to a newly rebuilt ISO.
 
 ## 0.1.0-alpha.2 — 2026-07-29
 
