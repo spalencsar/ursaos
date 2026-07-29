@@ -16,6 +16,8 @@ retain their own copyright and license terms:
 - The `ursaos-yay` and `ursaos-paru` packages build the unmodified Yay and Paru
   release sources under `GPL-3.0-or-later`; their upstream license texts are
   installed below `/usr/share/licenses/`.
+- `ursaos-bearhub` builds a pinned BearHub upstream release under the Zlib
+  license and installs its upstream license text below `/usr/share/licenses/`.
 - A package's `PKGBUILD` license metadata describes the installed package
   payload and may differ when third-party material uses another license.
 

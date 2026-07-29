@@ -92,7 +92,7 @@ ursaos-install-base /mnt
 
 ```bash
 cat /etc/os-release    # ID=ursaos
-pacman -Q ursaos-base ursaos-update ursaos-yay ursaos-paru \
+pacman -Q ursaos-base ursaos-update ursaos-yay ursaos-paru ursaos-bearhub \
   flatpak starship ursaos-desktop-niri niri dms-shell-niri kitty
 getent passwd "$USER"  # login shell: /usr/bin/fish
 pacman-conf --repo-list # core, extra, multilib

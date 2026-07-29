@@ -10,7 +10,8 @@
 
 ```bash
 sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
-  extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
+  extra-cmake-modules libglvnd ninja python python-build python-installer \
+  python-setuptools python-wheel qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 ```
 
@@ -35,6 +36,7 @@ finished live system to disk.
 # → packages/repo/ursaos-base-*.pkg.tar.zst
 # → packages/repo/ursaos-yay-*.pkg.tar.zst
 # → packages/repo/ursaos-paru-*.pkg.tar.zst
+# → packages/repo/ursaos-bearhub-*.pkg.tar.zst
 # → packages/repo/ursaos-update-*.pkg.tar.zst
 # → packages/repo/ursaos-desktop-niri-*.pkg.tar.zst
 # → packages/repo/ursaos-installer-*.pkg.tar.zst

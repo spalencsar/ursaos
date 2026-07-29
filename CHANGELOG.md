@@ -24,6 +24,9 @@ made a stable release yet; published builds are development previews.
   archive tools.
 - Added BlueZ and its command-line utilities and enabled the Bluetooth service
   for the DMS Bluetooth controls.
+- Added BearHub as the source-built `ursaos-bearhub` package and installed it
+  with the default Niri desktop, including its upstream icon and XWayland
+  launch integration.
 
 ### Changed
 

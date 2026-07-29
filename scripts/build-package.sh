@@ -14,6 +14,7 @@ REPO_DIR="${ROOT}/packages/repo"
 ALL_PKGS=(
   ursaos-yay
   ursaos-paru
+  ursaos-bearhub
   ursaos-base
   ursaos-update
   ursaos-desktop-niri
@@ -34,6 +35,10 @@ build_one() {
       ;;
     ursaos-paru)
       command -v cargo >/dev/null || die "cargo not found (install the official Arch package: sudo pacman -S cargo)"
+      ;;
+    ursaos-bearhub)
+      python -c 'import build, installer, setuptools' 2>/dev/null \
+        || die "BearHub Python build tools missing (install: sudo pacman -S python-build python-installer python-setuptools python-wheel)"
       ;;
   esac
 

@@ -1,0 +1,64 @@
+# Maintainer: UrsaOS contributors
+# Upstream application: https://github.com/spalencsar/bearhub
+pkgname=ursaos-bearhub
+pkgver=0.10.7
+pkgrel=1
+pkgdesc='BearHub package manager hub, source-built for UrsaOS'
+arch=('any')
+url='https://github.com/spalencsar/bearhub'
+license=('Zlib')
+options=('!debug')
+depends=(
+  python
+  python-pyqt5
+  python-requests
+  python-colorama
+  python-yaml
+  python-dateutil
+  qt5-svg
+  hicolor-icon-theme
+)
+optdepends=(
+  'python-lxml: web application support'
+  'python-beautifulsoup4: web application support'
+  'flatpak: Flatpak support'
+  'appimagekit: AppImage support'
+)
+makedepends=(
+  python-build
+  python-installer
+  python-setuptools
+  python-wheel
+)
+provides=("bearhub=${pkgver}" "bauh=${pkgver}")
+conflicts=(bearhub bearhub-git bauh bauh-git)
+_upstream_release="${pkgver}-bearhub.7"
+source=("bearhub-${_upstream_release}.tar.gz::${url}/archive/refs/tags/${_upstream_release}.tar.gz")
+sha256sums=('6077e5c489dc05ed2ba49df7014f7998de72caacf5d422cf971c086fd73d0428')
+
+build() {
+  cd "bearhub-${_upstream_release}"
+  python -m build --wheel --no-isolation
+}
+
+package() {
+  cd "bearhub-${_upstream_release}"
+
+  # BearHub currently targets PyQt5/X11. Niri starts it through
+  # xwayland-satellite; forcing xcb avoids inheriting a global Wayland backend.
+  sed -i 's|^Exec=/usr/bin/bearhub$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub|' \
+    bearhub/desktop/bearhub.desktop
+  sed -i 's|^Exec=/usr/bin/bearhub-tray$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub-tray|' \
+    bearhub/desktop/bearhub_tray.desktop
+
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+
+  install -Dm644 bearhub/desktop/bearhub.desktop \
+    "${pkgdir}/usr/share/applications/bearhub.desktop"
+  install -Dm644 bearhub/desktop/bearhub_tray.desktop \
+    "${pkgdir}/usr/share/applications/bearhub-tray.desktop"
+  install -Dm644 bearhub/view/resources/img/logo.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/bearhub.svg"
+  install -Dm644 LICENSE \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

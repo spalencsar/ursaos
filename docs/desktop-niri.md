@@ -13,6 +13,7 @@ Default desktop edition for UrsaOS.
 | Terminal | Kitty with UrsaOS defaults and Fish shell integration |
 | CLI shell | Fish + Starship + Bat + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
+| Software | BearHub, Flatpak, Yay and Paru |
 | Files | Nautilus + GVfs/MTP + File Roller |
 | Viewers | Loupe, Papers and Celluloid |
 | Utilities | GNOME Text Editor and Calculator |
@@ -86,6 +87,11 @@ chsh -s /usr/bin/fish
 Flatpak and both common AUR helpers (`yay`, `paru`) are installed as optional
 user-facing software sources. AUR builds are not part of the supported Arch or
 UrsaOS repositories; inspect their PKGBUILDs before installing them.
+
+BearHub is installed from the pinned, license-preserving `ursaos-bearhub`
+package rather than automatically from the AUR. Until UrsaOS has a public
+signed package repository, a newer BearHub build is delivered with a new
+UrsaOS package/ISO release; it is not silently replaced by an AUR package.
 
 ## Rebuild
 

@@ -106,6 +106,17 @@ else
   bad "Yay/Paru package wiring or license installation is incomplete"
 fi
 
+bearhub_dir="${ROOT}/packages/pkgbuilds/ursaos-bearhub"
+if grep -qxF 'ursaos-bearhub' "${PROFILE}/packages.x86_64" \
+  && [[ -f "${bearhub_dir}/PKGBUILD" ]] \
+  && grep -q '^provides=("bearhub=' "${bearhub_dir}/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' "${bearhub_dir}/PKGBUILD" \
+  && grep -q 'QT_QPA_PLATFORM=xcb' "${bearhub_dir}/PKGBUILD"; then
+  ok "source-built BearHub package has pinned source, license and Niri launch integration"
+else
+  bad "UrsaOS BearHub package wiring is incomplete"
+fi
+
 if grep -qxF 'ursaos-desktop-niri' "${PROFILE}/packages.x86_64"; then
   ok "pkg ursaos-desktop-niri in live image"
 else
@@ -395,7 +406,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update ursaos-yay ursaos-paru; do
+for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update ursaos-yay ursaos-paru ursaos-bearhub; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 

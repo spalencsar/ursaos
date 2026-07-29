@@ -25,6 +25,7 @@ app names.
 - Rolling-release system on Arch foundations
 - Own branding and packages (`ursaos-base`, `ursaos-desktop-niri`, `ursaos-update`)
 - Flatpak plus source-built Yay and Paru helpers for optional user-managed software
+- Preinstalled BearHub graphical package manager, maintained as a pinned UrsaOS package
 - Kitty terminal with Fish, branded Starship, command-not-found and Bat defaults
 - Curated everyday desktop apps for files, archives, images, PDFs and media
 - Bluetooth support through BlueZ and the DMS controls
@@ -66,7 +67,8 @@ app names.
 
 ```bash
 sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
-  extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
+  extra-cmake-modules libglvnd ninja python python-build python-installer \
+  python-setuptools python-wheel qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 
 ./scripts/build-package.sh all

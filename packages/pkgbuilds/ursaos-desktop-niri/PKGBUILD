@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-niri
 pkgver=0.2.0
-pkgrel=7
+pkgrel=8
 pkgdesc='UrsaOS Niri edition — Niri + Dank Material Shell (DMS) desktop stack'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -30,6 +30,7 @@ depends=(
   wl-clipboard
   kitty
   firefox
+  ursaos-bearhub
   nautilus
   gvfs-mtp
   file-roller
