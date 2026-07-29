@@ -126,6 +126,9 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q 'useradd -D -s /usr/bin/fish' \
     "${base_dir}/ursaos-base.install" \
   && grep -q 'pkgfile-update.timer' "${base_dir}/ursaos-base.install" \
+  && grep -q '^_configure_pacman()' "${base_dir}/ursaos-base.install" \
+  && grep -q "grep -q '^\\\\\[multilib\\\\\]\\$'" \
+    "${base_dir}/ursaos-base.install" \
   && grep -q 'ConditionPathExists=!/run/archiso/bootmnt' \
     "${base_dir}/PKGBUILD" \
   && grep -q 'shell: /usr/bin/fish' \
@@ -136,9 +139,9 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
     "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_niri_profile.py" \
   && grep -q 'usermod --shell /usr/bin/fish' \
     "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
-  ok "Fish, Starship, Flatpak and AUR helpers are consistent across the base image"
+  ok "Fish, Starship, Flatpak, Multilib and AUR helpers are consistent across the base image"
 else
-  bad "Fish, Starship, Flatpak or AUR-helper wiring is incomplete"
+  bad "Fish, Starship, Flatpak, Multilib or AUR-helper wiring is incomplete"
 fi
 
 if grep -qxF 'ursaos-installer' "${PROFILE}/packages.x86_64" \

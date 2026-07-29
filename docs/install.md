@@ -95,6 +95,7 @@ cat /etc/os-release    # ID=ursaos
 pacman -Q ursaos-base ursaos-update ursaos-yay ursaos-paru \
   flatpak starship ursaos-desktop-niri niri dms-shell-niri
 getent passwd "$USER"  # login shell: /usr/bin/fish
+pacman-conf --repo-list # core, extra, multilib
 sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
 

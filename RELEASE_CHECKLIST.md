@@ -47,6 +47,8 @@ sha256sum out/ursaos-*.iso
 - [ ] Root password behavior matches the installer selection.
 - [ ] The fresh target completes an official `pacman` package transaction
       without PGP import prompts or `unknown trust` errors.
+- [ ] `pacman-conf --repo-list` contains `multilib` and its database
+      synchronizes successfully.
 - [ ] `ursaos-update-check.timer` only reports available updates.
 - [ ] Starting `ursaos-update` manually requests normal sudo authentication;
   no privileged automatic update timer or Pacman sudoers exception is present.

@@ -15,15 +15,32 @@ _configure_fish() {
   systemctl enable pkgfile-update.timer 2>/dev/null || true
 }
 
+_configure_pacman() {
+  local conf=/etc/pacman.conf
+  [[ -f "${conf}" ]] || return 0
+
+  # The archiso profile configuration controls package resolution while the
+  # image is built, but the pacman package installs its own target config.
+  # Enable the official multilib block in that live/installed config as well.
+  if ! grep -q '^\[multilib\]$' "${conf}"; then
+    sed -i '/^#\[multilib\]$/,/^$/ {
+      s/^#\[multilib\]$/[multilib]/
+      s|^#Include = /etc/pacman.d/mirrorlist$|Include = /etc/pacman.d/mirrorlist|
+    }' "${conf}"
+  fi
+}
+
 post_install() {
   /usr/bin/ursaos-apply-branding || true
   _configure_fish
+  _configure_pacman
   echo "==> ursaos-base: branding applied (ID=ursaos, bootloader titles if present)"
 }
 
 post_upgrade() {
   /usr/bin/ursaos-apply-branding || true
   _configure_fish
+  _configure_pacman
 }
 
 pre_remove() {

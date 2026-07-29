@@ -18,7 +18,8 @@ made a stable release yet; published builds are development previews.
 
 ### Changed
 
-- Enabled Arch Linux's `[multilib]` repository in the live ISO Pacman profile.
+- Enabled Arch Linux's `[multilib]` repository in both the ISO build profile
+  and the Pacman configuration used by the live and installed systems.
 
 ### Fixed
 
