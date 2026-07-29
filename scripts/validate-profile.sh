@@ -114,6 +114,7 @@ fi
 
 base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
 if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
+  && grep -q '^  bat$' "${base_dir}/PKGBUILD" \
   && grep -q '^  flatpak$' "${base_dir}/PKGBUILD" \
   && grep -q '^  pkgfile$' "${base_dir}/PKGBUILD" \
   && grep -q '^  starship$' "${base_dir}/PKGBUILD" \
@@ -124,6 +125,8 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
     "${base_dir}/config.fish" \
   && grep -q 'starship init fish' "${base_dir}/config.fish" \
+  && grep -q "abbr --add cat 'bat --style header,snip,changes'" \
+    "${base_dir}/config.fish" \
   && grep -q '^palette = "ursaos"' "${base_dir}/starship.toml" \
   && grep -q 'etc/skel/.config/starship.toml' "${base_dir}/PKGBUILD" \
   && grep -q 'useradd -D -s /usr/bin/fish' \

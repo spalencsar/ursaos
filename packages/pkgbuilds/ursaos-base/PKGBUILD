@@ -1,13 +1,14 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=8
+pkgrel=9
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
 license=('GPL-3.0-or-later')
 depends=(
   base
+  bat
   linux
   linux-firmware
   networkmanager

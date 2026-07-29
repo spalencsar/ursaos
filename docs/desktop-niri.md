@@ -11,7 +11,7 @@ Default desktop edition for UrsaOS.
 | Login | `greetd` + **tuigreet** → `ursaos-niri-session` |
 | Audio | PipeWire + WirePlumber |
 | Terminal | Alacritty |
-| CLI shell | Fish + Starship + official `pkgfile` command-not-found hook |
+| CLI shell | Fish + Starship + Bat + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
 | Identity | `ursaos-base` |
 
@@ -47,7 +47,8 @@ fallback for a failed DMS service.
 3. UrsaOS wallpaper and dark DMS palette are preselected  
 4. Super+Space — app launcher  
 5. Super+T — terminal  
-6. Alacritty opens Fish with Starship; unknown commands can be resolved through `pkgfile`
+6. Alacritty opens Fish with Starship; `cat` expands to the styled `bat`
+   viewer and unknown commands can be resolved through `pkgfile`
 7. Super+Comma — DMS settings (themes, dock, wallpaper; matugen available)
 
 If you only get a black screen: boot with recovery, check `systemctl status greetd` and that `getty@tty1` is disabled.

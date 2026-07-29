@@ -15,6 +15,8 @@ made a stable release yet; published builds are development previews.
   Flatpak as an installed software source.
 - Added source-built `ursaos-yay` and `ursaos-paru` packages while preserving
   the upstream GPL license notices.
+- Added Bat with an interactive Fish abbreviation that visibly expands `cat`
+  to `bat --style header,snip,changes` without replacing `/usr/bin/cat`.
 
 ### Changed
 

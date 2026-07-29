@@ -55,6 +55,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] Initial desktop artwork + themed tuigreet
 - [x] Fish as default CLI shell with official `pkgfile` command-not-found integration
 - [x] Starship prompt, Flatpak and source-built Yay/Paru helpers
+- [x] Bat as the styled interactive `cat` abbreviation in Fish
 - [x] Initial branded GRUB/Syslinux background
 - [x] Flat branded GRUB language menu (centered logo, text entries, focus bar)
 - [ ] Plymouth transition (optional)

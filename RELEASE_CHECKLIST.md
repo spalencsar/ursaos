@@ -44,6 +44,8 @@ sha256sum out/ursaos-*.iso
       produces `pkgfile` package suggestions after its database update.
 - [ ] Fish initializes the branded Starship configuration and `yay --version`,
       `paru --version` and `flatpak --version` succeed as the created user.
+- [ ] Interactive Fish expands `cat` to
+      `bat --style header,snip,changes`; `/usr/bin/cat` remains available.
 - [ ] Root password behavior matches the installer selection.
 - [ ] The fresh target completes an official `pacman` package transaction
       without PGP import prompts or `unknown trust` errors.

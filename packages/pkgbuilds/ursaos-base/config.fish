@@ -16,3 +16,9 @@ end
 if status is-interactive; and type -q starship
     starship init fish | source
 end
+
+# Interactive quality-of-life default. Fish abbreviations visibly expand on
+# the command line, while /usr/bin/cat remains unchanged for scripts.
+if status is-interactive; and type -q bat
+    abbr --add cat 'bat --style header,snip,changes'
+end
