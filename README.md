@@ -62,7 +62,7 @@ app names.
 
 ```bash
 sudo pacman -Syu --needed archiso git base-devel pacman-contrib \
-  extra-cmake-modules libglvnd ninja qt6-tools qt6-translations \
+  extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 
 ./scripts/build-package.sh all
@@ -97,17 +97,19 @@ See [`docs/install.md`](docs/install.md) and [`docs/desktop-niri.md`](docs/deskt
 - [`SUPPORT.md`](SUPPORT.md) — useful bug reports and support scope
 - [`SECURITY.md`](SECURITY.md) — private vulnerability reporting
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) — participation standards
-- [`CHANGELOG.md`](CHANGELOG.md) — notable unreleased changes
+- [`CHANGELOG.md`](CHANGELOG.md) — notable changes by release
 - [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) — ISO validation and publication gates
 
 ## Status
 
-UrsaOS remains in early development. The first public development preview is
-[v0.1.0-alpha.1](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-alpha.1).
-Its Calamares UEFI path has been validated through Btrfs + Snapper
-installation, GRUB boot, tuigreet, user login and the Niri+DMS desktop. BIOS
-installation remains unvalidated; this preview is not intended for production
-systems.
+UrsaOS remains in early development. The current public development preview is
+[v0.1.0-alpha.2](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-alpha.2).
+It fixes the installed-system Pacman keyring and protects ISO builds against a
+stale or ABI-incomplete Calamares package. The release ISO boots through both
+UEFI GRUB and BIOS Syslinux. The Calamares UEFI path and the BIOS/MBR install
+path have been validated through reboot, tuigreet login and the branded
+Niri+DMS desktop during development testing. This preview is not intended for
+production systems.
 
 ## License
 

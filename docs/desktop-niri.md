@@ -50,9 +50,10 @@ fallback for a failed DMS service.
 
 If you only get a black screen: boot with recovery, check `systemctl status greetd` and that `getty@tty1` is disabled.
 
-The newly built Calamares UEFI ISO has been verified through tuigreet, user
-login and the complete branded Niri+DMS desktop on the installed system,
-without a live hotfix. BIOS remains to be validated separately.
+The Calamares UEFI path and the BIOS/MBR install path have both been verified
+through tuigreet, user login and the complete branded Niri+DMS desktop on the
+installed system. The published alpha.2 ISO boots through both UEFI GRUB and
+BIOS Syslinux.
 
 ## Config paths
 

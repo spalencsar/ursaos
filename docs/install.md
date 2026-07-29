@@ -103,10 +103,11 @@ persistent target Pacman keyring. Version `0.1.0-12` also declares the Python
 runtime directly, while the ISO build rejects stale or ABI-incomplete
 Calamares packages. The BIOS path through MBR GRUB, reboot, login and Niri+DMS
 has been validated after upgrading the running live environment from installer
-`0.1.0-10` to `0.1.0-11`. A clean release-candidate ISO containing
-`0.1.0-12` directly still needs the same BIOS and UEFI verification. The
-installed BIOS target also completed `sudo pacman -Syu` successfully, confirming
-that the persistent target keyring trusts official Arch package signatures.
+`0.1.0-10` to `0.1.0-11`. The published alpha.2 ISO contains `0.1.0-12` and
+boots through both BIOS Syslinux and UEFI GRUB; its full clean-image install
+path has not yet been repeated. The installed BIOS target also completed
+`sudo pacman -Syu` successfully, confirming that the persistent target keyring
+trusts official Arch package signatures.
 
 ## Build (developers)
 

@@ -25,7 +25,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] Installer desktop entry + DMS live pin
 - [x] Safe console / speech boot path (`ursaos_console=1`)
 - [x] E2E boot and live desktop in UEFI mode
-- [ ] E2E boot and live desktop in BIOS mode
+- [x] E2E boot and live desktop in BIOS mode
 
 ## Phase 2 — Install path 🚧
 
@@ -42,7 +42,7 @@ Rough order of work. Dates intentionally omitted.
 - [x] Calamares installation completes with the default Btrfs + Snapper path
 - [x] Fix GRUB/Btrfs sparse-kernel EOF and package the fix in `ursaos-installer 0.1.0-10`
 - [x] Fresh-ISO UEFI end-to-end without hotfix: Calamares → reboot → GRUB → tuigreet → Niri+DMS with UrsaOS branding, `ID=ursaos`
-- [ ] BIOS end-to-end: Calamares → reboot → GRUB → tuigreet → Niri+DMS, `ID=ursaos`
+- [x] BIOS end-to-end: Calamares → reboot → GRUB → tuigreet → Niri+DMS, `ID=ursaos`
 - [ ] Optional Hyprland edition
 
 ## Phase 3 — Desktop defaults 🚧
