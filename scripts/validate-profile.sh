@@ -120,9 +120,12 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q '^  ursaos-paru$' "${base_dir}/PKGBUILD" \
   && grep -q '^  ursaos-yay$' "${base_dir}/PKGBUILD" \
   && [[ -f "${base_dir}/config.fish" ]] \
+  && [[ -f "${base_dir}/starship.toml" ]] \
   && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
     "${base_dir}/config.fish" \
   && grep -q 'starship init fish' "${base_dir}/config.fish" \
+  && grep -q '^palette = "ursaos"' "${base_dir}/starship.toml" \
+  && grep -q 'etc/skel/.config/starship.toml' "${base_dir}/PKGBUILD" \
   && grep -q 'useradd -D -s /usr/bin/fish' \
     "${base_dir}/ursaos-base.install" \
   && grep -q 'pkgfile-update.timer' "${base_dir}/ursaos-base.install" \

@@ -64,6 +64,7 @@ BIOS Syslinux.
 | `~/.config/niri/config.kdl` | Niri |
 | `~/.config/niri/dms/` | DMS fragments (binds, layout, colors) |
 | `~/.config/fish/config.fish` | Fish, Starship and command-not-found initialization |
+| `~/.config/starship.toml` | UrsaOS prompt colors, layout and status modules |
 | `~/.local/state/DankMaterialShell/` | Initial DMS wallpaper/theme state |
 | `/usr/share/backgrounds/ursaos/` | UrsaOS wallpapers |
 | `/etc/skel/.config/niri/` | Defaults for new users |

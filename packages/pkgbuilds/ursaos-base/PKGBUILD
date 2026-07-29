@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=6
+pkgrel=8
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -40,8 +40,10 @@ source=(
   ursaos-apply-branding
   00-ursaos-branding.hook
   config.fish
+  starship.toml
 )
 sha256sums=(
+  SKIP
   SKIP
   SKIP
   SKIP
@@ -67,6 +69,8 @@ package() {
 
   install -Dm644 "${srcdir}/config.fish" \
     "${pkgdir}/etc/skel/.config/fish/config.fish"
+  install -Dm644 "${srcdir}/starship.toml" \
+    "${pkgdir}/etc/skel/.config/starship.toml"
 
   # Suppress the pkgfile download in the temporary live system. The installed
   # target inherits the timer and runs it normally after reboot.
