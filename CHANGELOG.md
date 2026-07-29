@@ -5,6 +5,11 @@ made a stable release yet; published builds are development previews.
 
 ## Unreleased
 
+### Fixed
+
+- Rebuilt `ursaos-installer` as `0.1.0-13` against the current Arch Python ABI
+  after the previous Calamares binary still required `libpython3.11.so.1.0`.
+
 ## 0.1.0-alpha.2 — 2026-07-29
 
 ### Fixed

@@ -114,6 +114,6 @@ size and the same checksum as `/boot/vmlinuz-linux`.
 | Installed system boots with Archiso hooks | Verify `prepare-target` ran before the `initcpio` module |
 | GRUB reports `Unerwartetes Ende der Datei /@/boot/vmlinuz-linux` | The kernel was copied with a trailing sparse hole. Keep the block-wise `dd` write in `prepare-target`, rebuild `ursaos-installer`, then rebuild the ISO |
 | New installer `pkgrel` exists but the repo selects an older one | Refresh package lists with version sorting (`sort -V`); both build scripts enforce this |
-| Installer launcher exits immediately with a missing `libpython` | Rebuild `ursaos-installer`; the ISO build now checks PKGBUILD versions and Calamares runtime links before `mkarchiso` |
+| Installer launcher exits immediately with a missing `libpython` | After an Arch Python ABI update, bump the installer `pkgrel` and rebuild `ursaos-installer`; the ISO build checks PKGBUILD versions and Calamares runtime links before `mkarchiso` |
 | Live boot loops or stays black | Use safe console; inspect `ursaos-live-setup`, `greetd`, and the virtual GPU model |
 | DMS reports no Wi-Fi device | Ensure NetworkManager is active and networkd/iwd are not independently enabled |
