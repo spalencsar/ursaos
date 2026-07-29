@@ -1,0 +1,1083 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Update Script – Arch Linux
+# Manuell gestarteter, Arch-konformer System-Updater.
+# (c) 2026 Sebastian Palencsar
+
+# -------------------------------------------------
+# Logging-PTY nur im manuell angeforderten Modus ohne Rückfragen (-y): interaktiv bleibt auf
+# echtem Terminal, damit Ctrl+C und sudo zuverlässig funktionieren.
+# -------------------------------------------------
+_UNATTENDED_EARLY=0
+_DRY_EARLY=0
+_KILL_STUCK_EARLY=0
+for _arg in "$@"; do
+  case "$_arg" in
+    -y|--noconfirm) _UNATTENDED_EARLY=1 ;;
+    -d|--dry-run|--dry) _DRY_EARLY=1 ;;
+    --kill-stuck) _KILL_STUCK_EARLY=1 ;;
+  esac
+done
+
+if [[ "$_KILL_STUCK_EARLY" -eq 1 ]]; then
+  kill -TERM $(pgrep -f 'timeout.*yay -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
+  sleep 1
+  kill -KILL $(pgrep -f 'timeout.*yay -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
+  sudo kill -KILL $(pgrep -f 'sudo -u.*yay -Sua' 2>/dev/null) 2>/dev/null || true
+  rm -f "${HOME}/.cache/ursaos/update.lock"
+  echo "Hängende Update-Prozesse beendet, Lock entfernt."
+  exit 0
+fi
+
+if [[ -z "${URSAOS_SCRIPT_MODE:-}" && "$_UNATTENDED_EARLY" -eq 1 && "$_DRY_EARLY" -eq 0 ]] \
+    && command -v script &>/dev/null; then
+  export URSAOS_SCRIPT_MODE=1
+  SCRIPT_LOG="${HOME}/.local/state/ursaos/update.log"
+  mkdir -p "$(dirname "$SCRIPT_LOG")"
+  exec script -q -e -O "$SCRIPT_LOG" -- "$0" "$@"
+fi
+
+set -Eeuo pipefail
+
+VERSION="0.1.0"
+AUR_WRAPPER_PID=""
+SUDO_KEEPALIVE_PID=""
+STEP_TOTAL=10
+SCRIPT_START=$SECONDS
+REBOOT_RECOMMENDED=0
+declare -a STEP_SUMMARY=()
+
+# -------------------------------------------------
+# Konfiguration (überschreibbar per Umgebungsvariable)
+# -------------------------------------------------
+MIRROR_COUNTRY="${MIRROR_COUNTRY:-Germany}"
+AUR_TIMEOUT_SEC="${AUR_TIMEOUT_SEC:-3600}"
+MIN_FREE_KB="${MIN_FREE_KB:-2097152}"  # 2 GB
+PREVIEW_LIMIT="${PREVIEW_LIMIT:-8}"
+
+# -------------------------------------------------
+# Optionen
+# -------------------------------------------------
+DRY_RUN=""
+NOCONFIRM=""
+YES_ORPHANS=""
+SKIP_MIRRORS=""
+SKIP_AUR=""
+SKIP_FLATPAK=""
+SKIP_SNAP=""
+DESKTOP_NOTIFY=""
+
+for arg in "$@"; do
+  case "$arg" in
+    -d|--dry-run|--dry) DRY_RUN=1 ;;
+    -y|--noconfirm) NOCONFIRM=1 ;;
+    -c|--check) DESKTOP_NOTIFY=1 ;;
+    --yes-orphans) YES_ORPHANS=1 ;;
+    --skip-mirrors) SKIP_MIRRORS=1 ;;
+    --skip-aur) SKIP_AUR=1 ;;
+    --skip-flatpak) SKIP_FLATPAK=1 ;;
+    --skip-snap) SKIP_SNAP=1 ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: ursaos-update [OPTIONS]
+
+  -c, --check         Zusätzlich Desktop-Benachrichtigung bei Updates
+  -d, --dry-run       Keine Änderungen am System
+  -y, --noconfirm     Keine Rückfragen (manuell gestarteter Lauf)
+  --yes-orphans       Orphans mit -y automatisch entfernen
+  --skip-mirrors      Reflector überspringen
+  --skip-aur          AUR-Update überspringen
+  --skip-flatpak      Flatpak überspringen
+  --skip-snap         Snap überspringen
+  --kill-stuck        Hängende yay/Update-Prozesse beenden
+  -h, --help          Diese Hilfe
+EOF
+      exit 0
+      ;;
+    *)
+      echo "Unbekannte Option: $arg (siehe --help)" >&2
+      exit 2
+      ;;
+  esac
+done
+
+# -------------------------------------------------
+# Farben – Kernfeature der TUI (bleiben bei interaktivem Start aktiv)
+# -------------------------------------------------
+# Vor setup_logging/tee merken: danach ist stdout kein TTY mehr, Farben & Prompts
+# würden sonst fälschlich deaktiviert.
+HAS_TTY=0
+if [[ -t 1 && "${NO_COLOR:-}" != "1" ]]; then
+  HAS_TTY=1
+fi
+
+init_colors() {
+  if [[ "$HAS_TTY" -eq 1 ]]; then
+    RED='\033[0;31m'
+    GREEN='\033[0;32m'
+    YELLOW='\033[1;33m'
+    ACCENT='\033[38;5;37m'    # UrsaOS teal
+    DIM='\033[2m'
+    BOLD='\033[1m'
+    NC='\033[0m'
+  else
+    RED='' GREEN='' YELLOW='' ACCENT='' DIM='' BOLD='' NC=''
+  fi
+}
+init_colors
+
+# -------------------------------------------------
+# TUI – einheitliches Layout
+# -------------------------------------------------
+readonly BOX_W=50
+readonly UI_INDENT='  '
+
+CURRENT_STEP=0
+CURRENT_STEP_LABEL=""
+CURRENT_STEP_START=0
+
+say() { printf '%b\n' "$1"; }
+
+box_open()  { echo "╔$(printf '═%.0s' {1..50})╗"; }
+box_close() { echo "╚$(printf '═%.0s' {1..50})╝"; }
+box_div()   { echo "╟$(printf '─%.0s' {1..50})╢"; }
+box_line()  { printf '║%-*s║\n' "$BOX_W" "$1"; }
+
+ui_rule() {
+  say "${UI_INDENT}${DIM}$(printf '─%.0s' {1..50})${NC}"
+}
+
+ui_detail() { say "${UI_INDENT}${DIM}│${NC} $1"; }
+ui_note()   { say "${UI_INDENT}${DIM}│${NC} ${ACCENT}▸${NC} $1"; }
+ui_ok()     { say "${UI_INDENT}${DIM}│${NC} ${GREEN}✓${NC} $1"; }
+ui_warn()   { say "${UI_INDENT}${DIM}│${NC} ${YELLOW}!${NC} $1"; }
+ui_err()    { say "${UI_INDENT}${DIM}│${NC} ${RED}✗${NC} $1"; }
+ui_skip()   { say "${UI_INDENT}${DIM}│${NC} ${DIM}−${NC} $1"; }
+ui_dry()    { say "${UI_INDENT}${DIM}│${NC} ${YELLOW}~${NC} ${DIM}$*${NC}"; }
+
+ui_list_item() { say "${UI_INDENT}${DIM}│${NC}   ${DIM}•${NC} $1"; }
+ui_list_more() { say "${UI_INDENT}${DIM}│${NC}   ${DIM}  … $1${NC}"; }
+
+desktop_notify() {
+  local title=$1 body=$2 urgency=${3:-normal}
+  [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && return 0
+  command -v notify-send &>/dev/null || return 0
+  notify-send -u "$urgency" -i software-update-available "$title" "$body" 2>/dev/null || true
+}
+
+notify_update_summary() {
+  local total=$(( SECONDS - SCRIPT_START )) warn_count=0 entry status
+
+  [[ -n "$DRY_RUN" ]] && return 0
+  for entry in "${STEP_SUMMARY[@]}"; do
+    status="${entry#*:}"
+    if [[ "$status" == "warn" || "$status" == "fail" ]]; then
+      warn_count=$((warn_count + 1))
+    fi
+  done
+
+  if [[ "$REBOOT_RECOMMENDED" -eq 1 ]]; then
+    desktop_notify "UrsaOS Update" \
+      "Fertig in $(format_duration "$total"). Neustart empfohlen!" critical
+  elif (( warn_count > 0 )); then
+    desktop_notify "UrsaOS Update" \
+      "Fertig in $(format_duration "$total") · ${warn_count} Hinweis(e) – Log prüfen." normal
+  else
+    desktop_notify "UrsaOS Update" \
+      "System aktualisiert ($(format_duration "$total"))." low
+  fi
+}
+
+summary_short_name() {
+  case "$1" in
+    "Arch News") echo "News" ;;
+    "Mirrors")   echo "Mirrors" ;;
+    "Pacman")    echo "Pacman" ;;
+    "AUR")       echo "AUR" ;;
+    "Flatpak")   echo "Flatpak" ;;
+    "Snap")      echo "Snap" ;;
+    "Orphans")   echo "Orphans" ;;
+    "Cleanup")   echo "Cleanup" ;;
+    "Systemd")   echo "Systemd" ;;
+    "Pacnew")    echo "Pacnew" ;;
+    *)           echo "$1" ;;
+  esac
+}
+
+summary_status_badge() {
+  case "$1" in
+    ok)   echo " OK " ;;
+    skip) echo "SKIP" ;;
+    warn) echo "WARN" ;;
+    fail) echo "FAIL" ;;
+    *)    echo " -- " ;;
+  esac
+}
+
+summary_status_color() {
+  case "$1" in
+    ok)   echo "$GREEN" ;;
+    skip) echo "$DIM" ;;
+    warn) echo "$YELLOW" ;;
+    fail) echo "$RED" ;;
+    *)    echo "$NC" ;;
+  esac
+}
+
+box_step_row() {
+  local name badge
+  name=$(summary_short_name "$1")
+  badge=$(summary_status_badge "$2")
+  box_line "$(printf ' %-34s %4s' "$name" "$badge")"
+}
+
+format_duration() {
+  local seconds=${1:-0} h m s
+  [[ "$seconds" =~ ^[0-9]+$ ]] || seconds=0
+  if (( seconds >= 3600 )); then
+    h=$((seconds / 3600))
+    m=$(((seconds % 3600) / 60))
+    s=$((seconds % 60))
+    if (( m == 0 && s == 0 )); then printf '%dh' "$h"
+    elif (( s == 0 )); then printf '%dh %dm' "$h" "$m"
+    else printf '%dh %dm %ds' "$h" "$m" "$s"; fi
+  elif (( seconds >= 60 )); then
+    m=$((seconds / 60))
+    s=$((seconds % 60))
+    if (( s == 0 )); then printf '%dm' "$m"
+    else printf '%dm %ds' "$m" "$s"; fi
+  else
+    printf '%ds' "$seconds"
+  fi
+}
+
+record_step() {
+  STEP_SUMMARY+=("$1:$2")
+}
+
+step_progress_bar() {
+  local i filled=$(( CURRENT_STEP * 20 / STEP_TOTAL )) seg=""
+  for ((i = 1; i <= 20; i++)); do
+    if (( i <= filled )); then
+      seg+="${ACCENT}█${NC}"
+    else
+      seg+="${DIM}░${NC}"
+    fi
+  done
+  printf '%b' "$seg"
+}
+
+step_start() {
+  CURRENT_STEP=$1
+  CURRENT_STEP_LABEL=$2
+  CURRENT_STEP_START=$SECONDS
+  say ""
+  say "${UI_INDENT}$(step_progress_bar) ${DIM}${CURRENT_STEP}/${STEP_TOTAL}${NC}"
+  say "${UI_INDENT}${ACCENT}${BOLD}${CURRENT_STEP_LABEL}${NC}"
+  ui_rule
+}
+
+step_end() {
+  local status=$1
+  local message=${2:-fertig}
+  local elapsed=$(( SECONDS - CURRENT_STEP_START ))
+  local label color
+
+  case "$status" in
+    ok)   label="OK" ;;
+    skip) label="SKIP" ;;
+    warn) label="WARN" ;;
+    fail) label="FAIL" ;;
+    *)    label="----" ;;
+  esac
+  color=$(summary_status_color "$status")
+
+  record_step "$CURRENT_STEP_LABEL" "$status"
+  say "${UI_INDENT}${DIM}╰─${NC} ${color}${BOLD}${label}${NC} ${message} ${DIM}· $(format_duration "$elapsed")${NC}"
+}
+
+run() {
+  if [[ -n "$DRY_RUN" ]]; then
+    ui_dry "$*"
+  else
+    "$@"
+  fi
+}
+
+run_optional() {
+  if [[ -n "$DRY_RUN" ]]; then
+    ui_dry "$*"
+    return 0
+  fi
+  "$@" || return $?
+}
+
+has_sudo_ticket() {
+  sudo -n -v 2>/dev/null
+}
+
+sudo_is_ready() {
+  has_sudo_ticket
+}
+
+sudo_prompt_once() {
+  local cmd=(sudo "$@")
+  if [[ ! -t 0 ]]; then
+    fail "Kein Terminal für sudo – ursaos-update interaktiv starten."
+  fi
+  ui_warn "pam_faillock: max. 3 Fehlversuche – danach 10 Min. Sperre"
+  ui_note "sudo-Passwort (Eingabe verborgen, Ctrl+C zum Abbrechen)"
+  timeout --foreground 120 "${cmd[@]}" || fail "sudo abgebrochen – kein zweiter Versuch (faillock-Schutz)."
+}
+
+start_safe_sudo_keepalive() {
+  if [[ -n "$DRY_RUN" ]] || ! has_sudo_ticket; then
+    return 0
+  fi
+  (
+    while true; do
+      sudo -n -v 2>/dev/null || break
+      sleep 60
+    done
+  ) &
+  SUDO_KEEPALIVE_PID=$!
+}
+
+require_sudo_at_start() {
+  if [[ -n "$DRY_RUN" ]]; then
+    ui_skip "sudo im Dry-Run nicht benötigt"
+    return 0
+  fi
+  if has_sudo_ticket; then
+    ui_ok "sudo-Ticket gültig"
+    start_safe_sudo_keepalive
+    return 0
+  fi
+  if [[ -n "$NOCONFIRM" ]]; then
+    fail "Kein gültiges sudo-Ticket; ohne Rückfragen ist keine Passwortabfrage möglich."
+  fi
+  ui_note "sudo wird jetzt einmal abgefragt – kein manuelles 'sudo -v' nötig"
+  sudo_prompt_once -v
+  start_safe_sudo_keepalive
+  if [[ "$(id -u)" -eq 0 && "$REAL_USER" != "root" ]] && ! sudo -n -u "$REAL_USER" -H sudo -v 2>/dev/null; then
+    ui_note "sudo-Passwort für ${REAL_USER}"
+    timeout --foreground 120 sudo -u "$REAL_USER" -H sudo -v \
+      || fail "sudo für ${REAL_USER} abgebrochen."
+  fi
+}
+
+require_sudo_for_aur() {
+  if sudo_is_ready; then
+    return 0
+  fi
+  if [[ -n "$NOCONFIRM" ]]; then
+    fail "sudo nicht verfügbar – AUR-Update abgebrochen."
+  fi
+  ui_warn "sudo-Ticket abgelaufen – ein letzter Versuch"
+  sudo_prompt_once -v
+  start_safe_sudo_keepalive
+}
+
+cleanup_children() {
+  [[ -n "${SUDO_KEEPALIVE_PID:-}" ]] && kill "$SUDO_KEEPALIVE_PID" 2>/dev/null || true
+  SUDO_KEEPALIVE_PID=""
+  if [[ -n "${AUR_WRAPPER_PID:-}" ]]; then
+    kill -INT -- "-${AUR_WRAPPER_PID}" 2>/dev/null \
+      || kill -INT "$AUR_WRAPPER_PID" 2>/dev/null || true
+    sleep 0.5
+    kill -KILL -- "-${AUR_WRAPPER_PID}" 2>/dev/null \
+      || kill -KILL "$AUR_WRAPPER_PID" 2>/dev/null || true
+    AUR_WRAPPER_PID=""
+  fi
+}
+
+on_interrupt() {
+  trap - ERR INT TERM
+  cleanup_children
+  echo ""
+  echo "Abgebrochen (Ctrl+C)." >&2
+  exit 130
+}
+
+fail() {
+  echo ""
+  box_open
+  box_line " ABORTED"
+  box_line " $1"
+  box_close
+  echo ""
+  exit 1
+}
+
+# -------------------------------------------------
+# User / Logging
+# -------------------------------------------------
+REAL_USER="${URSAOS_UPDATE_USER:-${SUDO_USER:-$USER}}"
+REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+LOG_DIR="${REAL_HOME}/.local/state/ursaos"
+LOG_FILE="${LOG_DIR}/update.log"
+LOCK_DIR="${REAL_HOME}/.cache/ursaos"
+LOCK_FILE="${LOCK_DIR}/update.lock"
+
+AUR_HELPER=""
+for helper in yay paru; do
+  if command -v "$helper" &>/dev/null; then
+    AUR_HELPER="$helper"
+    break
+  fi
+done
+
+if [[ "$REAL_USER" == "root" || -z "$REAL_HOME" || ! -d "$REAL_HOME" ]]; then
+  fail "Bitte als normaler Benutzer mit ursaos-update starten."
+fi
+
+real_user_uid() { id -u "$REAL_USER"; }
+
+is_real_user_session() {
+  [[ "$(id -u)" -eq "$(real_user_uid)" ]]
+}
+
+# Befehl als REAL_USER aufbauen (Array für timeout/exec) oder ausführen
+real_user_cmd() {
+  local -n _out=$1
+  shift
+  if [[ "$(id -u)" -eq 0 ]]; then
+    _out=(sudo -u "$REAL_USER" -H "$@")
+  elif is_real_user_session; then
+    _out=("$@")
+  else
+    _out=(sudo -u "$REAL_USER" -H "$@")
+  fi
+}
+
+run_as_real_user() {
+  local -a _cmd=()
+  real_user_cmd _cmd "$@"
+  "${_cmd[@]}"
+}
+
+on_error() {
+  local ec=$?
+  echo ""
+  box_open
+  box_line " ERROR · exit ${ec}"
+  box_line " ${BASH_COMMAND}"
+  box_div
+  box_line " Log: ${LOG_FILE}"
+  box_close
+  echo ""
+  exit "$ec"
+}
+trap on_error ERR
+trap cleanup_children EXIT
+trap on_interrupt INT TERM
+
+is_interactive() {
+  [[ -t 0 && "$HAS_TTY" -eq 1 ]]
+}
+
+prompt_yes() {
+  local prompt="$1"
+  local default="${2:-n}"
+  if [[ -n "$NOCONFIRM" ]]; then
+    [[ "$default" == "j" ]]
+    return
+  fi
+  if is_interactive; then
+    local hint="j/N"
+    [[ "$default" == "j" ]] && hint="J/n"
+    printf '%b  %b?%b %b%s%b %b[%s]%b ' \
+      "$UI_INDENT" "$ACCENT" "$NC" "$BOLD" "$prompt" "$NC" "$DIM" "$hint" "$NC"
+    read -r response || response=""
+    if [[ -z "$response" ]]; then
+      [[ "$default" == "j" ]]
+      return
+    fi
+    [[ "$response" =~ ^[jJyY]([aAeE][sS])?$ ]]
+  else
+    [[ "$default" == "j" ]]
+  fi
+}
+
+acquire_lock() {
+  if [[ -n "$DRY_RUN" ]]; then
+    ui_dry "Lock übersprungen: $LOCK_FILE"
+    return 0
+  fi
+  mkdir -p "$LOCK_DIR"
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown "$REAL_USER:$(id -gn "$REAL_USER")" "$LOCK_DIR" "$LOCK_FILE" 2>/dev/null || true
+  fi
+  exec 9>"$LOCK_FILE"
+  flock -n 9 || fail "Update läuft bereits (Lock: $LOCK_FILE)."
+}
+
+setup_logging() {
+  if [[ -n "$DRY_RUN" ]]; then
+    return 0
+  fi
+  mkdir -p "$LOG_DIR"
+  touch "$LOG_FILE"
+  if [[ "$(id -u)" -eq 0 ]]; then
+    chown -R "$REAL_USER:$(id -gn "$REAL_USER")" "$LOG_DIR" 2>/dev/null || true
+  fi
+  # Logging übernimmt script-Wrapper (siehe oben) – kein exec > tee nötig
+  return 0
+}
+
+aur_helper_args() {
+  local -n _args=$1
+  local helper="${2:-$AUR_HELPER}"
+  _args=(--noprogressbar --sudoloop --removemake)
+  if [[ -n "$NOCONFIRM" ]]; then
+    _args+=(--noconfirm)
+  fi
+  # yay-Prompts (Rebuild/Diff) blockieren die TUI – sinnvolle Defaults
+  if [[ "$helper" == "yay" ]]; then
+    _args+=(--answerdiff None --answerclean None)
+  fi
+}
+
+# Transiente Failed-Units (z. B. DrKonqi nach Coredumps) nicht als Systemfehler werten
+filter_failed_units() {
+  systemctl --failed --no-legend --plain | awk 'NF {
+    gsub(/^●/, "", $1)
+    if ($1 !~ /^drkonqi-coredump-processor@.*\.service$/) print $1
+  }'
+}
+
+list_pacnew_files() {
+  if command -v pacdiff &>/dev/null; then
+    pacdiff -o 2>/dev/null | grep -E '\.pacnew$' || true
+  else
+    sudo find /etc -name '*.pacnew' 2>/dev/null || true
+  fi
+}
+
+format_bytes() {
+  local kb=$1
+  if (( kb >= 1048576 )); then
+    printf '%d.%d GB' $((kb / 1048576)) $(((kb % 1048576) * 10 / 1048576))
+  elif (( kb >= 1024 )); then
+    printf '%d MB' $((kb / 1024))
+  else
+    printf '%d KB' "$kb"
+  fi
+}
+
+show_preflight() {
+  local root_free var_free mode aur_label
+  root_free=$(df -kP / | awk 'NR==2 {print $4}')
+  var_free=$(df -kP /var 2>/dev/null | awk 'NR==2 {print $4}')
+  mode="interactive"
+  if [[ -n "$NOCONFIRM" ]]; then mode="manual/noninteractive"; fi
+  if [[ -n "$DRY_RUN" ]]; then mode="dry-run"; fi
+  aur_label="${AUR_HELPER:-none}"
+
+  box_open
+  box_line " SYSTEM OVERVIEW"
+  box_div
+  box_line "$(printf ' Kernel        %s' "$(uname -r)")"
+  box_line "$(printf ' User          %s' "$REAL_USER")"
+  box_line "$(printf ' Mode          %s' "$mode")"
+  box_line "$(printf ' Disk /        %s free' "$(format_bytes "${root_free:-0}")")"
+  box_line "$(printf ' Disk /var     %s free' "$(format_bytes "${var_free:-$root_free}")")"
+  box_line "$(printf ' AUR helper    %s' "$aur_label")"
+  box_close
+  echo ""
+}
+
+banner() {
+  local dry=""
+  if [[ -n "$DRY_RUN" ]]; then dry=" · DRY-RUN"; fi
+  echo ""
+  box_open
+  box_line " URSAOS UPDATER${dry}"
+  box_line " Arch Linux System Maintenance"
+  box_div
+  box_line " v${VERSION}  ·  github.com/spalencsar/ursaos"
+  box_close
+}
+
+show_arch_news() {
+  local news_critical=0 news_warning=0
+  if ! command -v curl &>/dev/null; then
+    ui_warn "curl fehlt – News übersprungen"
+    return 0
+  fi
+  if ! command -v python3 &>/dev/null; then
+    ui_warn "python3 fehlt – News nur als Rohtext"
+    curl -s "https://archlinux.org/feeds/news/" \
+      | grep -oP '(?<=<title>).*?(?=</title>)' \
+      | head -n 4 | tail -n 3 \
+      | sed 's/^/  • /' || true
+    return 0
+  fi
+
+  while IFS= read -r line; do
+    case "$line" in
+      ITEM:*)
+        IFS='|' read -r date title link severity <<< "${line#ITEM:}"
+        case "$severity" in
+          2) news_critical=1; ui_err "[${date}] ${title}" ;;
+          1) news_warning=1;  ui_warn "[${date}] ${title}" ;;
+          *)                  ui_list_item "[${date}] ${title}" ;;
+        esac
+        ui_detail "${link}"
+        ;;
+    esac
+  done < <(curl -sf "https://archlinux.org/feeds/news/" | python3 -c '
+import sys
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+
+CRITICAL = (
+    "manual intervention required",
+    "manual intervention is required",
+    "requires manual intervention",
+    "action is required",
+    "action required before",
+)
+WARNING = (
+    "breaking change",
+    "breaking changes",
+    "before updating",
+)
+
+def classify(title, desc):
+    blob = f"{title} {desc}".lower()
+    if any(k in blob for k in CRITICAL):
+        return 2
+    if any(k in blob for k in WARNING):
+        return 1
+    return 0
+
+try:
+    root = ET.fromstring(sys.stdin.read())
+except ET.ParseError:
+    sys.exit(0)
+
+for item in root.findall("./channel/item")[:3]:
+    title = (item.findtext("title") or "").strip()
+    link = (item.findtext("link") or "").strip()
+    pub = item.findtext("pubDate") or ""
+    try:
+        date_str = parsedate_to_datetime(pub).strftime("%Y-%m-%d")
+    except (TypeError, ValueError, OverflowError):
+        date_str = pub[:10] if pub else "????-??-??"
+    desc = item.findtext("description") or ""
+    severity = classify(title, desc)
+    safe_title = title.replace("|", "/")
+    print(f"ITEM:{date_str}|{safe_title}|{link}|{severity}")
+')
+
+  echo ""
+  if [[ "$news_critical" -eq 1 ]]; then
+    ui_err "Systemweite Arch News – manueller Eingriff nötig"
+    ui_detail "Zum Fortfahren explizit ${BOLD}j${NC}${DIM} eingeben"
+    if ! prompt_yes "Trotzdem mit dem Update fortfahren?" "n"; then
+      fail "Update abgebrochen (Nein/Enter). Arch News: https://archlinux.org/news/"
+    fi
+  elif [[ "$news_warning" -eq 1 ]]; then
+    ui_note "Paket-Hinweise – betrifft nur installierte Pakete"
+    if ! prompt_yes "News zur Kenntnis genommen – mit dem Update fortfahren?" "j"; then
+      fail "Update abgebrochen. Arch News: https://archlinux.org/news/"
+    fi
+  elif ! prompt_yes "Arch News gelesen – mit dem Update fortfahren?" "j"; then
+    fail "Update abgebrochen. Arch News: https://archlinux.org/news/"
+  fi
+}
+
+show_update_preview() {
+  local repo_count=0 aur_count=0
+  mapfile -t repo_updates < <(checkupdates 2>/dev/null || true)
+
+  if [[ -n "$AUR_HELPER" && -z "$SKIP_AUR" ]]; then
+    mapfile -t aur_updates < <(run_as_real_user "$AUR_HELPER" -Qua 2>/dev/null || true)
+  else
+    aur_updates=()
+  fi
+
+  repo_count=${#repo_updates[@]}
+  aur_count=${#aur_updates[@]}
+
+  ui_note "Preview: ${BOLD}${repo_count}${NC} repo · ${BOLD}${aur_count}${NC} AUR updates"
+
+  if [[ -n "$DESKTOP_NOTIFY" ]] && (( repo_count > 0 || aur_count > 0 )); then
+    desktop_notify "UrsaOS Updates" \
+      $'📦 '"$((repo_count + aur_count))"$' Updates verfügbar\n• Repo: '"${repo_count}"$'\n• AUR: '"${aur_count}" normal
+  fi
+
+  if (( repo_count > 0 )); then
+    ui_detail "Repository"
+    local shown=0
+    for pkg in "${repo_updates[@]}"; do
+      (( shown >= PREVIEW_LIMIT )) && break
+      ui_list_item "$pkg"
+      shown=$((shown + 1))
+    done
+    if (( repo_count > PREVIEW_LIMIT )); then
+      ui_list_more "$((repo_count - PREVIEW_LIMIT)) more"
+    fi
+  fi
+
+  if (( aur_count > 0 )); then
+    ui_detail "AUR"
+    local shown=0
+    for pkg in "${aur_updates[@]}"; do
+      (( shown >= PREVIEW_LIMIT )) && break
+      ui_list_item "$pkg"
+      shown=$((shown + 1))
+    done
+    if (( aur_count > PREVIEW_LIMIT )); then
+      ui_list_more "$((aur_count - PREVIEW_LIMIT)) more"
+    fi
+  fi
+
+  if (( repo_count == 0 && aur_count == 0 )); then
+    return 1
+  fi
+
+  echo ""
+  if ! prompt_yes "${repo_count} Repo- und ${aur_count} AUR-Updates installieren?" "j"; then
+    fail "Update auf Wunsch abgebrochen."
+  fi
+  return 0
+}
+
+pacman_sync_upgrade() {
+  if command -v checkupdates &>/dev/null; then
+    if show_update_preview; then
+      if [[ -n "$NOCONFIRM" ]]; then
+        run sudo pacman -Syu --noconfirm
+      else
+        run sudo pacman -Syu
+      fi
+    else
+      ui_ok "Keine ausstehenden Repo-Updates"
+    fi
+  else
+    ui_warn "checkupdates fehlt – starte pacman -Syu"
+    if [[ -n "$NOCONFIRM" ]]; then
+      run sudo pacman -Syu --noconfirm
+    else
+      run sudo pacman -Syu
+    fi
+  fi
+}
+
+print_final_summary() {
+  local total=$(( SECONDS - SCRIPT_START ))
+  local entry label status
+
+  echo ""
+  box_open
+  box_line "$(printf ' Update abgeschlossen · %s' "$(format_duration "$total")")"
+  if ((${#STEP_SUMMARY[@]} > 0)); then
+    box_div
+    for entry in "${STEP_SUMMARY[@]}"; do
+      label="${entry%%:*}"
+      status="${entry#*:}"
+      box_step_row "$label" "$status"
+    done
+  fi
+  if [[ "$REBOOT_RECOMMENDED" -eq 1 ]]; then
+    box_div
+    box_line " !! Neustart empfohlen"
+  fi
+  box_close
+  echo ""
+  ui_note "Log: ${LOG_FILE}"
+  if [[ -n "$DESKTOP_NOTIFY" ]]; then
+    notify_update_summary
+  fi
+}
+
+# -------------------------------------------------
+# Pre-Flight Checks
+# -------------------------------------------------
+if [[ -f "$LOG_FILE" ]]; then
+  LOG_SIZE=$(stat -c%s "$LOG_FILE")
+  if [[ "$LOG_SIZE" -gt 5242880 ]]; then
+    mv "$LOG_FILE" "${LOG_FILE}.old"
+    echo "Log rotated: ${LOG_FILE}.old" > "$LOG_FILE"
+    [[ "$(id -u)" -eq 0 ]] && chown "$REAL_USER:$(id -gn "$REAL_USER")" "$LOG_FILE" 2>/dev/null || true
+  fi
+fi
+
+setup_logging
+acquire_lock
+
+while IFS=$'\t' read -r mount free_kb; do
+  [[ -z "$mount" || -z "$free_kb" ]] && continue
+  if [[ "$free_kb" -lt "$MIN_FREE_KB" ]]; then
+    fail "Zu wenig Speicherplatz auf ${mount} ($(format_bytes "$free_kb") frei, min. 2GB nötig). Bitte erst aufräumen!"
+  fi
+done < <(df -kP / /var 2>/dev/null | awk 'NR>1 {print $6 "\t" $4}')
+
+if [[ -z "$DRY_RUN" && -e /var/lib/pacman/db.lck ]]; then
+  fail "pacman läuft bereits (/var/lib/pacman/db.lck)."
+fi
+
+# -------------------------------------------------
+# Start
+# -------------------------------------------------
+banner
+show_preflight
+
+# -------------------------------------------------
+# [1/10] Arch News
+# -------------------------------------------------
+step_start 1 "Arch News"
+show_arch_news
+step_end ok "News geprüft"
+
+require_sudo_at_start
+
+# -------------------------------------------------
+# [2/10] Mirrors
+# -------------------------------------------------
+step_start 2 "Mirrors"
+if [[ -n "$SKIP_MIRRORS" ]]; then
+  ui_skip "Mirror-Update übersprungen (--skip-mirrors)"
+  step_end skip "übersprungen"
+elif command -v reflector &>/dev/null; then
+  if [[ -n "$DRY_RUN" ]]; then
+    ui_dry "reflector --country ${MIRROR_COUNTRY} ..."
+    step_end skip "dry-run"
+  else
+    sudo cp /etc/pacman.d/mirrorlist /etc/pacman.d/mirrorlist.bak
+    if run_optional sudo reflector --country "$MIRROR_COUNTRY" --latest 10 --age 12 --protocol https --sort rate \
+      --download-timeout 5 --save /etc/pacman.d/mirrorlist; then
+      active_mirrors=$(grep -c '^Server' /etc/pacman.d/mirrorlist || echo 0)
+      if [[ "$active_mirrors" -lt 3 ]]; then
+        ui_warn "Nur ${active_mirrors} Mirrors – Backup wiederhergestellt"
+        sudo mv /etc/pacman.d/mirrorlist.bak /etc/pacman.d/mirrorlist
+        step_end warn "${active_mirrors} Mirrors"
+      else
+        sudo rm -f /etc/pacman.d/mirrorlist.bak
+        step_end ok "${active_mirrors} Mirrors aktiv"
+      fi
+    else
+      ui_warn "Reflector fehlgeschlagen – Backup wiederhergestellt"
+      sudo mv /etc/pacman.d/mirrorlist.bak /etc/pacman.d/mirrorlist
+      step_end warn "fehlgeschlagen"
+    fi
+  fi
+else
+  ui_warn "reflector nicht installiert"
+  step_end skip "nicht installiert"
+fi
+
+# -------------------------------------------------
+# [3/10] Offizielle Pakete
+# -------------------------------------------------
+step_start 3 "Pacman"
+pacman_sync_upgrade
+step_end ok "Repo-Updates fertig"
+
+# -------------------------------------------------
+# [4/10] AUR
+# -------------------------------------------------
+step_start 4 "AUR"
+
+aur_poll() {
+  local attempt=1
+  local max_attempts=3
+  while [[ $attempt -le $max_attempts ]]; do
+    ui_detail "Versuch ${attempt}/${max_attempts} – prüfe AUR…"
+    if curl -sf --connect-timeout 5 "https://aur.archlinux.org" &>/dev/null; then
+      return 0
+    fi
+    ui_warn "AUR nicht erreichbar – warte $((attempt * 5))s…"
+    sleep $((attempt * 5))
+    ((attempt++))
+  done
+  return 1
+}
+
+aur_update() {
+  local helper="$1"
+  local attempt=1
+  local max_attempts=3
+  local -a helper_args=() aur_cmd=()
+  aur_helper_args helper_args "$helper"
+  real_user_cmd aur_cmd "$helper" -Sua "${helper_args[@]}"
+
+  while [[ $attempt -le $max_attempts ]]; do
+    ui_detail "AUR-Versuch ${attempt}/${max_attempts} (max. $(format_duration "$AUR_TIMEOUT_SEC"))…"
+    if [[ -n "$DRY_RUN" ]]; then
+      ui_dry "${aur_cmd[*]}"
+      return 0
+    fi
+    require_sudo_for_aur
+    set +e
+    timeout --foreground --kill-after=10 "$AUR_TIMEOUT_SEC" "${aur_cmd[@]}"
+    local exitcode=$?
+    set -e
+    if [[ "$exitcode" -eq 0 ]]; then
+      return 0
+    fi
+    if [[ "$exitcode" -eq 130 || "$exitcode" -eq 143 ]]; then
+      on_interrupt
+    fi
+    if [[ $attempt -lt $max_attempts ]]; then
+      ui_warn "Fehlgeschlagen (exit=${exitcode}) – warte $((attempt * 15))s…"
+    fi
+    sleep $((attempt * 15))
+    attempt=$((attempt + 1))
+  done
+  return 1
+}
+
+if [[ -n "$SKIP_AUR" ]]; then
+  ui_skip "AUR übersprungen (--skip-aur)"
+  step_end skip "übersprungen"
+elif [[ -n "$AUR_HELPER" ]]; then
+  if [[ -n "$DRY_RUN" ]] || run_as_real_user "$AUR_HELPER" -T &>/dev/null; then
+    if aur_poll; then
+      if aur_update "$AUR_HELPER"; then
+        step_end ok "${AUR_HELPER} fertig"
+      else
+        ui_warn "AUR-Update fehlgeschlagen"
+        step_end warn "fehlgeschlagen"
+      fi
+    else
+      ui_warn "AUR nicht erreichbar"
+      step_end warn "offline"
+    fi
+  else
+    ui_err "${AUR_HELPER} defekt (libalpm-Mismatch)"
+    step_end fail "Helper defekt"
+  fi
+else
+  ui_warn "Kein AUR-Helper installiert"
+  step_end skip "kein Helper"
+fi
+
+# -------------------------------------------------
+# [5/10] Flatpak
+# -------------------------------------------------
+step_start 5 "Flatpak"
+if [[ -n "$SKIP_FLATPAK" ]]; then
+  ui_skip "Flatpak übersprungen (--skip-flatpak)"
+  step_end skip "übersprungen"
+elif command -v flatpak &>/dev/null; then
+  run_optional run_as_real_user flatpak update --user --noninteractive
+  run_optional run_as_real_user flatpak uninstall --user --unused --noninteractive
+  step_end ok "user-Flatpaks"
+else
+  ui_warn "Flatpak nicht installiert"
+  step_end skip "nicht installiert"
+fi
+
+# -------------------------------------------------
+# [6/10] Snap
+# -------------------------------------------------
+step_start 6 "Snap"
+if [[ -n "$SKIP_SNAP" ]]; then
+  ui_skip "Snap übersprungen (--skip-snap)"
+  step_end skip "übersprungen"
+elif command -v snap &>/dev/null; then
+  run_optional sudo snap refresh
+  step_end ok "Snaps aktualisiert"
+else
+  ui_warn "Snap nicht installiert"
+  step_end skip "nicht installiert"
+fi
+
+# -------------------------------------------------
+# [7/10] Orphans
+# -------------------------------------------------
+step_start 7 "Orphans"
+mapfile -t orphan_pkgs < <(pacman -Qdtq 2>/dev/null || true)
+if [[ ${#orphan_pkgs[@]} -gt 0 ]]; then
+  ui_note "Gefunden: ${#orphan_pkgs[@]} Paket(e)"
+  for pkg in "${orphan_pkgs[@]}"; do ui_list_item "$pkg"; done
+  if [[ -n "$YES_ORPHANS" && -n "$NOCONFIRM" ]]; then
+    run sudo pacman -Rns --noconfirm "${orphan_pkgs[@]}"
+    step_end ok "${#orphan_pkgs[@]} entfernt"
+  elif prompt_yes "Verwaiste Pakete entfernen?" "n"; then
+    if [[ -n "$NOCONFIRM" ]]; then
+      run sudo pacman -Rns --noconfirm "${orphan_pkgs[@]}"
+    else
+      run sudo pacman -Rns "${orphan_pkgs[@]}"
+    fi
+    step_end ok "${#orphan_pkgs[@]} entfernt"
+  else
+    step_end skip "${#orphan_pkgs[@]} behalten"
+  fi
+else
+  step_end ok "keine gefunden"
+fi
+
+# -------------------------------------------------
+# [8/10] Cleanup
+# -------------------------------------------------
+step_start 8 "Cleanup"
+if command -v paccache &>/dev/null; then
+  run sudo paccache -rk2
+  run sudo paccache -ruk0
+else
+  ui_warn "paccache fehlt – pacman-contrib installieren"
+fi
+
+if [[ -n "$AUR_HELPER" ]]; then
+  local_aur_args=()
+  aur_helper_args local_aur_args "$AUR_HELPER"
+  run run_as_real_user "$AUR_HELPER" -Yc "${local_aur_args[@]}" || true
+fi
+step_end ok "Cache bereinigt"
+
+# -------------------------------------------------
+# [9/10] System-Health
+# -------------------------------------------------
+step_start 9 "Systemd"
+mapfile -t failed_list < <(filter_failed_units)
+ignored_failed=$(systemctl --failed --no-legend --plain | awk 'NF {
+  gsub(/^●/, "", $1)
+  if ($1 ~ /^drkonqi-coredump-processor@.*\.service$/) c++
+} END { print c+0 }')
+if [[ ${#failed_list[@]} -gt 0 ]]; then
+  ui_warn "${#failed_list[@]} fehlerhafte Unit(s)"
+  for unit in "${failed_list[@]}"; do ui_list_item "$unit"; done
+  if prompt_yes "Details zu fehlgeschlagenen Services anzeigen?" "n"; then
+    for unit in "${failed_list[@]}"; do
+      ui_detail "--- ${unit} ---"
+      journalctl -u "$unit" -n 20 --no-pager
+    done
+  fi
+  step_end warn "${#failed_list[@]} failed"
+elif [[ "$ignored_failed" -gt 0 ]]; then
+  ui_detail "${ignored_failed} transiente DrKonqi-Units ignoriert"
+  step_end ok "relevant OK"
+else
+  step_end ok "alle OK"
+fi
+
+# -------------------------------------------------
+# [10/10] Pacnew
+# -------------------------------------------------
+step_start 10 "Pacnew"
+mapfile -t pacnew_files < <(list_pacnew_files)
+if [[ ${#pacnew_files[@]} -gt 0 ]]; then
+  ui_warn "${#pacnew_files[@]} .pacnew-Datei(en)"
+  for f in "${pacnew_files[@]}"; do ui_list_item "$f"; done
+  ui_note "Bitte mergen mit: sudo pacdiff"
+  if is_interactive && [[ -z "$DRY_RUN" ]] && prompt_yes "sudo pacdiff jetzt starten?" "n"; then
+    sudo pacdiff || true
+  fi
+  step_end warn "${#pacnew_files[@]} pacnew"
+else
+  step_end ok "keine pacnew"
+fi
+
+# -------------------------------------------------
+# Neustart-Check
+# -------------------------------------------------
+if [[ ! -d "/lib/modules/$(uname -r)" ]]; then
+  REBOOT_RECOMMENDED=1
+  ui_err "Kernel-Update erkannt – Neustart dringend empfohlen"
+fi
+
+print_final_summary

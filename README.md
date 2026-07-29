@@ -22,7 +22,7 @@ app names.
 ## Goals
 
 - Rolling-release system on Arch foundations
-- Own branding and metapackages (`ursaos-base`, `ursaos-desktop-niri`)
+- Own branding and packages (`ursaos-base`, `ursaos-desktop-niri`, `ursaos-update`)
 - Graphical Try & Install ISO via **archiso**
 - Graphical installation (`ursaos-install` / Calamares)
 - Btrfs by default with Snapper, Timeshift, or no snapshot manager
@@ -52,8 +52,7 @@ app names.
 ├── configs/archinstall/ # advanced fallback
 ├── docs/
 ├── packages/
-│   ├── pkgbuilds/     # ursaos-base, ursaos-desktop-niri
-│   │                  # and ursaos-installer (Calamares)
+│   ├── pkgbuilds/     # base, Niri desktop, updater and Calamares packages
 │   └── repo/          # built ursaos-*.pkg.tar.zst only
 └── scripts/
 ```
@@ -90,6 +89,14 @@ ursaos-install
 If graphics cannot start, open **Erweiterte Optionen** and choose the safe console.
 
 See [`docs/install.md`](docs/install.md) and [`docs/desktop-niri.md`](docs/desktop-niri.md).
+
+### Updates after installation
+
+UrsaOS checks periodically for repository and optional AUR updates and shows a
+desktop notification when updates are available. Updates are never installed
+automatically. Start **Update UrsaOS** from the application launcher or run
+`ursaos-update`; the normal sudo password is still required. See
+[`docs/updates.md`](docs/updates.md).
 
 ## Contributing and support
 

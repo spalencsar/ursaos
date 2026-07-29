@@ -92,7 +92,7 @@ ursaos-install-base /mnt
 
 ```bash
 cat /etc/os-release    # ID=ursaos
-pacman -Q ursaos-base ursaos-desktop-niri niri dms-shell-niri
+pacman -Q ursaos-base ursaos-update ursaos-desktop-niri niri dms-shell-niri
 sudo pacman -Syu       # must verify official Arch package signatures normally
 ```
 

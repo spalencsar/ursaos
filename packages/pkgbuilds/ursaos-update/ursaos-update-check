@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Update Checker
+# Prüft Repo + AUR, meldet per notify-send auf dem Desktop (kein Terminal-TUI)
+# (c) 2026 Sebastian Palencsar
+
+set -euo pipefail
+
+ICON="software-update-available"
+TITLE="UrsaOS Updates"
+
+if ! command -v checkupdates &>/dev/null; then
+  command -v notify-send &>/dev/null && \
+    notify-send -u critical "$TITLE" "Fehler: pacman-contrib fehlt!"
+  echo "Fehler: checkupdates nicht verfügbar." >&2
+  exit 1
+fi
+
+official_count=$( (checkupdates 2>/dev/null || true) | wc -l)
+aur_count=0
+for helper in yay paru; do
+  if command -v "$helper" &>/dev/null; then
+    aur_count=$( ("$helper" -Qua 2>/dev/null || true) | wc -l)
+    break
+  fi
+done
+
+total=$((official_count + aur_count))
+
+if (( total > 0 )); then
+  body=$'📦 '"${total}"$' Updates verfügbar\n• Repo: '"${official_count}"$'\n• AUR: '"${aur_count}"
+  if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v notify-send &>/dev/null; then
+    notify-send -u normal -i "$ICON" "$TITLE" "$body"
+  fi
+  echo "${total} Updates gefunden."
+else
+  echo "Keine Updates gefunden."
+fi

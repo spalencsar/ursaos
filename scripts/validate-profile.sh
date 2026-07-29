@@ -108,6 +108,23 @@ else
   bad "Calamares installer wiring is incomplete"
 fi
 
+update_dir="${ROOT}/packages/pkgbuilds/ursaos-update"
+if grep -qxF 'ursaos-update' "${PROFILE}/packages.x86_64" \
+  && [[ -f "${update_dir}/PKGBUILD" ]] \
+  && [[ -f "${update_dir}/ursaos-update-check.timer" ]] \
+  && grep -q 'ConditionPathExists=!/run/archiso/bootmnt' \
+    "${update_dir}/ursaos-update-check.service" \
+  && grep -q 'pacman -Syu' "${update_dir}/ursaos-update" \
+  && ! grep -Eq 'pacman -Sy([[:space:]]|$)|pacman -Su([[:space:]]|$)' \
+    "${update_dir}/ursaos-update" \
+  && ! find "${update_dir}" -maxdepth 1 -type f \
+    \( -name '*sudoers*' -o -name 'ursaos-update.service' -o -name 'ursaos-update.timer' \) \
+    -print -quit | grep -q .; then
+  ok "UrsaOS updater is manual; automatic timer only checks for updates"
+else
+  bad "UrsaOS updater package or manual-only safety policy is incomplete"
+fi
+
 if grep -q '^  python$' \
   "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
   && grep -q 'validate_installer_runtime' "${ROOT}/scripts/build-iso.sh" \
@@ -308,7 +325,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer; do
+for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-installer ursaos-update; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=UrsaOS aktualisieren
+Name[en]=Update UrsaOS
+Comment=System- und optionale Anwendungsupdates installieren
+Comment[en]=Install system and optional application updates
+Exec=ursaos-update
+Icon=software-update-available
+Terminal=true
+Categories=System;
+Keywords=update;upgrade;pacman;system;

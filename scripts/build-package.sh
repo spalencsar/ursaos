@@ -11,7 +11,7 @@ PKGBUILDS="${ROOT}/packages/pkgbuilds"
 REPO_DIR="${ROOT}/packages/repo"
 # Build order matters. The installer is built last because it reuses UrsaOS
 # desktop branding at runtime and is only installed into the live image.
-ALL_PKGS=(ursaos-base ursaos-desktop-niri ursaos-installer)
+ALL_PKGS=(ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer)
 
 die() { echo "error: $*" >&2; exit 1; }
 

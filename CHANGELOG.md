@@ -5,6 +5,11 @@ made a stable release yet; published builds are development previews.
 
 ## Unreleased
 
+### Added
+
+- Added `ursaos-update`, a manually started system updater plus a user timer
+  that only checks for updates and displays desktop notifications.
+
 ### Changed
 
 - Enabled Arch Linux's `[multilib]` repository in the live ISO Pacman profile.

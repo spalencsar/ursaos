@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for UrsaOS updates
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/run/archiso/bootmnt
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ursaos-update-check

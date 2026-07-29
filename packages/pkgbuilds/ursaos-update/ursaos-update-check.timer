@@ -1,0 +1,10 @@
+[Unit]
+Description=Regular UrsaOS update checks
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

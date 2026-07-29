@@ -32,6 +32,7 @@ finished live system to disk.
 ```bash
 ./scripts/build-package.sh all
 # → packages/repo/ursaos-base-*.pkg.tar.zst
+# → packages/repo/ursaos-update-*.pkg.tar.zst
 # → packages/repo/ursaos-desktop-niri-*.pkg.tar.zst
 # → packages/repo/ursaos-installer-*.pkg.tar.zst
 ```

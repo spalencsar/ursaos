@@ -1,0 +1,40 @@
+# Maintainer: UrsaOS Project
+
+pkgname=ursaos-update
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Manual UrsaOS system updater with desktop update notifications'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=('bash' 'curl' 'libnotify' 'pacman' 'pacman-contrib' 'python' 'sudo' 'util-linux')
+optdepends=(
+  'reflector: optional mirror refresh'
+  'yay: optional AUR updates'
+  'paru: optional AUR updates'
+  'flatpak: optional Flatpak updates'
+  'snapd: optional Snap updates'
+)
+source=(
+  'ursaos-update'
+  'ursaos-update-check'
+  'ursaos-update-check.service'
+  'ursaos-update-check.timer'
+  'ursaos-update.desktop'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 ursaos-update "$pkgdir/usr/bin/ursaos-update"
+  install -Dm755 ursaos-update-check "$pkgdir/usr/bin/ursaos-update-check"
+  install -Dm644 ursaos-update-check.service \
+    "$pkgdir/usr/lib/systemd/user/ursaos-update-check.service"
+  install -Dm644 ursaos-update-check.timer \
+    "$pkgdir/usr/lib/systemd/user/ursaos-update-check.timer"
+  install -Dm644 ursaos-update.desktop \
+    "$pkgdir/usr/share/applications/ursaos-update.desktop"
+
+  install -d "$pkgdir/etc/systemd/user/timers.target.wants"
+  ln -s /usr/lib/systemd/user/ursaos-update-check.timer \
+    "$pkgdir/etc/systemd/user/timers.target.wants/ursaos-update-check.timer"
+}

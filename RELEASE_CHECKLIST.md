@@ -43,6 +43,9 @@ sha256sum out/ursaos-*.iso
 - [ ] Root password behavior matches the installer selection.
 - [ ] The fresh target completes an official `pacman` package transaction
       without PGP import prompts or `unknown trust` errors.
+- [ ] `ursaos-update-check.timer` only reports available updates.
+- [ ] Starting `ursaos-update` manually requests normal sudo authentication;
+  no privileged automatic update timer or Pacman sudoers exception is present.
 - [ ] Snapper config, cleanup/timeline timers and Btrfs Assistant are present.
 - [ ] Timeshift and no-snapshot paths are smoke-tested when changed.
 - [ ] BIOS installation is tested before claiming BIOS support for a release.
