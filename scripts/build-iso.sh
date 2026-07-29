@@ -79,8 +79,17 @@ ensure_ursaos_packages() {
   local need=0
   local p
   for p in ursaos-base ursaos-desktop-niri ursaos-installer; do
-    local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
+    local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
+    local pkgver pkgrel
+    pkgver="$(sed -n 's/^pkgver=//p' "${pkgbuild}" | head -n 1)"
+    pkgrel="$(sed -n 's/^pkgrel=//p' "${pkgbuild}" | head -n 1)"
+    [[ -n "${pkgver}" && -n "${pkgrel}" ]] \
+      || die "cannot determine pkgver/pkgrel for ${p}"
+
+    local hits=( "${HOST_REPO}/${p}-${pkgver}-${pkgrel}-"*.pkg.tar.zst \
+                 "${HOST_REPO}/${p}-${pkgver}-${pkgrel}-"*.pkg.tar.xz )
     if [[ ${#hits[@]} -eq 0 ]]; then
+      echo "==> Missing current package: ${p} ${pkgver}-${pkgrel}"
       need=1
       break
     fi
@@ -114,6 +123,28 @@ ensure_ursaos_packages() {
     latest="$(printf '%s\n' "${hits[@]}" | sort -V | tail -n 1)"
     echo "    ${latest##*/}"
   done
+}
+
+validate_installer_runtime() {
+  shopt -s nullglob
+  local matches=( "${HOST_REPO}/ursaos-installer-"*.pkg.tar.zst \
+                  "${HOST_REPO}/ursaos-installer-"*.pkg.tar.xz )
+  [[ ${#matches[@]} -gt 0 ]] || die "missing ursaos-installer runtime package"
+
+  local latest temp_dir missing
+  latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"
+  temp_dir="$(mktemp -d /var/tmp/ursaos-installer-runtime.XXXXXX)"
+  bsdtar -xf "${latest}" -C "${temp_dir}"
+  missing="$(LD_LIBRARY_PATH="${temp_dir}/usr/lib" \
+    ldd "${temp_dir}/usr/bin/calamares" 2>/dev/null \
+    | awk '/not found/ { print }')"
+  rm -rf "${temp_dir}"
+
+  if [[ -n "${missing}" ]]; then
+    printf '%s\n' "${missing}" >&2
+    die "${latest##*/} has unresolved runtime libraries; rebuild it before the ISO"
+  fi
+  echo "==> Calamares runtime links are complete: ${latest##*/}"
 }
 
 inject_build_repo() {
@@ -172,6 +203,7 @@ ensure_package_list() {
 }
 
 ensure_ursaos_packages
+validate_installer_runtime
 inject_build_repo
 stage_live_repo
 ensure_package_list

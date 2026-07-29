@@ -58,6 +58,15 @@ rm -f \
   /etc/systemd/system/dbus-org.freedesktop.resolve1.service \
   /etc/systemd/system/systemd-networkd-wait-online.service.d/wait-for-only-one-interface.conf
 
+# The live system overlays /etc/pacman.d/gnupg with tmpfs and initializes that
+# temporary keyring at boot. A live-copy install must not retain the copied
+# trust database after its mount unit is removed: without its own local master
+# key, official Arch packager signatures fail with "unknown trust". Build a
+# persistent target keyring while the Calamares chroot mounts are available.
+rm -rf /etc/pacman.d/gnupg
+/usr/bin/pacman-key --init
+/usr/bin/pacman-key --populate archlinux
+
 # Archiso moves the kernel image out of airootfs.sfs and onto the ISO boot
 # tree. The linux package keeps the canonical image alongside its modules;
 # restore it to /boot before Calamares runs mkinitcpio in the copied target.

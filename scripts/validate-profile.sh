@@ -108,6 +108,15 @@ else
   bad "Calamares installer wiring is incomplete"
 fi
 
+if grep -q '^  python$' \
+  "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
+  && grep -q 'validate_installer_runtime' "${ROOT}/scripts/build-iso.sh" \
+  && grep -q 'Missing current package' "${ROOT}/scripts/build-iso.sh"; then
+  ok "ISO build rejects stale or ABI-incomplete Calamares packages"
+else
+  bad "ISO build does not protect the Calamares runtime ABI"
+fi
+
 calamares_dir="${ROOT}/packages/pkgbuilds/ursaos-installer"
 prepare_line="$(grep -n 'shellprocess@prepare' "${calamares_dir}/config/settings.conf" | cut -d: -f1)"
 initcpio_line="$(grep -nE '^      - initcpio$' "${calamares_dir}/config/settings.conf" | cut -d: -f1)"
@@ -149,6 +158,14 @@ if [[ -f "${mount_conf}" ]] \
   ok "Calamares target chroot mounts proc, sys, dev and run"
 else
   bad "Calamares target chroot virtual mounts are incomplete"
+fi
+
+if grep -q 'rm -rf /etc/pacman.d/gnupg' "${calamares_dir}/prepare-target" \
+  && grep -q 'pacman-key --init' "${calamares_dir}/prepare-target" \
+  && grep -q 'pacman-key --populate archlinux' "${calamares_dir}/prepare-target"; then
+  ok "Calamares replaces the temporary live Pacman keyring in the target"
+else
+  bad "Calamares target does not initialize a persistent Pacman keyring"
 fi
 
 if grep -q '^defaultFileSystemType: btrfs$' \

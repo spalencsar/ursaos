@@ -9,7 +9,7 @@
 
 ```bash
 sudo pacman -Syu --needed archiso git base-devel pacman-contrib \
-  extra-cmake-modules libglvnd ninja qt6-tools qt6-translations \
+  extra-cmake-modules libglvnd ninja python qt6-tools qt6-translations \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 ```
 
@@ -44,13 +44,14 @@ sudo ./scripts/build-iso.sh
 
 This will:
 
-1. Build/prune custom packages in `packages/repo/` (`ursaos-*` only)
+1. Build missing or stale custom packages in `packages/repo/` (`ursaos-*` only)
 2. Refresh the local repo in version order so two-digit package releases such as `-10` remain newest
-3. Inject the host `[ursaos]` repo for mkarchiso
-4. Stage only the newest UrsaOS package files into `/srv/ursaos/repo/`
-5. Install Niri+DMS, Calamares and dependencies into the live squashfs
-6. Run `mkarchiso`
-7. Clean staged files and the temporary pacman host path from the git tree
+3. Reject the selected Calamares package if any runtime library is unresolved
+4. Inject the host `[ursaos]` repo for mkarchiso
+5. Stage only the newest UrsaOS package files into `/srv/ursaos/repo/`
+6. Install Niri+DMS, Calamares and dependencies into the live squashfs
+7. Run `mkarchiso`
+8. Clean staged files and the temporary pacman host path from the git tree
 
 Work directory (local disk, not NFS):
 
@@ -96,10 +97,11 @@ Calamares → erase disk as Btrfs → Snapper → finish → eject ISO
 ```
 
 Repeat the install with Timeshift and no snapshot manager when those paths
-change. BIOS installation remains a separate required test. To catch the
-kernel regression that once appeared only after reboot, verify the installed
-Btrfs kernel from a live session with `grub-fstest`: it must return the full
-file size and the same checksum as `/boot/vmlinuz-linux`.
+change. The BIOS/MBR path has completed an end-to-end development test, but it
+must still be repeated for each release candidate. To catch the kernel
+regression that once appeared only after reboot, verify the installed Btrfs
+kernel from a live session with `grub-fstest`: it must return the full file
+size and the same checksum as `/boot/vmlinuz-linux`.
 
 ## Troubleshooting
 
@@ -112,5 +114,6 @@ file size and the same checksum as `/boot/vmlinuz-linux`.
 | Installed system boots with Archiso hooks | Verify `prepare-target` ran before the `initcpio` module |
 | GRUB reports `Unerwartetes Ende der Datei /@/boot/vmlinuz-linux` | The kernel was copied with a trailing sparse hole. Keep the block-wise `dd` write in `prepare-target`, rebuild `ursaos-installer`, then rebuild the ISO |
 | New installer `pkgrel` exists but the repo selects an older one | Refresh package lists with version sorting (`sort -V`); both build scripts enforce this |
+| Installer launcher exits immediately with a missing `libpython` | Rebuild `ursaos-installer`; the ISO build now checks PKGBUILD versions and Calamares runtime links before `mkarchiso` |
 | Live boot loops or stays black | Use safe console; inspect `ursaos-live-setup`, `greetd`, and the virtual GPU model |
 | DMS reports no Wi-Fi device | Ensure NetworkManager is active and networkd/iwd are not independently enabled |
