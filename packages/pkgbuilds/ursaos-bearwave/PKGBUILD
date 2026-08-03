@@ -1,0 +1,60 @@
+# Maintainer: UrsaOS contributors <dev@ursaos.dev>
+#
+# UrsaOS edition of BearWave (Niri + DMS). Source lives entirely under
+# packages/pkgbuilds/ursaos-bearwave/upstream/ and is NOT published to the
+# upstream BearWave GitHub project. Built packages go to repo.ursaos.dev.
+pkgname=ursaos-bearwave
+pkgver=1.2.0
+pkgrel=1
+pkgdesc='BearWave UrsaOS edition — internet radio for Niri + DMS (not KDE packaging)'
+arch=('x86_64')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  qt6-base
+  qt6-declarative
+  qt6-multimedia
+  qt6-multimedia-ffmpeg
+  qt6-wayland
+)
+makedepends=(
+  cmake
+  ninja
+  qt6-tools
+)
+provides=('bearwave')
+conflicts=('bearwave' 'bearwave-git')
+# Local source tree only (no network fetch).
+source=()
+sha256sums=()
+
+build() {
+  cmake -S "${startdir}/upstream" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DBEARWAVE_BUILD_TESTS=OFF \
+    -DBEARWAVE_GIT_HASH="ursaos-${pkgver}-${pkgrel}"
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+
+  # CMake installs de.nerdbear.bearwave.{desktop,svg,metainfo} under /usr —
+  # required so DMS FocusedApp resolves Name=BearWave (not raw app id).
+  install -Dm644 "${startdir}/upstream/LICENSE" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "${startdir}/upstream/CHANGELOG.md" \
+    "${pkgdir}/usr/share/doc/${pkgname}/CHANGELOG.md"
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/doc/${pkgname}/README.UrsaOS.md" << 'EOF'
+# BearWave · UrsaOS edition
+
+This package is the UrsaOS build of BearWave for **Niri + Dank Material Shell**.
+It is maintained only in the UrsaOS repository and published via
+`repo.ursaos.dev`. It is **not** the upstream KDE Plasma packaging on GitHub.
+
+App ID remains `de.nerdbear.bearwave` for desktop/MPRIS compatibility; the
+shell shows the friendly name **BearWave** when this package installs the
+desktop file under `/usr/share/applications/`.
+EOF
+}

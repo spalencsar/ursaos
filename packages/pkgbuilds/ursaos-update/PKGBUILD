@@ -2,7 +2,7 @@
 
 pkgname=ursaos-update
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Manual UrsaOS system updater with desktop update notifications'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -10,8 +10,7 @@ license=('GPL-3.0-or-later')
 depends=('bash' 'curl' 'libnotify' 'pacman' 'pacman-contrib' 'python' 'sudo' 'util-linux')
 optdepends=(
   'reflector: optional mirror refresh'
-  'yay: optional AUR updates'
-  'paru: optional AUR updates'
+  'paru: optional, explicitly enabled AUR updates'
   'flatpak: optional Flatpak updates'
   'snapd: optional Snap updates'
 )

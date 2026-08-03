@@ -29,7 +29,6 @@ sha256sum out/ursaos-*.iso
 ## Live tests
 
 - [ ] UEFI branded GRUB: German and English entries.
-- [ ] BIOS Syslinux: German and English entries.
 - [ ] Niri+DMS starts without an automatic terminal.
 - [ ] Super+T and DMS `Terminal=true` launch Kitty; its UrsaOS configuration
       opens Fish with the branded Starship prompt.
@@ -41,11 +40,19 @@ sha256sum out/ursaos-*.iso
 
 - [ ] Calamares erase-disk install with Btrfs + Snapper.
 - [ ] Installer completes, ISO is ejected and target GRUB loads the kernel.
-- [ ] tuigreet accepts the created user and starts branded Niri+DMS.
+- [ ] DankGreeter accepts the created user and starts **UrsaOS Niri**;
+      generic Niri/Hyprland sessions are not offered.
+- [ ] A forced graphical-greeter failure still reaches the
+      `tuigreet`/`agreety` recovery path.
 - [ ] The created user has `/usr/bin/fish` as login shell; an unknown command
       produces `pkgfile` package suggestions after its database update.
-- [ ] Fish initializes the branded Starship configuration and `yay --version`,
-      `paru --version` and `flatpak --version` succeed as the created user.
+- [ ] Fish initializes the branded Starship configuration and
+      `flatpak --version` succeeds as the created user.
+- [ ] Default install contains neither Paru nor an AUR opt-in marker; the
+      optional AUR path contains `base-devel` and provides a working
+      `paru --version`.
+- [ ] Default install contains both `linux` and `linux-lts`, both initramfs
+      images exist, and GRUB can read both non-sparse kernel images.
 - [ ] Interactive Fish expands `cat` to
       `bat --style header,snip,changes`; `/usr/bin/cat` remains available.
 - [ ] Root password behavior matches the installer selection.
@@ -57,11 +64,14 @@ sha256sum out/ursaos-*.iso
       a downloaded UrsaOS package validates against `ursaos-keyring` without a
       trust prompt.
 - [ ] `ursaos-update-check.timer` only reports available updates.
+- [ ] AUR is not queried without `/etc/ursaos/aur-enabled`; selecting Paru
+      enables it and BearHub's AUR backend explicitly.
 - [ ] Starting `ursaos-update` manually requests normal sudo authentication;
   no privileged automatic update timer or Pacman sudoers exception is present.
 - [ ] Snapper config, cleanup/timeline timers and Btrfs Assistant are present.
 - [ ] Timeshift and no-snapshot paths are smoke-tested when changed.
-- [ ] BIOS installation is tested before claiming BIOS support for a release.
+- [ ] The ISO does not contain `bios.syslinux`, a Syslinux directory/package or
+      another legacy BIOS boot path.
 - [ ] Advanced archinstall fallback is smoke-tested when its profile changes.
 
 ## Publication

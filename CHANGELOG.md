@@ -13,10 +13,12 @@ made a stable release yet; published builds are development previews.
   that only checks for updates and displays desktop notifications.
 - Added Fish as the default shell for new UrsaOS users with the official
   `pkgfile` command-not-found integration and database update timer.
-- Added Starship with a branded UrsaOS prompt as the default Fish prompt and
-  Flatpak as an installed software source.
-- Added source-built `ursaos-yay` and `ursaos-paru` packages while preserving
-  the upstream GPL license notices.
+- Added Fastfetch with the real UrsaOS PNG through Kitty's direct graphics
+  protocol and a detailed hardware, desktop, storage and network overview
+  and Starship with a distinctive three-line UrsaOS prompt as the default Fish
+  startup; Flatpak remains an installed software source.
+- Added source-built `ursaos-paru` as an explicit Calamares option while
+  preserving its upstream GPL license notice.
 - Added Bat with an interactive Fish abbreviation that visibly expands `cat`
   to `bat --style header,snip,changes` without replacing `/usr/bin/cat`.
 - Replaced Alacritty with a branded Kitty configuration across Niri, DMS, the
@@ -24,26 +26,102 @@ made a stable release yet; published builds are development previews.
 - Added a compact everyday desktop set: Nautilus with MTP support, File Roller,
   Loupe, Papers, Celluloid, GNOME Text Editor and Calculator, plus common free
   archive tools.
+- Polished the Nautilus file-manager integration: system MIME defaults, Super+E
+  to open Files, tiled Niri window rules, dock pins for new users, and SMB
+  support via `gvfs-smb`.
+- Hid libadwaita/GTK CSD min/max/close under Niri via gschema,
+  `gtk-decoration-layout`, and shared CSS
+  (`/usr/share/ursaos/gtk-4.0/tiling-csd.css` imported from skel `gtk.css`);
+  Super+Q closes windows instead of a titlebar X. The Niri session now repairs
+  this import idempotently, and the packaged DMS GTK integration preserves it
+  alongside user-authored CSS. Users can restore GTK window controls by
+  creating `~/.config/ursaos/keep-gtk-window-controls`.
 - Added BlueZ and its command-line utilities and enabled the Bluetooth service
   for the DMS Bluetooth controls.
-- Added BearHub as the source-built `ursaos-bearhub` package and installed it
-  with the default Niri desktop, including its upstream icon and XWayland
+- Added Pavucontrol and Blueman as the advanced audio and Bluetooth tools, with
+  direct launch actions in DMS Audio settings and the Bluetooth detail.
+- Added BearHub as the source-built `ursaos-bearhub` package and a recommended
+  but removable Calamares option, including its upstream icon and XWayland
   launch integration.
+- Added the optional `ursaos-bearwave` edition for Niri+DMS with native MPRIS
+  integration and UrsaOS-specific non-Plasma presentation; updates are
+  delivered through the signed UrsaOS repository.
+- Added Linux LTS as a recommended additional-kernel installer choice.
+- Added DMS optional features to the default desktop: Qt image-format plugins,
+  Khal, Fprintd, the enabled DSearch user indexer and DankCalendar.
+- Added pinned, MIT-license-preserving `ursaos-dsearch` and
+  `ursaos-dankcalendar` packages.
+- Added DankGreeter from the pinned DMS source as the installed graphical
+  greetd frontend, while retaining tuigreet and agreety as recovery paths.
+- Added three 1920×1080 UrsaOS wallpaper variants and selected the first
+  aurora design for new DMS desktop and DankGreeter profiles.
+- Added the pinned GPLv3 `ursaos-icons-beautysolar` package as an optional
+  application, file and folder icon alternative.
+- Extended DMS System → Users with an inline editor for existing accounts:
+  display names use AccountsService/Polkit and passwords reuse the upstream
+  DMS privileged backend. New accounts use Fish and require passwords with at
+  least eight characters.
 
 ### Changed
 
+- Integrated NetworkManager's advanced connection editor into every DMS
+  network settings tab through one shared UrsaOS card. The status page no
+  longer shows the action twice.
+- Changed current development images to **UEFI-only**. Removed the
+  `bios.syslinux` build mode, Syslinux menu/artwork/package and legacy Memtest
+  payload; Calamares now refuses target preparation without UEFI firmware.
 - Installed systems now persist the official `[ursaos]` Pacman repository;
   package signatures are mandatory and Calamares populates both Arch and
   UrsaOS keyrings in the target.
 - Enabled Arch Linux's `[multilib]` repository in both the ISO build profile
   and the Pacman configuration used by the live and installed systems.
+- Replaced the generic DMS package with `ursaos-dms-shell`, built from the same
+  DMS 1.5.3 source with a minimal Arch-family registration for `ID=ursaos`.
+- Changed both the UEFI live menu and Calamares-installed GRUB configuration
+  to GRUB's native text console; the unreliable graphical theme is no longer
+  loaded.
+- Set Papirus-Dark from the official Arch repository as the default GTK/Qt
+  application and file icon theme without replacing DMS's internal glyphs.
+- Changed automatic Btrfs mounts to
+  `noatime,compress=zstd:3,discard=async,space_cache=v2`.
+- Removed Yay and made AUR access opt-in. Paru, its required `base-devel`
+  tools and BearHub's AUR backend are retained only when the user explicitly
+  selects Paru/AUR in Calamares.
 
 ### Fixed
 
+- Rebuilt `ursaos-installer` as `0.1.0-24` against Python 3.14 after the ISO
+  preflight correctly rejected the previous archive's stale
+  `libpython3.11.so.1.0` dependency.
+- Ensured the DMS About page can always display the UrsaOS logo by requiring
+  `ursaos-base>=0.1.1-12`, the first base package that owns the referenced
+  branding PNG. This prevents upgraded desktops from retaining an older base
+  package and showing an empty logo area.
+- Prevented the currently logged-in DMS account from being deleted and avoided
+  a separate modal user editor that could leave the control center blocking the
+  Niri session.
+- Restricted DankGreeter and its text fallback to the supported `UrsaOS Niri`
+  session, preventing generic Niri and Hyprland entries from becoming the
+  default and causing a failed or incomplete login.
+- Calamares now removes the live-only Broadcom module override before building
+  the target initramfs, allowing the packaged `wl` driver to claim devices such
+  as the BCM4360 after installation.
+- Desktop users in the `video` group can now control kernel-exposed keyboard
+  backlights without root through a narrowly scoped udev rule and dedicated
+  Niri key bindings.
 - Rebuilt `ursaos-installer` as `0.1.0-13` against the current Arch Python ABI
   after the previous Calamares binary still required `libpython3.11.so.1.0`.
 - ISO builds now create or replace the matching `.sha256` file, preventing an
   older release checksum from remaining next to a newly rebuilt ISO.
+- Calamares removes copied Archiso systemd-networkd activation links and keeps
+  NetworkManager plus its wait-online service as the sole installed network
+  owner.
+
+### Validation
+
+- The current UEFI-only beta candidate completed the full core path: live boot,
+  Calamares installation, reboot, DankGreeter login and a working Niri+DMS
+  session.
 
 ## 0.1.0-alpha.2 — 2026-07-29
 

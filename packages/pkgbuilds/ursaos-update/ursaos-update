@@ -20,10 +20,10 @@ for _arg in "$@"; do
 done
 
 if [[ "$_KILL_STUCK_EARLY" -eq 1 ]]; then
-  kill -TERM $(pgrep -f 'timeout.*yay -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
+  kill -TERM $(pgrep -f 'timeout.*paru -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
   sleep 1
-  kill -KILL $(pgrep -f 'timeout.*yay -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
-  sudo kill -KILL $(pgrep -f 'sudo -u.*yay -Sua' 2>/dev/null) 2>/dev/null || true
+  kill -KILL $(pgrep -f 'timeout.*paru -Sua|ursaos-update' 2>/dev/null) 2>/dev/null || true
+  sudo kill -KILL $(pgrep -f 'sudo -u.*paru -Sua' 2>/dev/null) 2>/dev/null || true
   rm -f "${HOME}/.cache/ursaos/update.lock"
   echo "Hängende Update-Prozesse beendet, Lock entfernt."
   exit 0
@@ -63,6 +63,7 @@ NOCONFIRM=""
 YES_ORPHANS=""
 SKIP_MIRRORS=""
 SKIP_AUR=""
+AUR_REQUESTED=""
 SKIP_FLATPAK=""
 SKIP_SNAP=""
 DESKTOP_NOTIFY=""
@@ -75,6 +76,7 @@ for arg in "$@"; do
     --yes-orphans) YES_ORPHANS=1 ;;
     --skip-mirrors) SKIP_MIRRORS=1 ;;
     --skip-aur) SKIP_AUR=1 ;;
+    --aur) AUR_REQUESTED=1 ;;
     --skip-flatpak) SKIP_FLATPAK=1 ;;
     --skip-snap) SKIP_SNAP=1 ;;
     -h|--help)
@@ -86,10 +88,11 @@ Usage: ursaos-update [OPTIONS]
   -y, --noconfirm     Keine Rückfragen (manuell gestarteter Lauf)
   --yes-orphans       Orphans mit -y automatisch entfernen
   --skip-mirrors      Reflector überspringen
-  --skip-aur          AUR-Update überspringen
+  --aur               AUR für diesen Lauf ausdrücklich aktivieren
+  --skip-aur          AUR auch bei installierter Freigabe überspringen
   --skip-flatpak      Flatpak überspringen
   --skip-snap         Snap überspringen
-  --kill-stuck        Hängende yay/Update-Prozesse beenden
+  --kill-stuck        Hängende Paru/Update-Prozesse beenden
   -h, --help          Diese Hilfe
 EOF
       exit 0
@@ -420,12 +423,13 @@ LOCK_DIR="${REAL_HOME}/.cache/ursaos"
 LOCK_FILE="${LOCK_DIR}/update.lock"
 
 AUR_HELPER=""
-for helper in yay paru; do
-  if command -v "$helper" &>/dev/null; then
-    AUR_HELPER="$helper"
-    break
+AUR_ENABLED=""
+if [[ -n "${AUR_REQUESTED}" || -e /etc/ursaos/aur-enabled ]]; then
+  AUR_ENABLED=1
+  if command -v paru &>/dev/null; then
+    AUR_HELPER="paru"
   fi
-done
+fi
 
 if [[ "$REAL_USER" == "root" || -z "$REAL_HOME" || ! -d "$REAL_HOME" ]]; then
   fail "Bitte als normaler Benutzer mit ursaos-update starten."
@@ -527,14 +531,9 @@ setup_logging() {
 
 aur_helper_args() {
   local -n _args=$1
-  local helper="${2:-$AUR_HELPER}"
   _args=(--noprogressbar --sudoloop --removemake)
   if [[ -n "$NOCONFIRM" ]]; then
     _args+=(--noconfirm)
-  fi
-  # yay-Prompts (Rebuild/Diff) blockieren die TUI – sinnvolle Defaults
-  if [[ "$helper" == "yay" ]]; then
-    _args+=(--answerdiff None --answerclean None)
   fi
 }
 
@@ -572,7 +571,11 @@ show_preflight() {
   mode="interactive"
   if [[ -n "$NOCONFIRM" ]]; then mode="manual/noninteractive"; fi
   if [[ -n "$DRY_RUN" ]]; then mode="dry-run"; fi
-  aur_label="${AUR_HELPER:-none}"
+  if [[ -z "${AUR_ENABLED}" ]]; then
+    aur_label="disabled"
+  else
+    aur_label="${AUR_HELPER:-enabled, Paru missing}"
+  fi
 
   box_open
   box_line " SYSTEM OVERVIEW"
@@ -933,6 +936,9 @@ aur_update() {
 if [[ -n "$SKIP_AUR" ]]; then
   ui_skip "AUR übersprungen (--skip-aur)"
   step_end skip "übersprungen"
+elif [[ -z "$AUR_ENABLED" ]]; then
+  ui_skip "AUR ist nicht aktiviert"
+  step_end skip "nicht aktiviert"
 elif [[ -n "$AUR_HELPER" ]]; then
   if [[ -n "$DRY_RUN" ]] || run_as_real_user "$AUR_HELPER" -T &>/dev/null; then
     if aur_poll; then
@@ -951,8 +957,8 @@ elif [[ -n "$AUR_HELPER" ]]; then
     step_end fail "Helper defekt"
   fi
 else
-  ui_warn "Kein AUR-Helper installiert"
-  step_end skip "kein Helper"
+  ui_warn "AUR ist aktiviert, aber Paru fehlt"
+  step_end warn "Paru fehlt"
 fi
 
 # -------------------------------------------------
@@ -1022,7 +1028,7 @@ else
   ui_warn "paccache fehlt – pacman-contrib installieren"
 fi
 
-if [[ -n "$AUR_HELPER" ]]; then
+if [[ -n "$AUR_ENABLED" && -n "$AUR_HELPER" ]]; then
   local_aur_args=()
   aur_helper_args local_aur_args "$AUR_HELPER"
   run run_as_real_user "$AUR_HELPER" -Yc "${local_aur_args[@]}" || true

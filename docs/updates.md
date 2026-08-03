@@ -4,7 +4,7 @@ UrsaOS follows Arch Linux's full-system upgrade model. The installed
 `ursaos-update` package separates update discovery from installation:
 
 - `ursaos-update-check.timer` runs as a systemd user timer and only checks for
-  repository and optional AUR updates.
+  repository updates plus AUR updates when the installer opt-in is present.
 - The check is suppressed in the temporary Archiso live session.
 - A desktop notification is shown when updates are available.
 - `ursaos-update` is started manually from the application launcher or a
@@ -35,9 +35,10 @@ ursaos-update
 ```
 
 The updater checks current Arch news, previews available packages and performs
-one complete `pacman -Syu` transaction. Yay and Paru are both shipped; the
-updater prefers Yay when both are present. Flatpak, Snap and Reflector are
-offered as optional follow-up steps when available.
+one complete `pacman -Syu` transaction. Paru is the sole supported helper and
+is used only when AUR access was explicitly selected during installation or
+the user passes `--aur`. Flatpak, Snap and Reflector are offered as optional
+follow-up steps when available.
 
 AUR and Flatpak operations remain explicit user actions. Their software is not
 part of the official Arch repositories and is not automatically installed by

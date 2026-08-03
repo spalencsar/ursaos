@@ -1,5 +1,5 @@
 # UrsaOS · Niri — greetd login
-# Desktop shell (DMS) starts after login via niri user unit, not here.
+# ursaos-greeter starts DankGreeter first and retains a text fallback.
 
 [terminal]
 vt = 1

@@ -1,0 +1,14 @@
+{
+  "Advanced Network Settings": {
+    "Advanced Network Settings": "Erweiterte Netzwerkeinstellungen"
+  },
+  "Open Network Editor": {
+    "Open Network Editor": "Netzwerk-Editor öffnen"
+  },
+  "VPN, bridges, static IP and full connection profiles open the NetworkManager editor.": {
+    "VPN, bridges, static IP and full connection profiles open the NetworkManager editor.": "VPN, Bridges, feste IP und vollständige Verbindungsprofile öffnen den NetworkManager-Editor."
+  },
+  "VPN, bridges, static IP and other advanced profiles open the NetworkManager editor.": {
+    "VPN, bridges, static IP and other advanced profiles open the NetworkManager editor.": "VPN, Bridges, feste IP und weitere erweiterte Profile öffnen den NetworkManager-Editor."
+  }
+}

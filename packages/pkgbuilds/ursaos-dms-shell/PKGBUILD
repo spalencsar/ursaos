@@ -1,0 +1,173 @@
+# Maintainer: UrsaOS contributors <dev@ursaos.dev>
+# Based on the official Arch Linux dms-shell packaging by Caleb Maclennan.
+pkgname=ursaos-dms-shell
+pkgver=1.5.3
+pkgrel=11
+pkgdesc='Dank Material Shell with UrsaOS distribution support'
+arch=('x86_64')
+url='https://github.com/AvengeMedia/DankMaterialShell'
+license=('MIT')
+depends=(
+  bash
+  dgop
+  accountsservice
+  fish
+  quickshell
+  dms-shell-compositor
+)
+install=ursaos-dms-shell.install
+optdepends=(
+  'cava: audio visualizer'
+  'cups-pk-helper: printer management'
+  'i2c-tools: external monitor brightness control'
+  'matugen: dynamic wallpaper-based theming'
+  'networkmanager: network management'
+  'network-manager-applet: advanced NetworkManager editor from DMS network settings'
+  'mugshot: user profile and password UI from DMS About settings'
+  'power-profiles-daemon: power profile selection'
+  'qt6-multimedia: sound effect support'
+  'qt6ct: Qt 6 application theming'
+  'wtype: clipboard history and plugin paste support'
+)
+makedepends=('go')
+provides=("dms-shell=${pkgver}")
+conflicts=('dms-shell' 'dms-shell-bin' 'dms-shell-git')
+replaces=('dms-shell')
+_archive="DankMaterialShell-${pkgver}"
+source=(
+  "https://github.com/AvengeMedia/DankMaterialShell/archive/v${pkgver}/${_archive}.tar.gz"
+  '0001-support-ursaos-as-arch-family.patch'
+  '0002-greeter-session-allowlist.patch'
+  '0003-user-account-editing.patch'
+  '0004-advanced-audio-bluetooth-tools.patch'
+  '0005-preserve-ursaos-gtk-integration.patch'
+)
+sha256sums=(
+  '2d665870f7019700fb38d59d043202e298e1aad1d3f1cb96360a75acbd3be9ca'
+  '94b2bb99075c70ac7c87f98610b486f0fe0d949124df789539bf6f67734cb368'
+  '47f472f5b69128ccdcee84839b25800d0fc183e5d80e36329817f61d00bf672e'
+  'e8b34f6f96c61f813c27d25cf17999259922774ed2c595327b1a2283467bad2f'
+  'bcc12e3c4d2690700395f836c0078a337562ecc098f3545c8bba67f0cbc7f7ad'
+  '2909113b9d8b0648dfae21dd5a1418eae545f73882ff5d599a65006e8a5baa93'
+)
+
+prepare() {
+  cd "${_archive}"
+  patch -Np1 -i "${srcdir}/0001-support-ursaos-as-arch-family.patch"
+  patch -Np1 -i "${srcdir}/0002-greeter-session-allowlist.patch"
+  patch -Np1 -i "${srcdir}/0003-user-account-editing.patch"
+  patch -Np1 -i "${srcdir}/0004-advanced-audio-bluetooth-tools.patch"
+  patch -Np1 -i "${srcdir}/0005-preserve-ursaos-gtk-integration.patch"
+}
+
+check() {
+  local _testroot="${srcdir}/gtk-integration-test"
+  local _config="${_testroot}/config"
+  local _marker="${_testroot}/tiling-csd.css"
+  local _script="${srcdir}/${_archive}/quickshell/scripts/gtk.sh"
+
+  rm -rf "${_testroot}"
+  mkdir -p "${_config}/gtk-3.0" "${_config}/gtk-4.0"
+  : > "${_marker}"
+  printf '/* generated */\n' > "${_config}/gtk-3.0/dank-colors.css"
+  printf '/* generated */\n' > "${_config}/gtk-4.0/dank-colors.css"
+  printf '/* user rule */\n' > "${_config}/gtk-4.0/gtk.css"
+
+  HOME="${_testroot}" XDG_CONFIG_HOME="${_config}" \
+    URSAOS_TILING_CSD_CSS="${_marker}" \
+    bash "${_script}" "${_config}" false "${srcdir}/${_archive}/quickshell"
+  grep -Fqx '@import url("dank-colors.css");' "${_config}/gtk-4.0/gtk.css"
+  grep -Fqx '@import url("/usr/share/ursaos/gtk-4.0/tiling-csd.css");' \
+    "${_config}/gtk-4.0/gtk.css"
+  grep -Fqx '/* user rule */' "${_config}/gtk-4.0/gtk.css"
+
+  HOME="${_testroot}" XDG_CONFIG_HOME="${_config}" \
+    URSAOS_TILING_CSD_CSS="${_marker}" \
+    bash "${_script}" "${_config}" false "${srcdir}/${_archive}/quickshell"
+  test "$(grep -Fc '@import url("dank-colors.css");' "${_config}/gtk-4.0/gtk.css")" -eq 1
+  test "$(grep -Fc '@import url("/usr/share/ursaos/gtk-4.0/tiling-csd.css");' \
+    "${_config}/gtk-4.0/gtk.css")" -eq 1
+  grep -Fqx '@import url("/usr/share/ursaos/gtk-4.0/tiling-csd.css");' \
+    "${_config}/gtk-4.0/gtk.css"
+  grep -Fqx '/* user rule */' "${_config}/gtk-4.0/gtk.css"
+
+  mkdir -p "${_config}/ursaos"
+  : > "${_config}/ursaos/keep-gtk-window-controls"
+  sed -i '\|ursaos/gtk-4.0/tiling-csd.css|d' "${_config}/gtk-4.0/gtk.css"
+  HOME="${_testroot}" XDG_CONFIG_HOME="${_config}" \
+    URSAOS_TILING_CSD_CSS="${_marker}" \
+    bash "${_script}" "${_config}" false "${srcdir}/${_archive}/quickshell"
+  ! grep -Fq 'ursaos/gtk-4.0/tiling-csd.css' "${_config}/gtk-4.0/gtk.css"
+  grep -Fqx '/* user rule */' "${_config}/gtk-4.0/gtk.css"
+}
+
+build() {
+  cd "${_archive}/core"
+  export CGO_CPPFLAGS="${CPPFLAGS}"
+  export CGO_CFLAGS="${CFLAGS}"
+  export CGO_CXXFLAGS="${CXXFLAGS}"
+  go build -v \
+    -tags distro_binary \
+    -trimpath \
+    -buildmode=pie \
+    -mod=readonly \
+    -modcacherw \
+    -ldflags="-s -w -linkmode=external -extldflags \"${LDFLAGS}\" -X main.Version=v${pkgver}" \
+    -o dms ./cmd/dms
+}
+
+_completion() {
+  "${srcdir}/${_archive}/core/dms" completion "$1"
+}
+
+package() {
+  cd "${_archive}"
+
+  install -Dm755 -t "${pkgdir}/usr/bin/" core/dms
+  install -dm755 "${pkgdir}/usr/share/quickshell/dms"
+  cp -r quickshell/. "${pkgdir}/usr/share/quickshell/dms/"
+
+  # UrsaOS network UX: link DMS settings to nm-connection-editor (advanced profiles)
+  if [[ -d "${startdir}/qml-overrides" ]]; then
+    cp -a "${startdir}/qml-overrides/." "${pkgdir}/usr/share/quickshell/dms/"
+  fi
+  # Merge German UI string snippets (network advanced, user account, …)
+  for _de_snip in "${startdir}/translations"/de-*.json; do
+    [[ -f "${_de_snip}" ]] || continue
+    python - "${pkgdir}/usr/share/quickshell/dms/translations/poexports/de.json" \
+      "${_de_snip}" <<'PY'
+import json, sys
+from pathlib import Path
+base = Path(sys.argv[1])
+extra = json.loads(Path(sys.argv[2]).read_text())
+data = json.loads(base.read_text())
+data.update(extra)
+base.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+PY
+  done
+
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  cp -r docs/. "${pkgdir}/usr/share/doc/${pkgname}/"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 assets/systemd/dms.service "${pkgdir}/usr/lib/systemd/user/dms.service"
+  install -Dm644 assets/dms-open.desktop "${pkgdir}/usr/share/applications/dms-open.desktop"
+  install -Dm644 assets/danklogo.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/danklogo.svg"
+
+  # Ship the matching upstream DankGreeter wrapper and its declarative
+  # account/cache definitions. The UrsaOS desktop package configures greetd
+  # and retains a text fallback if the graphical greeter cannot start.
+  install -Dm755 quickshell/Modules/Greetd/assets/dms-greeter \
+    "${pkgdir}/usr/bin/dms-greeter"
+  install -Dm644 quickshell/systemd/sysusers-dms-greeter.conf \
+    "${pkgdir}/usr/lib/sysusers.d/dms-greeter.conf"
+  install -Dm644 quickshell/systemd/tmpfiles-dms-greeter.conf \
+    "${pkgdir}/usr/lib/tmpfiles.d/dms-greeter.conf"
+
+  install -Dm644 <(_completion bash) \
+    "${pkgdir}/usr/share/bash-completion/completions/dms"
+  install -Dm644 <(_completion zsh) \
+    "${pkgdir}/usr/share/zsh/site-functions/_dms"
+  install -Dm644 <(_completion fish) \
+    "${pkgdir}/usr/share/fish/vendor_completions.d/dms.fish"
+}

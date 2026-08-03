@@ -25,6 +25,12 @@ if [ -n "${SHELL:-}" ] &&
 	fi
 fi
 
+# Preserve the UrsaOS GTK integration for existing users as well as fresh
+# /etc/skel accounts. This is idempotent and never replaces user symlinks.
+if command -v ursaos-ensure-gtk-integration >/dev/null 2>&1; then
+	ursaos-ensure-gtk-integration || true
+fi
+
 if ! hash systemctl >/dev/null 2>&1; then
 	echo "systemd not found; running: niri --session" >&2
 	exec niri --session

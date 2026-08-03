@@ -161,6 +161,7 @@ overview {
 environment {
   XDG_CURRENT_DESKTOP "niri"
   TERMINAL "kitty"
+  QT_QPA_PLATFORMTHEME "gtk3"
 }
 hotkey-overlay {
     skip-at-startup
@@ -221,7 +222,8 @@ window-rule {
     match app-id=r#"^gnome-control-center$"#
     match app-id=r#"^pavucontrol$"#
     match app-id=r#"^nm-connection-editor$"#
-    default-column-width { proportion 0.5; }
+    match app-id=r#"^org\.gnome\.Nautilus$"#
+    default-column-width { proportion 0.55; }
     open-floating false
 }
 window-rule {
@@ -229,7 +231,6 @@ window-rule {
     match app-id=r#"^gnome-calculator$"#
     match app-id=r#"^galculator$"#
     match app-id=r#"^blueman-manager$"#
-    match app-id=r#"^org\.gnome\.Nautilus$"#
     match app-id=r#"^xdg-desktop-portal$"#
     open-floating true
 }

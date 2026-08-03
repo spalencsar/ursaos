@@ -11,18 +11,8 @@ bad() { echo "  ERR $*"; err=1; }
 echo "==> Validating ${PROFILE}"
 
 for f in profiledef.sh packages.x86_64 pacman.conf \
-         syslinux/syslinux.cfg \
-         syslinux/splash.png \
          grub/grub.cfg \
-         grub/ursaos-background.png \
-         grub/ursaos-theme.txt \
-         grub/ursaos-sans-18.pf2 \
-         grub/ursaos-sans-bold-18.pf2 \
-         grub/ursaos-sans-bold-30.pf2 \
-         grub/panel_c.png \
-         grub/highlight_c.png \
-         grub/highlight_e.png \
-         grub/highlight_w.png \
+         grub/loopback.cfg \
          airootfs/etc/hostname \
          airootfs/etc/passwd \
          airootfs/etc/shadow \
@@ -51,11 +41,14 @@ install_dir="$(grep -E '^install_dir=' "${PROFILE}/profiledef.sh" | head -1 | cu
 [[ "${iso_name}" == "ursaos" ]] && ok "iso_name=ursaos" || bad "iso_name=${iso_name:-unset}"
 [[ "${install_dir}" == "ursaos" ]] && ok "install_dir=ursaos" || bad "install_dir=${install_dir:-unset}"
 
-if grep -q "'uefi.grub'" "${PROFILE}/profiledef.sh" \
-  && ! grep -q "'uefi.systemd-boot'" "${PROFILE}/profiledef.sh"; then
-  ok "UEFI uses branded GRUB menu"
+if grep -q "bootmodes=('uefi.grub')" "${PROFILE}/profiledef.sh" \
+  && ! grep -q 'bios\.' "${PROFILE}/profiledef.sh" \
+  && [[ ! -e "${PROFILE}/syslinux" ]] \
+  && ! grep -qxF 'syslinux' "${PROFILE}/packages.x86_64" \
+  && ! grep -qxF 'memtest86+' "${PROFILE}/packages.x86_64"; then
+  ok "live image is UEFI-GRUB only; BIOS/Syslinux payload is absent"
 else
-  bad "UEFI boot mode is not exclusively uefi.grub"
+  bad "legacy BIOS/Syslinux support is still present"
 fi
 
 if grep -q '^ID=ursaos' "${ROOT}/packages/pkgbuilds/ursaos-base/os-release"; then
@@ -108,17 +101,15 @@ else
   bad "UrsaOS repository keyring or persistent Pacman configuration is incomplete"
 fi
 
-if grep -qxF 'ursaos-yay' "${PROFILE}/packages.x86_64" \
+if ! grep -qxF 'ursaos-yay' "${PROFILE}/packages.x86_64" \
+  && [[ ! -e "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" ]] \
   && grep -qxF 'ursaos-paru' "${PROFILE}/packages.x86_64" \
-  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" ]] \
   && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-paru/PKGBUILD" ]] \
   && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
-    "${ROOT}/packages/pkgbuilds/ursaos-yay/PKGBUILD" \
-  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
     "${ROOT}/packages/pkgbuilds/ursaos-paru/PKGBUILD"; then
-  ok "source-built Yay and Paru packages are present with upstream licenses"
+  ok "Yay is absent and optional source-built Paru preserves its upstream license"
 else
-  bad "Yay/Paru package wiring or license installation is incomplete"
+  bad "optional Paru or Yay-removal wiring is incomplete"
 fi
 
 bearhub_dir="${ROOT}/packages/pkgbuilds/ursaos-bearhub"
@@ -132,14 +123,134 @@ else
   bad "UrsaOS BearHub package wiring is incomplete"
 fi
 
+beautysolar_dir="${ROOT}/packages/pkgbuilds/ursaos-icons-beautysolar"
+if grep -qxF 'ursaos-icons-beautysolar' "${PROFILE}/packages.x86_64" \
+  && [[ -f "${beautysolar_dir}/PKGBUILD" ]] \
+  && grep -q '^pkgver=20260717$' "${beautysolar_dir}/PKGBUILD" \
+  && grep -q "license=('GPL-3.0-only')" "${beautysolar_dir}/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/COPYING' \
+    "${beautysolar_dir}/PKGBUILD"; then
+  ok "optional BeautySolar theme is pinned and preserves its upstream license"
+else
+  bad "BeautySolar package wiring or license preservation is incomplete"
+fi
+
+dms_shell_dir="${ROOT}/packages/pkgbuilds/ursaos-dms-shell"
+dsearch_dir="${ROOT}/packages/pkgbuilds/ursaos-dsearch"
+dankcalendar_dir="${ROOT}/packages/pkgbuilds/ursaos-dankcalendar"
+desktop_dir="${ROOT}/packages/pkgbuilds/ursaos-desktop-niri"
+if grep -qxF 'ursaos-dms-shell' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-dsearch' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-dankcalendar' "${PROFILE}/packages.x86_64" \
+  && grep -q 'Register("ursaos"' \
+    "${dms_shell_dir}/0001-support-ursaos-as-arch-family.patch" \
+  && grep -q 'DMS_GREET_SESSION_ALLOWLIST' \
+    "${dms_shell_dir}/0002-greeter-session-allowlist.patch" \
+  && grep -q '0002-greeter-session-allowlist.patch' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'Modules/Greetd/assets/dms-greeter' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'sysusers-dms-greeter.conf' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'tmpfiles-dms-greeter.conf' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'systemd-sysusers' \
+    "${dms_shell_dir}/ursaos-dms-shell.install" \
+  && grep -q 's#/usr/local/bin/dsearch#/usr/bin/dsearch#' \
+    "${dsearch_dir}/PKGBUILD" \
+  && grep -q 'default.target.wants/dsearch.service' \
+    "${dsearch_dir}/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
+    "${dsearch_dir}/PKGBUILD" \
+  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
+    "${dankcalendar_dir}/PKGBUILD"; then
+  ok "DMS UrsaOS support and optional search/calendar integrations are packaged"
+else
+  bad "DMS UrsaOS support or optional integration packaging is incomplete"
+fi
+
+if grep -q '^  pavucontrol$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  blueman$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '0004-advanced-audio-bluetooth-tools.patch' \
+    "${dms_shell_dir}/PKGBUILD" \
+  && grep -q 'Quickshell.execDetached(\["pavucontrol"\])' \
+    "${dms_shell_dir}/0004-advanced-audio-bluetooth-tools.patch" \
+  && grep -q 'Quickshell.execDetached(\["blueman-manager"\])' \
+    "${dms_shell_dir}/0004-advanced-audio-bluetooth-tools.patch" \
+  && [[ -f "${dms_shell_dir}/translations/de-system-tools.json" ]]; then
+  ok "advanced audio and Bluetooth tools are packaged and linked from DMS"
+else
+  bad "advanced audio or Bluetooth integration is incomplete"
+fi
+
+if grep -q 'dms-greeter --command niri -p /usr/share/quickshell/dms' \
+    "${desktop_dir}/ursaos-greeter" \
+  && grep -q 'DMS_GREET_SESSION_ALLOWLIST=ursaos-niri.desktop' \
+    "${desktop_dir}/ursaos-greeter" \
+  && ! grep -q -- '--sessions' "${desktop_dir}/ursaos-greeter" \
+  && ! grep -q -- '--remember-user-session' "${desktop_dir}/ursaos-greeter" \
+  && grep -q 'command -v tuigreet' "${desktop_dir}/ursaos-greeter" \
+  && grep -q 'exec agreety' "${desktop_dir}/ursaos-greeter" \
+  && grep -q '^  acl$' "${desktop_dir}/PKGBUILD" \
+  && grep -q 'dms-greeter/session.json' \
+    "${desktop_dir}/ursaos-desktop-niri.install"; then
+  ok "DankGreeter is restricted to UrsaOS Niri with text recovery"
+else
+  bad "DankGreeter session restriction or text recovery is incomplete"
+fi
+
+if [[ -f "${ROOT}/assets/ursaos_greet_one.jpg" ]] \
+  && [[ -f "${ROOT}/assets/ursaos_greet_two.jpg" ]] \
+  && [[ -f "${ROOT}/assets/ursaos_greet_three.jpg" ]] \
+  && grep -q 'ursaos_greet_one.jpg' "${desktop_dir}/PKGBUILD" \
+  && grep -q 'ursaos_greet_two.jpg' "${desktop_dir}/PKGBUILD" \
+  && grep -q 'ursaos_greet_three.jpg' "${desktop_dir}/PKGBUILD" \
+  && grep -q 'ursaos-greet-one.jpg' \
+    "${desktop_dir}/skel/.local/state/DankMaterialShell/session.json" \
+  && grep -q 'assets/ursaos_greet_one.jpg' \
+    "${ROOT}/scripts/build-package.sh"; then
+  ok "UrsaOS wallpaper set is staged and the first variant is the new default"
+else
+  bad "UrsaOS wallpaper packaging or default selection is incomplete"
+fi
+
 if grep -qxF 'ursaos-desktop-niri' "${PROFILE}/packages.x86_64"; then
   ok "pkg ursaos-desktop-niri in live image"
 else
   bad "pkg ursaos-desktop-niri missing from live image"
 fi
 
-desktop_dir="${ROOT}/packages/pkgbuilds/ursaos-desktop-niri"
-if grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
+if grep -q '^  ursaos-bearwave$' "${ROOT}/scripts/publish-repo.sh" \
+  && grep -q '^  ursaos-base$' \
+    "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
+  && ! sed -n '/^depends=(/,/^)/p' \
+    "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
+    | grep -q 'ursaos-desktop-niri' \
+  && grep -q 'if \[\[ -x /usr/bin/ursaos-apply-dms-branding \]\]' \
+    "${ROOT}/packages/pkgbuilds/ursaos-installer/finalize-target"; then
+  ok "public repository and Calamares follow the active Niri+DMS product line"
+else
+  bad "public repository or Calamares wiring does not match the active Niri+DMS product line"
+fi
+
+if grep -qxF 'dms-shell-niri' "${PROFILE}/packages.x86_64" \
+  && grep -q '^  dms-shell-niri$' "${desktop_dir}/PKGBUILD"; then
+  ok "Niri is the explicit DMS compositor provider"
+else
+  bad "DMS compositor provider is not pinned to Niri"
+fi
+
+if grep -q '^  python-typing_extensions$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  papirus-icon-theme$' "${desktop_dir}/PKGBUILD" \
+  && grep -q "icon-theme='Papirus-Dark'" \
+    "${desktop_dir}/90_ursaos-icons.gschema.override" \
+  && grep -q '^gtk-icon-theme-name=Papirus-Dark$' \
+    "${desktop_dir}/gtk-settings.ini" \
+  && grep -q 'QT_QPA_PLATFORMTHEME "gtk3"' \
+    "${desktop_dir}/skel/.config/niri/config.kdl" \
   && ! grep -q '^  alacritty$' "${desktop_dir}/PKGBUILD" \
   && [[ -f "${desktop_dir}/skel/.config/kitty/kitty.conf" ]] \
   && grep -q 'TERMINAL "kitty"' \
@@ -152,9 +263,23 @@ if grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
   && grep -q "'kitty'" "${ROOT}/configs/archinstall/ursaos_niri_profile.py" \
   && ! grep -q "'alacritty'" \
     "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
-  ok "Kitty is the consistent terminal default across Niri, DMS and archinstall"
+  ok "Kitty and Papirus-Dark are consistent desktop defaults"
 else
-  bad "Kitty terminal default is incomplete or Alacritty remains required"
+  bad "Kitty, Papirus-Dark or desktop integration is incomplete"
+fi
+
+if [[ -f "${desktop_dir}/90-ursaos-keyboard-backlight.rules" ]] \
+  && grep -q 'KERNEL=="\*kbd_backlight\*"' \
+    "${desktop_dir}/90-ursaos-keyboard-backlight.rules" \
+  && grep -q 'XF86KbdBrightnessUp' \
+    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
+  && grep -q 'XF86KbdBrightnessDown' \
+    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
+  && grep -q '90-ursaos-keyboard-backlight.rules' \
+    "${desktop_dir}/PKGBUILD"; then
+  ok "keyboard-backlight permissions and Niri bindings are packaged"
+else
+  bad "keyboard-backlight permissions or Niri bindings are incomplete"
 fi
 
 base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
@@ -163,17 +288,24 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q '^  flatpak$' "${base_dir}/PKGBUILD" \
   && grep -q '^  pkgfile$' "${base_dir}/PKGBUILD" \
   && grep -q '^  starship$' "${base_dir}/PKGBUILD" \
-  && grep -q '^  ursaos-paru$' "${base_dir}/PKGBUILD" \
-  && grep -q '^  ursaos-yay$' "${base_dir}/PKGBUILD" \
+  && ! sed -n '/^depends=(/,/^)/p' "${base_dir}/PKGBUILD" | grep -q 'ursaos-paru' \
+  && ! grep -q 'ursaos-yay' "${base_dir}/PKGBUILD" \
+  && grep -q "'ursaos-paru: optional AUR helper'" "${base_dir}/PKGBUILD" \
   && [[ -f "${base_dir}/config.fish" ]] \
   && [[ -f "${base_dir}/starship.toml" ]] \
+  && [[ -f "${base_dir}/fastfetch.jsonc" ]] \
   && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
     "${base_dir}/config.fish" \
   && grep -q 'starship init fish' "${base_dir}/config.fish" \
+  && grep -q '^    fastfetch$' "${base_dir}/config.fish" \
   && grep -q "abbr --add cat 'bat --style header,snip,changes'" \
     "${base_dir}/config.fish" \
   && grep -q '^palette = "ursaos"' "${base_dir}/starship.toml" \
+  && grep -q '"type": "kitty-direct"' "${base_dir}/fastfetch.jsonc" \
+  && grep -q '/usr/share/ursaos/branding/ursaos-logo.png' \
+    "${base_dir}/fastfetch.jsonc" \
   && grep -q 'etc/skel/.config/starship.toml' "${base_dir}/PKGBUILD" \
+  && grep -q 'etc/skel/.config/fastfetch/config.jsonc' "${base_dir}/PKGBUILD" \
   && grep -q 'useradd -D -s /usr/bin/fish' \
     "${base_dir}/ursaos-base.install" \
   && grep -q 'pkgfile-update.timer' "${base_dir}/ursaos-base.install" \
@@ -190,7 +322,7 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
     "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_niri_profile.py" \
   && grep -q 'usermod --shell /usr/bin/fish' \
     "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
-  ok "Fish, Starship, Flatpak, Multilib and AUR helpers are consistent across the base image"
+  ok "Fish, Starship, Flatpak, Multilib and optional Paru are consistent across the base image"
 else
   bad "Fish, Starship, Flatpak, Multilib or AUR-helper wiring is incomplete"
 fi
@@ -273,6 +405,16 @@ else
   bad "Calamares target chroot virtual mounts are incomplete"
 fi
 
+bootloader_conf="${calamares_dir}/config/modules/bootloader.conf"
+if grep -q '^efiBootLoader: grub$' "${bootloader_conf}" \
+  && grep -q '^installHybridGRUB: false$' "${bootloader_conf}" \
+  && grep -q '! -d /sys/firmware/efi' "${calamares_dir}/prepare-target" \
+  && grep -q 'legacy BIOS is unsupported' "${calamares_dir}/prepare-target"; then
+  ok "Calamares is guarded as a UEFI-only GRUB installation"
+else
+  bad "Calamares can still proceed without UEFI firmware"
+fi
+
 if grep -q 'rm -rf /etc/pacman.d/gnupg' "${calamares_dir}/prepare-target" \
   && grep -q 'pacman-key --init' "${calamares_dir}/prepare-target" \
   && grep -q 'pacman-key --populate archlinux ursaos' "${calamares_dir}/prepare-target"; then
@@ -309,11 +451,48 @@ else
   bad "Calamares snapshot selection is incomplete"
 fi
 
+kernel_choice="${calamares_dir}/config/modules/packagechooser-kernel.conf"
+software_choice="${calamares_dir}/config/modules/packagechooser-software.conf"
+aur_choice="${calamares_dir}/config/modules/packagechooser-aur.conf"
+component_script="${calamares_dir}/configure-components"
+if grep -q 'packagechooser@kernel' "${calamares_dir}/config/settings.conf" \
+  && grep -q 'packagechooser@software' "${calamares_dir}/config/settings.conf" \
+  && grep -q 'packagechooser@aur' "${calamares_dir}/config/settings.conf" \
+  && grep -q '^default: lts$' "${kernel_choice}" \
+  && grep -q '^default: bearhub$' "${software_choice}" \
+  && grep -q '^default: none$' "${aur_choice}" \
+  && grep -q 'kernel:standard)' "${component_script}" \
+  && grep -q 'software:none)' "${component_script}" \
+  && grep -q 'aur:paru)' "${component_script}" \
+  && grep -q '/etc/ursaos/aur-enabled' "${component_script}" \
+  && grep -q 'configure_bearhub_aur false' "${component_script}" \
+  && grep -qxF 'linux-lts' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-paru' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'base-devel' "${PROFILE}/packages.x86_64" \
+  && grep -q 'pacman -Qq ursaos-paru base-devel' "${component_script}" \
+  && grep -q 'remove_packages ursaos-paru base-devel' "${component_script}" \
+  && grep -qxF 'ursaos-bearhub' "${PROFILE}/packages.x86_64"; then
+  ok "Calamares offers Linux LTS, BearHub and explicit Paru/AUR choices"
+else
+  bad "Calamares optional component choices are incomplete"
+fi
+
 if grep -q '10-ursaos-live' "${calamares_dir}/prepare-target" \
+  && grep -q '/etc/modprobe.d/broadcom-wl.conf' \
+    "${calamares_dir}/prepare-target" \
   && grep -q '/usr/lib/modules.*vmlinuz' "${calamares_dir}/prepare-target" \
-  && grep -q '/boot/vmlinuz-linux' "${calamares_dir}/prepare-target" \
+  && grep -q 'restore_kernel linux vmlinuz-linux' "${calamares_dir}/prepare-target" \
+  && grep -q 'restore_kernel linux-lts' "${calamares_dir}/prepare-target" \
   && grep -q 'dd if=.*kernel_source.*kernel_target' "${calamares_dir}/prepare-target" \
   && grep -q 'iflag=fullblock conv=fsync' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_TERMINAL_INPUT="console"' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_TERMINAL_OUTPUT="console"' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_CMDLINE_LINUX="noresume"' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*quiet' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*loglevel=3' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*splash' "${calamares_dir}/prepare-target" \
+  && grep -q 'systemd-networkd.socket' "${calamares_dir}/finalize-target" \
+  && grep -q 'NetworkManager-wait-online.service' "${calamares_dir}/finalize-target" \
   && grep -q 'mkinitcpio-archiso' "${calamares_dir}/finalize-target" \
   && grep -q 'ursaos-installer' "${calamares_dir}/finalize-target"; then
   ok "Calamares target scripts restore the kernel and remove live-only state"
@@ -344,10 +523,8 @@ else
 fi
 
 if grep -q 'ursaos_lang=de' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'ursaos_lang=en' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'ursaos_lang=de' "${PROFILE}/syslinux/archiso_sys-linux.cfg" \
-  && grep -q 'ursaos_lang=en' "${PROFILE}/syslinux/archiso_sys-linux.cfg"; then
-  ok "German and English live boot entries present"
+  && grep -q 'ursaos_lang=en' "${PROFILE}/grub/grub.cfg"; then
+  ok "German and English UEFI live boot entries present"
 else
   bad "live boot language entries incomplete"
 fi
@@ -362,25 +539,19 @@ else
   bad "live locale handoff to greetd is incomplete"
 fi
 
-if grep -q "submenu 'Erweiterte Optionen'" "${PROFILE}/grub/grub.cfg" \
-  && grep -q '^MENU BEGIN advanced$' "${PROFILE}/syslinux/archiso_sys-linux.cfg"; then
-  ok "technical boot entries grouped under advanced options"
+if grep -q "submenu 'Erweiterte Optionen'" "${PROFILE}/grub/grub.cfg"; then
+  ok "technical UEFI boot entries grouped under advanced options"
 else
   bad "advanced boot menu grouping missing"
 fi
 
-if grep -q 'set ursaos_grub_dir="(${ARCHISO_HINT})/boot/grub"' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'loadfont "${prefix}/fonts/unicode.pf2"' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'loadfont .*ursaos-sans-18.pf2' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'set gfxmode="1920x1080,1600x900,1366x768,1280x720,1024x768,auto"' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'set theme=.*ursaos-theme.txt' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'selected_item_pixmap_style = "highlight_\*.png"' "${PROFILE}/grub/ursaos-theme.txt" \
-  && grep -q 'menu_pixmap_style = "panel_\*.png"' "${PROFILE}/grub/ursaos-theme.txt" \
-  && grep -q 'icon_width = 0' "${PROFILE}/grub/ursaos-theme.txt" \
-  && grep -q 'desktop-image: "ursaos-background.png"' "${PROFILE}/grub/ursaos-theme.txt"; then
-  ok "GRUB loads the flat UrsaOS text menu theme"
+if grep -qxF 'terminal_input console' "${PROFILE}/grub/grub.cfg" \
+  && grep -qxF 'terminal_output console' "${PROFILE}/grub/grub.cfg" \
+  && ! grep -Eq 'gfxterm|set theme=|loadfont|ursaos-theme' \
+    "${PROFILE}/grub/grub.cfg"; then
+  ok "GRUB uses its native text console without graphical theme assets"
 else
-  bad "GRUB theme wiring is incomplete"
+  bad "GRUB is not configured consistently for native text output"
 fi
 
 for unit_link in \
@@ -405,9 +576,8 @@ for disabled_link in \
   fi
 done
 
-if grep -q 'ursaos_console=1' "${PROFILE}/grub/grub.cfg" \
-  && grep -q 'ursaos_console=1' "${PROFILE}/syslinux/archiso_sys-linux.cfg"; then
-  ok "safe console boot path present"
+if grep -q 'ursaos_console=1' "${PROFILE}/grub/grub.cfg"; then
+  ok "safe UEFI console boot path present"
 else
   bad "safe console boot path missing"
 fi
@@ -421,7 +591,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux base mkinitcpio-archiso syslinux archinstall ursaos-keyring ursaos-installer ursaos-update ursaos-yay ursaos-paru ursaos-bearhub; do
+for p in linux linux-lts base mkinitcpio-archiso archinstall ursaos-keyring ursaos-installer ursaos-update ursaos-paru ursaos-bearhub ursaos-icons-beautysolar ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 
@@ -433,7 +603,7 @@ fi
 
 echo
 if [[ "${err}" -eq 0 ]]; then
-  echo "Profile looks good. Build with:  sudo ./scripts/build-iso.sh"
+  echo "Profiles look good. Build with: sudo ./scripts/build-iso.sh"
   echo "  (clean work dir if a previous build failed: sudo rm -rf /var/tmp/ursaos-iso-work)"
   exit 0
 else

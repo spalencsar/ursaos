@@ -2,6 +2,14 @@
 # Runs inside the new target immediately after unpackfs and before initcpio.
 set -euo pipefail
 
+# UrsaOS is UEFI-only. The live image no longer contains a legacy BIOS boot
+# path, but keep this guard so loopback or manually altered media cannot create
+# an installed target without EFI firmware services.
+if [[ ! -d /sys/firmware/efi ]]; then
+  echo "UrsaOS installation requires UEFI firmware; legacy BIOS is unsupported." >&2
+  exit 1
+fi
+
 rm -f \
   /etc/mkinitcpio.conf.d/archiso.conf \
   /etc/systemd/system/ursaos-live-setup.service \
@@ -13,6 +21,7 @@ rm -f \
   /etc/ssh/sshd_config.d/10-archiso.conf \
   /etc/pacman.d/hooks/uncomment-mirrors.hook \
   /etc/pacman.d/hooks/zzzz99-remove-custom-hooks-from-airootfs.hook \
+  /etc/modprobe.d/broadcom-wl.conf \
   /usr/local/lib/ursaos/prepare-live-user \
   /usr/local/share/ursaos/greetd-live.toml \
   /usr/local/bin/ursaos-install \
@@ -36,6 +45,57 @@ rm -rf \
   /etc/systemd/logind.conf.d/do-not-suspend.conf
 
 rm -f /etc/motd
+
+# Match the deliberately plain live boot menu. Calamares runs the bootloader
+# module after this script, so these defaults make the generated target GRUB
+# configuration use its native text console without theme or graphics assets.
+if [[ -f /etc/default/grub ]]; then
+  sed -i -E \
+    '/^(GRUB_THEME|GRUB_BACKGROUND|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TERMINAL_INPUT|GRUB_TERMINAL_OUTPUT)=/d' \
+    /etc/default/grub
+  cat >> /etc/default/grub << 'EOF'
+
+# UrsaOS: reliable text-mode boot menu
+GRUB_TERMINAL_INPUT="console"
+GRUB_TERMINAL_OUTPUT="console"
+EOF
+
+  # The installed initramfs uses systemd. Until UrsaOS explicitly configures
+  # hibernation and a matching resume device, tell its resume generator not to
+  # probe at boot. Otherwise systemd prints the misleading early-boot message
+  # "No resume device found, exiting." on every installed system.
+  if grep -q '^GRUB_CMDLINE_LINUX=' /etc/default/grub; then
+    if ! grep -Eq '^GRUB_CMDLINE_LINUX="([^" ]+ )*noresume( [^"]+)*"$' \
+      /etc/default/grub; then
+      sed -i -E \
+        -e 's/^GRUB_CMDLINE_LINUX=""$/GRUB_CMDLINE_LINUX="noresume"/' \
+        -e '/^GRUB_CMDLINE_LINUX="noresume"$/! s/^(GRUB_CMDLINE_LINUX="[^"]*)"$/\1 noresume"/' \
+        /etc/default/grub
+    fi
+  else
+    printf '%s\n' 'GRUB_CMDLINE_LINUX="noresume"' >> /etc/default/grub
+  fi
+
+  # Keep the installed boot observable. UrsaOS is still in alpha and visible
+  # kernel/systemd progress is substantially more useful than a silent black
+  # screen when hardware or a mount unit delays startup. Preserve unrelated
+  # kernel options while dropping only the options that suppress diagnostics.
+  if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
+    sed -i -E \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])quiet([[:space:]"])/\1\2/g' \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])loglevel=3([[:space:]"])/\1\2/g' \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])splash([[:space:]"])/\1\2/g' \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/="[[:space:]]+/="/' \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/[[:space:]]+"$/"/' \
+      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/[[:space:]]{2,}/ /g' \
+      /etc/default/grub
+  fi
+fi
+
+# The live image deliberately shadows broadcom-wl's module blacklist so it
+# can probe the in-kernel Broadcom drivers on diverse hardware. The installed
+# target must drop that live-only override before mkinitcpio: otherwise b43 or
+# bcma can claim devices such as Apple's BCM4360 before wl gets a chance.
 
 for unit in \
   choose-mirror.service pacman-init.service livecd-talk.service \
@@ -67,35 +127,49 @@ rm -rf /etc/pacman.d/gnupg
 /usr/bin/pacman-key --init
 /usr/bin/pacman-key --populate archlinux ursaos
 
-# Archiso moves the kernel image out of airootfs.sfs and onto the ISO boot
-# tree. The linux package keeps the canonical image alongside its modules;
-# restore it to /boot before Calamares runs mkinitcpio in the copied target.
-kernel_version="$(uname -r)"
-kernel_source="/usr/lib/modules/${kernel_version}/vmlinuz"
-if [[ ! -r "${kernel_source}" ]]; then
-  kernel_source="$(find /usr/lib/modules -mindepth 2 -maxdepth 2 \
-    -type f -name vmlinuz -print -quit)"
-fi
-if [[ -z "${kernel_source}" || ! -r "${kernel_source}" ]]; then
-  echo "UrsaOS installer: target kernel image not found" >&2
-  exit 1
-fi
-# Do not use install(1) or a sparse-aware copy here. The Arch kernel ends in
-# one 512-byte block of zeroes; representing that block as a trailing hole is
-# valid to Linux, but GRUB's Btrfs reader stops at the last allocated extent
-# and reports an unexpected EOF. A block-wise write keeps the final block
-# physically allocated and makes the image readable by GRUB.
-install -d -m755 /boot
-kernel_target="/boot/.vmlinuz-linux.ursaos-new"
-rm -f "${kernel_target}"
-dd if="${kernel_source}" of="${kernel_target}" \
-  bs=1M iflag=fullblock conv=fsync status=none
-chown root:root "${kernel_target}"
-chmod 0644 "${kernel_target}"
-mv -f "${kernel_target}" /boot/vmlinuz-linux
+# Archiso moves bootable kernel images out of airootfs.sfs and onto the ISO
+# boot tree. The installed packages keep canonical copies alongside their
+# modules. Restore every supported kernel before the installer choice removes
+# an unselected optional kernel and before Calamares runs `mkinitcpio -P`.
+#
+# Do not use install(1) or a sparse-aware copy for the final image write. Arch
+# kernels end in a zero-filled block; representing that block as a trailing
+# hole is valid to Linux, but GRUB's Btrfs reader can stop at the last
+# allocated extent and report an unexpected EOF.
+restore_kernel() {
+  local package="$1"
+  local boot_name="$2"
+  local preset_name="$3"
+  local kernel_version kernel_source kernel_target
 
-install -Dm644 /usr/share/ursaos-installer/linux.preset \
-  /etc/mkinitcpio.d/linux.preset
+  pacman -Qq "${package}" >/dev/null 2>&1 || return 0
+  kernel_version="$(
+    pacman -Qlq "${package}" \
+      | sed -n 's#^/usr/lib/modules/\([^/]*\)/vmlinuz$#\1#p' \
+      | head -n 1
+  )"
+  kernel_source="/usr/lib/modules/${kernel_version}/vmlinuz"
+  if [[ -z "${kernel_version}" || ! -r "${kernel_source}" ]]; then
+    echo "UrsaOS installer: kernel image for ${package} not found" >&2
+    exit 1
+  fi
+
+  install -d -m755 /boot
+  kernel_target="/boot/.${boot_name}.ursaos-new"
+  rm -f "${kernel_target}"
+  dd if="${kernel_source}" of="${kernel_target}" \
+    bs=1M iflag=fullblock conv=fsync status=none
+  chown root:root "${kernel_target}"
+  chmod 0644 "${kernel_target}"
+  mv -f "${kernel_target}" "/boot/${boot_name}"
+
+  install -Dm644 "/usr/share/ursaos-installer/${preset_name}" \
+    "/etc/mkinitcpio.d/${preset_name}"
+}
+
+restore_kernel linux vmlinuz-linux linux.preset
+restore_kernel linux-lts vmlinuz-linux-lts linux-lts.preset
+
 install -Dm644 /usr/share/ursaos/greetd/config.toml \
   /etc/greetd/config.toml
 

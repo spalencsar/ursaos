@@ -5,10 +5,24 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROFILE="${ROOT}/archiso/profile"
+BASE_PROFILE="${ROOT}/archiso/profile"
+PROFILE="${BASE_PROFILE}"
 OUT_DIR="${ROOT}/out"
 HOST_REPO="${ROOT}/packages/repo"
 LIVE_REPO_REL="srv/ursaos/repo"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+if ! command -v mkarchiso >/dev/null 2>&1; then
+  die "mkarchiso not found. Install:  sudo pacman -S archiso"
+fi
+
+if [[ "${EUID}" -ne 0 ]]; then
+  die "building an ISO requires root. Re-run:  sudo $0"
+fi
+
+[[ $# -eq 0 ]] || die "UrsaOS ships one Niri+DMS edition; no edition argument is supported"
+
 LIVE_REPO="${PROFILE}/airootfs/${LIVE_REPO_REL}"
 PACMAN_CONF="${PROFILE}/pacman.conf"
 
@@ -18,18 +32,8 @@ else
   WORK_DIR="/var/tmp/ursaos-iso-work"
 fi
 
-die() { echo "error: $*" >&2; exit 1; }
-
-if ! command -v mkarchiso >/dev/null 2>&1; then
-  die "mkarchiso not found. Install:  sudo pacman -S archiso"
-fi
-
 [[ -f "${PROFILE}/profiledef.sh" ]] || die "missing profile at ${PROFILE}"
 [[ -f "${PROFILE}/packages.x86_64" ]] || die "missing packages.x86_64"
-
-if [[ "${EUID}" -ne 0 ]]; then
-  die "building an ISO requires root. Re-run:  sudo $0"
-fi
 
 cleanup_build_state() {
   if [[ -d "${LIVE_REPO}" ]]; then
@@ -78,7 +82,13 @@ ensure_ursaos_packages() {
 
   local need=0
   local p
-  for p in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  local packages=(
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-base ursaos-update ursaos-installer
+    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
+  )
+
+  for p in "${packages[@]}"; do
     local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
     local pkgver pkgrel
     pkgver="$(sed -n 's/^pkgver=//p' "${pkgbuild}" | head -n 1)"
@@ -109,14 +119,27 @@ ensure_ursaos_packages() {
   (
     cd "${HOST_REPO}"
     shopt -s nullglob
-    local pkgs=( ursaos-*.pkg.tar.zst ursaos-*.pkg.tar.xz )
+    local pkgs=()
+    local package matches latest
+    local all_repo_packages=(
+      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+      ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar
+      ursaos-base ursaos-update ursaos-desktop-niri
+      ursaos-installer
+    )
+    for package in "${all_repo_packages[@]}"; do
+      matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
+      [[ ${#matches[@]} -gt 0 ]] || continue
+      latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"
+      pkgs+=("${latest}")
+    done
     [[ ${#pkgs[@]} -gt 0 ]] || die "no ursaos-*.pkg.tar.* in ${HOST_REPO}"
     mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | sort -V)
     rm -f ursaos.db* ursaos.files*
     repo-add -q ursaos.db.tar.zst "${pkgs[@]}"
   )
 
-  for p in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for p in "${packages[@]}"; do
     local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
     [[ ${#hits[@]} -gt 0 ]] || die "missing ${p} in ${HOST_REPO}"
     local latest
@@ -174,8 +197,14 @@ stage_live_repo() {
   mkdir -p "${LIVE_REPO}"
   shopt -s nullglob
 
+  local packages=(
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-base ursaos-update ursaos-installer
+    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
+  )
+
   local package
-  for package in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for package in "${packages[@]}"; do
     local matches=( "${HOST_REPO}/${package}"-*.pkg.tar.zst "${HOST_REPO}/${package}"-*.pkg.tar.xz )
     [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while staging live repo"
     local latest
@@ -183,17 +212,25 @@ stage_live_repo() {
     cp -a "${latest}" "${LIVE_REPO}/"
   done
 
-  local f
-  for f in "${HOST_REPO}"/ursaos.db* "${HOST_REPO}"/ursaos.files*; do
-    [[ -e "${f}" ]] || continue
-    cp -a "${f}" "${LIVE_REPO}/"
-  done
+  (
+    cd "${LIVE_REPO}"
+    local live_packages=( ./*.pkg.tar.zst ./*.pkg.tar.xz )
+    [[ ${#live_packages[@]} -gt 0 ]] \
+      || die "no packages staged for the Niri+DMS live repository"
+    repo-add -q ursaos.db.tar.zst "${live_packages[@]}"
+  )
   ls -lh "${LIVE_REPO}"
 }
 
 ensure_package_list() {
+  local packages=(
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-base ursaos-update ursaos-installer
+    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
+  )
+
   local package
-  for package in ursaos-keyring ursaos-yay ursaos-paru ursaos-bearhub ursaos-base ursaos-update ursaos-desktop-niri ursaos-installer; do
+  for package in "${packages[@]}"; do
     if ! grep -qxF "${package}" "${PROFILE}/packages.x86_64"; then
       echo "${package}" >> "${PROFILE}/packages.x86_64"
       echo "==> Added ${package} to packages.x86_64"
@@ -218,6 +255,7 @@ case "${FSTYPE}" in
 esac
 
 echo "==> UrsaOS ISO build (Calamares live-copy install model)"
+echo "    edition: Niri + DMS"
 echo "    profile: ${PROFILE}"
 echo "    work:    ${WORK_DIR} (fstype=${FSTYPE:-unknown})"
 echo "    out:     ${OUT_DIR}"

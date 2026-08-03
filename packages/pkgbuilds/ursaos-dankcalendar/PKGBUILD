@@ -1,0 +1,49 @@
+# Maintainer: UrsaOS contributors <dev@ursaos.dev>
+pkgname=ursaos-dankcalendar
+pkgver=0.2.7
+pkgrel=1
+pkgdesc='DankCalendar integration for the UrsaOS DMS desktop'
+arch=('x86_64')
+url='https://github.com/AvengeMedia/dankcalendar'
+license=('MIT')
+depends=('quickshell' 'qt6-declarative')
+optdepends=('dms-shell: dynamic theming through Dank Material Shell colors')
+provides=("dcal=${pkgver}" "dankcalendar=${pkgver}" 'dankcalendar-bin')
+conflicts=('dcal' 'dankcalendar' 'dankcalendar-bin' 'dankcalendar-git')
+_raw="https://raw.githubusercontent.com/AvengeMedia/dankcalendar/v${pkgver}"
+_release="${url}/releases/download/v${pkgver}"
+source=(
+  "LICENSE-${pkgver}::${_raw}/LICENSE"
+  "README-${pkgver}.md::${_raw}/README.md"
+  "com.danklinux.dankcalendar-${pkgver}.desktop::${_raw}/assets/com.danklinux.dankcalendar.desktop"
+  "dcal-${pkgver}.service::${_raw}/assets/systemd/dcal.service"
+  "com.danklinux.dankcalendar-${pkgver}.svg::${_release}/com.danklinux.dankcalendar.svg"
+  "dcal-completions-${pkgver}.tar.gz::${_release}/dcal-completions-${pkgver}.tar.gz"
+)
+source_x86_64=("dcal-x86_64-${pkgver}.gz::${_release}/dcal-linux-amd64.gz")
+sha256sums=(
+  'a5b49222ed7b2e61fc82bc0d834be0729d9c4d4ed55798ff563c6ad0474178ad'
+  'caa343ab02f0cf15c4f3b4d3b99a89000caac876d81aa3845f331ff5a44f2efd'
+  '689ca0c6c7a4d3865a247daa9b617f1d02523821a2e9fe1cec89e46749b108c5'
+  '24586ef0584046c0217f52a20d397f5ea4952f3d8ef0d110f9479e2284606aeb'
+  'cd26b519de5c0e990139a12616bf14aade644aa3aa39e61068403f52a7178933'
+  'f228899c25b053137d030bd53d32926ae4c2a2e99811b95580cfe71530f3a4da'
+)
+sha256sums_x86_64=('3b33f3333b0a7dacc8b19941143244eda76b7d742761093b4baf8e0cc074670c')
+
+package() {
+  install -Dm755 "dcal-${CARCH}-${pkgver}" "${pkgdir}/usr/bin/dcal"
+  install -Dm644 dcal "${pkgdir}/usr/share/bash-completion/completions/dcal"
+  install -Dm644 _dcal "${pkgdir}/usr/share/zsh/site-functions/_dcal"
+  install -Dm644 dcal.fish "${pkgdir}/usr/share/fish/vendor_completions.d/dcal.fish"
+  install -Dm644 "com.danklinux.dankcalendar-${pkgver}.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/com.danklinux.dankcalendar.svg"
+  install -Dm644 "com.danklinux.dankcalendar-${pkgver}.desktop" \
+    "${pkgdir}/usr/share/applications/com.danklinux.dankcalendar.desktop"
+  install -Dm644 "dcal-${pkgver}.service" \
+    "${pkgdir}/usr/lib/systemd/user/dcal.service"
+  install -Dm644 "LICENSE-${pkgver}" \
+    "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 "README-${pkgver}.md" \
+    "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

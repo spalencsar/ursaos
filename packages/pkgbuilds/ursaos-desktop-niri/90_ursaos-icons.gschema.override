@@ -1,0 +1,9 @@
+[org.gnome.desktop.interface]
+icon-theme='Papirus-Dark'
+gtk-theme='adw-gtk3-dark'
+color-scheme='prefer-dark'
+
+# Tiling Niri: no CSD min/max/close on libadwaita/GTK apps (Nautilus etc.).
+# Close windows with Super+Q (and other niri binds), not titlebar X buttons.
+[org.gnome.desktop.wm.preferences]
+button-layout=':'

@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-installer
 pkgver=0.1.0
-pkgrel=15
+pkgrel=24
 _calamares_ver=3.4.2
 pkgdesc='UrsaOS graphical live-system installer powered by Calamares'
 arch=('x86_64')
@@ -11,7 +11,7 @@ options=('!debug')
 provides=("calamares=${_calamares_ver}")
 conflicts=('calamares')
 depends=(
-  ursaos-desktop-niri
+  ursaos-base
   kcoreaddons
   kcrash
   kpmcore
@@ -44,11 +44,15 @@ source=(
   prepare-target
   finalize-target
   linux.preset
+  linux-lts.preset
   ursaos-keyboard-page.patch
   configure-snapshots
+  configure-components
 )
 sha256sums=(
   '733bbbb00dc9f84874bd5c22960952f317ea2537565431179fa2152b2fbfdccc'
+  'SKIP'
+  'SKIP'
   'SKIP'
   'SKIP'
   'SKIP'
@@ -106,13 +110,19 @@ package() {
     "${pkgdir}/usr/lib/ursaos-installer/finalize-target"
   install -Dm755 "${srcdir}/configure-snapshots" \
     "${pkgdir}/usr/lib/ursaos-installer/configure-snapshots"
+  install -Dm755 "${srcdir}/configure-components" \
+    "${pkgdir}/usr/lib/ursaos-installer/configure-components"
   install -Dm644 "${srcdir}/linux.preset" \
     "${pkgdir}/usr/share/ursaos-installer/linux.preset"
+  install -Dm644 "${srcdir}/linux-lts.preset" \
+    "${pkgdir}/usr/share/ursaos-installer/linux-lts.preset"
 
   # UrsaOS provides the only visible launcher; avoid a duplicate generic one.
   rm -f "${pkgdir}/usr/share/applications/calamares.desktop"
 
-  # Reuse the logo owned by ursaos-desktop-niri without duplicating a binary.
+  # The installer is desktop-independent; the shared logo is owned by
+  # Keep the installer independent from the desktop metapackage; the live
+  # profile supplies the supported Niri+DMS payload.
   ln -s /usr/share/ursaos/branding/ursaos-logo.png \
     "${pkgdir}/etc/calamares/branding/ursaos/ursaos-logo.png"
 }

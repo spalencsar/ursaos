@@ -1,77 +1,70 @@
 # UrsaOS Roadmap
 
-Rough order of work. Dates intentionally omitted.
+UrsaOS currently ships one supported edition: **Niri + Dank Material Shell**.
+The project targets x86_64 UEFI systems and deliberately keeps its supported
+surface small enough for a one-maintainer distribution.
 
-## Phase 0 — Scaffold ✅
+## Completed foundation
 
-- [x] Project name and identity (`ursaos`)
-- [x] Repo layout
-- [x] Branding stubs (`os-release`, `issue`, …)
-- [x] Minimal archiso profile + build script
+- [x] Archiso-based graphical Try & Install image
+- [x] UrsaOS identity, branding and package naming
+- [x] German and English live boot choices
+- [x] UEFI-only native text GRUB path with Safe console recovery
+- [x] Niri + DMS live desktop and installed session
+- [x] Calamares live-copy installer with offline-capable normal installation
+- [x] Btrfs defaults with Snapper, Timeshift or no snapshot manager
+- [x] Regular Linux kernel plus optional Linux LTS
+- [x] DankGreeter with `tuigreet`/`agreety` recovery
+- [x] Fish, Starship, Fastfetch, Kitty and `pkgfile` command suggestions
+- [x] NetworkManager integration and advanced connection editor
+- [x] Nautilus integration with archives, MTP and SMB support
+- [x] Pavucontrol and Blueman advanced controls
+- [x] Signed UrsaOS package repository and dedicated keyring
+- [x] Manual full-system updater with notification-only checks
+- [x] Optional BearHub, BearWave, BeautySolar and Paru packages
+- [x] Legacy BIOS/Syslinux support retired
 
-## Phase 1 — Bootable live ISO 🚧
+## Beta 1
 
-- [x] Base profile on official **releng**
-- [x] Branding via payload + pacman hook (no pacstrap conflicts)
-- [x] Brand bootloader menus (syslinux / EFI / grub)
-- [x] Replace text-only UEFI systemd-boot with branded GRUB menu
-- [x] Boot-time live language + keyboard choice (German / English)
-- [x] Group console, speech and hardware tools under advanced options
-- [x] `packages.x86_64` (releng + extras)
-- [x] `scripts/build-iso.sh` + build docs
-- [x] First successful `mkarchiso` build (`out/ursaos-2026.07.27-x86_64.iso`)
-- [x] Smoke-test in virt-manager / QEMU/KVM (boots OK)
-- [x] Graphical Try & Install profile (live user, Niri+DMS autostart, NetworkManager)
-- [x] Installer desktop entry + DMS live pin
-- [x] Safe console / speech boot path (`ursaos_console=1`)
-- [x] E2E boot and live desktop in UEFI mode
-- [x] E2E boot and live desktop in BIOS mode
+- [x] Current package set builds and passes profile validation
+- [x] `ursaos-installer 0.1.0-24` rebuilt against Python 3.14 with complete runtime links
+- [x] UEFI live boot
+- [x] Calamares installation
+- [x] Reboot from the installed target
+- [x] DankGreeter login into UrsaOS Niri
+- [x] Working Niri+DMS session
+- [x] Current public screenshots and GitHub README
+- [ ] Publish `v0.1.0-beta.1` with the tested ISO and matching checksum
 
-## Phase 2 — Install path 🚧
+The approved artifact is `ursaos-2026.08.02-x86_64.iso` with SHA-256:
 
-- [x] Metapackage `ursaos-base` (PKGBUILD + local repo)
-- [x] Document manual install (pacstrap + `ursaos-base`) — `docs/install.md`
-- [x] Chroot helper `scripts/ursaos-chroot-setup.sh`
-- [x] Ship `ursaos-base` on the live ISO (`/srv/ursaos/repo` + `ursaos-install-base`)
-- [x] Advanced installer fallback: `ursaos-install-advanced` (archinstall + UrsaOS profile)
-- [x] No full offline package mirror; Calamares uses the complete live squashfs as its offline payload
-- [x] Historical end-to-end: ISO → archinstall → reboot → Niri+DMS, `ID=ursaos`
-- [x] Calamares primary installer package + UrsaOS branding and live-copy workflow
-- [x] Target cleanup for live autologin, Archiso initramfs and installer packages
-- [x] Btrfs automatic layout and Snapper / Timeshift / none installer choice
-- [x] Calamares installation completes with the default Btrfs + Snapper path
-- [x] Fix GRUB/Btrfs sparse-kernel EOF and package the fix in `ursaos-installer 0.1.0-10`
-- [x] Fresh-ISO UEFI end-to-end without hotfix: Calamares → reboot → GRUB → tuigreet → Niri+DMS with UrsaOS branding, `ID=ursaos`
-- [x] BIOS end-to-end: Calamares → reboot → GRUB → tuigreet → Niri+DMS, `ID=ursaos`
-- [ ] Optional Hyprland edition
+```text
+491df40ea01cd2a3933e8af026a7e524c8bd9c777529099a16e87433f93bad5f
+```
 
-## Phase 3 — Desktop defaults 🚧
+Any change to packages or ISO content after this candidate requires a new
+build and end-to-end validation.
 
-- [x] Choose default: **Niri + DMS** (UrsaOS · Niri)
-- [x] Metapackage `ursaos-desktop-niri` (+ skel configs, greetd)
-- [x] archinstall profile `UrsaOS Niri` retained as advanced fallback
-- [x] End-to-end: install → graphical login → niri+dms session
-- [ ] Optional later: Hyprland edition (`ursaos-desktop-hyprland`)
-- [x] Initial desktop artwork + themed tuigreet
-- [x] Fish as default CLI shell with official `pkgfile` command-not-found integration
-- [x] Starship prompt, Flatpak and source-built Yay/Paru helpers
-- [x] Bat as the styled interactive `cat` abbreviation in Fish
-- [x] Kitty as the branded default terminal with Fish shell integration
-- [x] Initial branded GRUB/Syslinux background
-- [x] Flat branded GRUB language menu (centered logo, text entries, focus bar)
-- [ ] Plymouth transition (optional)
+## Next beta work
 
-## Phase 4 — Own repo & CI
+- [ ] Validate logout/re-login and deliberately forced text-greeter fallback
+- [ ] Expand bare-metal testing across different GPU, Wi-Fi and firmware combinations
+- [ ] Exercise every optional Calamares combination after installer changes
+- [ ] Improve first-run guidance without adding a second setup framework
+- [ ] Continue DMS integration work only through small, reviewable patches
+- [ ] Document known hardware limitations and recovery procedures
 
-- [x] Local custom-package repo layout (`packages/repo`, `ursaos-*` only)
-- [x] Version-aware repository refresh and newest-package ISO staging
-- [x] Manual `ursaos-update` workflow with notification-only update checks
-- [x] Public signed package repository (`repo.ursaos.dev`) and dedicated keyring
-- [ ] CI ISO builds
-- [x] Public GitHub development release / checksums
+## Infrastructure
+
+- [x] Custom-only local package repository
+- [x] Signed public repository at `repo.ursaos.dev`
+- [x] Version-aware repository staging
+- [x] GitHub prereleases with ISO checksums
+- [ ] Evaluate CI for validation and package metadata
+- [ ] Add mirrors only when project demand justifies their maintenance cost
 
 ## Later
 
-- Server edition / minimal edition
-- Optional installer polish (slides, release notes, hardware profiles)
-- Mirror / update infrastructure
+- optional Plymouth transition after reliability testing
+- additional hardware-aware cleanup and driver guidance
+- minimal/server image only if it can be maintained without weakening the desktop edition

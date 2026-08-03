@@ -4,7 +4,7 @@
 
 - **UrsaOS** — public / pretty name  
 - **`ursaos`** — technical ID (`os-release`, package prefixes, hostnames)  
-- **Ursa** (Latin: bear) — ties into the Bear brand family without reusing app names such as **Bearwave** (radio) or **Bearhub**
+- **Ursa** (Latin: bear) — ties into the Bear brand family without reusing app names such as **BearWave** (radio) or **BearHub**
 
 Suggested release codenames (optional, constellation / bear-themed):
 
@@ -19,15 +19,15 @@ Suggested release codenames (optional, constellation / bear-themed):
 
 | Product   | Role              |
 |-----------|-------------------|
-| Bearwave  | Radio app         |
-| Bearhub   | Hub / platform    |
+| BearWave  | Radio app         |
+| BearHub   | Software manager  |
 | **UrsaOS**| Operating system  |
 
 ## Technical direction
 
 1. **Base:** Arch Linux (pacman, rolling, AUR-compatible mindset)
 2. **Delivery:** graphical archiso **Try & Install** image with Niri+DMS; Calamares copies the tested live system to disk
-3. **Install defaults:** Btrfs, an explicit Snapper / Timeshift / none choice, GRUB, NetworkManager and greetd+tuigreet
+3. **Install defaults:** Btrfs, an explicit Snapper / Timeshift / none choice, text-mode GRUB, NetworkManager and greetd+DankGreeter with text recovery
 4. **Advanced path:** archinstall remains an online expert fallback, not the primary user experience
 5. **Differentiation:** branding, defaults, custom packages and curated configs — not a fork of the Arch package tree
 6. **Identity files:** maintain sources under `branding/`, deliver them through the `ursaos-base` package and its branding hook

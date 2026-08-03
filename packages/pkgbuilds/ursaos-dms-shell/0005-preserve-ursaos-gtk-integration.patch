@@ -1,0 +1,53 @@
+diff --git a/quickshell/scripts/gtk.sh b/quickshell/scripts/gtk.sh
+index f50dd0e..61fdca2 100755
+--- a/quickshell/scripts/gtk.sh
++++ b/quickshell/scripts/gtk.sh
+@@ -8,6 +8,32 @@ if [ -z "$CONFIG_DIR" ]; then
+     exit 1
+ fi
+ 
++URSAOS_IMPORT='@import url("/usr/share/ursaos/gtk-4.0/tiling-csd.css");'
++URSAOS_CSD_CSS="${URSAOS_TILING_CSD_CSS:-/usr/share/ursaos/gtk-4.0/tiling-csd.css}"
++
++# UrsaOS keeps compositor-specific GTK rules in a package-owned stylesheet.
++# DMS may add its own color import, but must retain this independent
++# integration and all other user-authored CSS.
++ensure_ursaos_import() {
++    local gtk_css="$1"
++
++    [ -f "$URSAOS_CSD_CSS" ] || return 0
++    [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/ursaos/keep-gtk-window-controls" ] || return 0
++
++    if [ -L "$gtk_css" ]; then
++        case "$(readlink "$gtk_css")" in
++            *dank-colors.css*) rm "$gtk_css" ;;
++            *) return 0 ;;
++        esac
++    fi
++
++    if [ ! -f "$gtk_css" ]; then
++        echo "$URSAOS_IMPORT" >"$gtk_css"
++    elif ! grep -Fqx "$URSAOS_IMPORT" "$gtk_css"; then
++        printf '\n%s\n' "$URSAOS_IMPORT" >>"$gtk_css"
++    fi
++}
++
+ # The light template references adw-gtk3 image assets relative to gtk.css
+ # (check/radio glyphs, slider knobs); without them checked boxes render as
+ # solid blocks.
+@@ -88,6 +113,7 @@ apply_gtk4_colors() {
+ 
+     if [ -f "$gtk_css" ] && grep -q '^@import url.*dank-colors\.css.*);$' "$gtk_css"; then
+         echo "GTK4 import already exists"
++        ensure_ursaos_import "$gtk_css"
+         return
+     fi
+ 
+@@ -98,6 +124,7 @@ apply_gtk4_colors() {
+         echo "$gtk4_import" >"$gtk_css"
+     fi
+     echo "Updated GTK4 CSS import"
++    ensure_ursaos_import "$gtk_css"
+ }
+ 
+ # Repair pass for shells whose gtk.css was linked before asset handling

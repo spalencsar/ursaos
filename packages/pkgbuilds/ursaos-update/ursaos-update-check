@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # UrsaOS Update Checker
-# Prüft Repo + AUR, meldet per notify-send auf dem Desktop (kein Terminal-TUI)
+# Prüft Repositories und optional ausdrücklich aktiviertes AUR.
 # (c) 2026 Sebastian Palencsar
 
 set -euo pipefail
@@ -18,12 +18,9 @@ fi
 
 official_count=$( (checkupdates 2>/dev/null || true) | wc -l)
 aur_count=0
-for helper in yay paru; do
-  if command -v "$helper" &>/dev/null; then
-    aur_count=$( ("$helper" -Qua 2>/dev/null || true) | wc -l)
-    break
-  fi
-done
+if [[ -e /etc/ursaos/aur-enabled ]] && command -v paru &>/dev/null; then
+  aur_count=$( (paru -Qua 2>/dev/null || true) | wc -l)
+fi
 
 total=$((official_count + aur_count))
 

@@ -35,11 +35,13 @@ default `/var/tmp/ursaos-iso-work` is intentional.
 For installer or boot changes, report which paths were tested:
 
 - UEFI / branded GRUB
-- BIOS / Syslinux
 - German and English live entries
 - safe console (`ursaos_console=1`)
 - Calamares Btrfs installation and selected snapshot manager
 - reboot, GRUB, tuigreet login and Niri+DMS startup
+
+UrsaOS development images are UEFI-only. Do not report or add a legacy BIOS /
+Syslinux path as supported behavior.
 
 Do not commit `out/*.iso`, package archives, build logs, local command history
 or secrets.

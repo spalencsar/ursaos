@@ -14,6 +14,15 @@ _enable_login() {
     systemd-tmpfiles --create 2>/dev/null || true
   fi
 
+  # Seed DankGreeter with the UrsaOS wallpaper without overwriting a later
+  # administrator/user synchronization via `dms greeter sync`.
+  if [[ -f /usr/share/ursaos/dms-greeter/session.json ]] \
+    && [[ ! -e /var/cache/dms-greeter/session.json ]]; then
+    install -Dm640 -o greeter -g greeter \
+      /usr/share/ursaos/dms-greeter/session.json \
+      /var/cache/dms-greeter/session.json 2>/dev/null || true
+  fi
+
   # Enable greetd via symlink (works in chroot; systemctl enable often fails silently)
   mkdir -p /etc/systemd/system/multi-user.target.wants
   if [[ -f /usr/lib/systemd/system/greetd.service ]]; then
@@ -54,7 +63,7 @@ post_install() {
   _enable_bluetooth
   _apply_dms_branding
   echo "==> ursaos-desktop-niri: Niri + DMS"
-  echo "    login:  greetd → ursaos-greeter (tuigreet) → ursaos-niri-session"
+  echo "    login:  greetd → ursaos-greeter (DMS; text fallback) → ursaos-niri-session"
   echo "    shell:  DMS after login (niri.service Wants=dms.service)"
 }
 

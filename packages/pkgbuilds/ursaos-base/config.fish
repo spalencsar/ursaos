@@ -6,6 +6,12 @@
 set -g fish_greeting
 set -gx SHELL /usr/bin/fish
 
+# Show the UrsaOS identity and a compact system overview once when a new
+# interactive shell starts. Non-interactive commands and scripts remain quiet.
+if status is-interactive; and type -q fastfetch
+    fastfetch
+end
+
 # Official Arch command-not-found integration. pkgfile-update.timer keeps its
 # database current on installed systems.
 if status is-interactive; and test -r /usr/share/doc/pkgfile/command-not-found.fish

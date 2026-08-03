@@ -1,0 +1,69 @@
+--- a/quickshell/Modules/Settings/AudioTab.qml
++++ b/quickshell/Modules/Settings/AudioTab.qml
+@@ -122,6 +122,37 @@
+             anchors.horizontalCenter: parent.horizontalCenter
+             spacing: Theme.spacingXL
+ 
++            SettingsCard {
++                tab: "audio"
++                tags: ["audio", "advanced", "mixer", "applications", "pipewire", "pulse"]
++                title: I18n.tr("Advanced Audio Settings")
++                settingKey: "advancedAudioSettings"
++                iconName: "tune"
++
++                Column {
++                    width: parent.width
++                    spacing: Theme.spacingM
++
++                    StyledText {
++                        width: parent.width
++                        text: I18n.tr("Use PulseAudio Volume Control for application volumes, device profiles and complete input/output routing.")
++                        font.pixelSize: Theme.fontSizeSmall
++                        color: Theme.surfaceVariantText
++                        wrapMode: Text.WordWrap
++                        horizontalAlignment: Text.AlignLeft
++                    }
++
++                    DankButton {
++                        text: I18n.tr("Open Audio Mixer")
++                        iconName: "graphic_eq"
++                        iconSize: 18
++                        backgroundColor: Theme.primaryHover
++                        textColor: Theme.primary
++                        onClicked: Quickshell.execDetached(["pavucontrol"])
++                    }
++                }
++            }
++
+             SettingsCard {
+                 tab: "audio"
+                 tags: ["audio", "device", "output", "speaker"]
+--- a/quickshell/Modules/ControlCenter/Details/BluetoothDetail.qml
++++ b/quickshell/Modules/ControlCenter/Details/BluetoothDetail.qml
+@@ -136,10 +136,25 @@
+         }
+ 
+         Item {
+-            width: Math.max(0, parent.width - headerText.implicitWidth - scanButton.width - Theme.spacingM)
++            width: Math.max(0, parent.width - headerText.implicitWidth - bluetoothManagerButton.width - scanButton.width - Theme.spacingM * 2)
+             height: parent.height
+         }
+ 
++        DankActionButton {
++            id: bluetoothManagerButton
++            anchors.verticalCenter: parent.verticalCenter
++            buttonSize: 36
++            iconSize: 20
++            iconName: "settings_bluetooth"
++            iconColor: Theme.surfaceVariantText
++            tooltipText: I18n.tr("Advanced Bluetooth Settings")
++            tooltipSide: "bottom"
++            onClicked: {
++                PopoutService.closeControlCenter();
++                Quickshell.execDetached(["blueman-manager"]);
++            }
++        }
++
+         Rectangle {
+             id: scanButton
+ 

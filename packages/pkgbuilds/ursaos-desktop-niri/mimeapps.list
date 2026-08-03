@@ -1,0 +1,9 @@
+# UrsaOS system defaults: Nautilus is the file manager.
+# Users may override via ~/.config/mimeapps.list.
+[Default Applications]
+inode/directory=org.gnome.Nautilus.desktop
+x-scheme-handler/file=org.gnome.Nautilus.desktop
+
+[Added Associations]
+inode/directory=org.gnome.Nautilus.desktop;
+x-scheme-handler/file=org.gnome.Nautilus.desktop;

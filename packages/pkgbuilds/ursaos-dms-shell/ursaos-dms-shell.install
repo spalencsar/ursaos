@@ -1,0 +1,19 @@
+# shellcheck shell=bash
+
+_prepare_greeter_state() {
+  if command -v systemd-sysusers >/dev/null 2>&1; then
+    systemd-sysusers /usr/lib/sysusers.d/dms-greeter.conf 2>/dev/null || true
+  fi
+  if command -v systemd-tmpfiles >/dev/null 2>&1; then
+    systemd-tmpfiles --create /usr/lib/tmpfiles.d/dms-greeter.conf \
+      2>/dev/null || true
+  fi
+}
+
+post_install() {
+  _prepare_greeter_state
+}
+
+post_upgrade() {
+  _prepare_greeter_state
+}

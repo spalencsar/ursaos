@@ -4,6 +4,7 @@ archinstall
 arch-install-scripts
 b43-fwcutter
 base
+base-devel
 bcachefs-tools
 bind
 bolt
@@ -20,6 +21,7 @@ dhcpcd
 diffutils
 dmidecode
 dmraid
+dms-shell-niri
 dnsmasq
 dosfstools
 e2fsprogs
@@ -63,6 +65,7 @@ linux
 linux-atm
 linux-firmware
 linux-firmware-marvell
+linux-lts
 livecd-sounds
 lsscsi
 lvm2
@@ -71,7 +74,6 @@ man-db
 man-pages
 mc
 mdadm
-memtest86+
 memtest86+-efi
 mkinitcpio
 mkinitcpio-archiso
@@ -117,7 +119,6 @@ snapper
 sof-firmware
 squashfs-tools
 sudo
-syslinux
 systemd-resolvconf
 tcpdump
 terminus-font
@@ -129,12 +130,15 @@ tpm2-tss
 udftools
 ursaos-base
 ursaos-bearhub
+ursaos-dankcalendar
 ursaos-desktop-niri
+ursaos-dms-shell
+ursaos-dsearch
+ursaos-icons-beautysolar
 ursaos-installer
 ursaos-keyring
 ursaos-paru
 ursaos-update
-ursaos-yay
 usb_modeswitch
 usbmuxd
 usbutils

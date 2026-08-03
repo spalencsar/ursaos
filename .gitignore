@@ -10,6 +10,7 @@
 /AGENTS.md
 /Memory.md
 /cmd_history.txt
+/codex.txt.txt
 
 # Editor / OS junk
 *~
@@ -17,6 +18,9 @@
 .DS_Store
 .idea/
 .vscode/
+
+# Vendored upstream trees (clone only; not the product source of truth in git)
+/vendor/
 
 # Package build
 packages/**/pkg/

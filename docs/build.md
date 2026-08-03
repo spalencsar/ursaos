@@ -2,11 +2,10 @@
 
 ## Host requirements
 
-- Arch Linux (or Arch-based) host
-- Packages: `archiso`, `git`, `base-devel`, `pacman-contrib`, `cargo`, `go`
-  plus the Calamares build dependencies below
-- Root for `mkarchiso`
-- Network (to download packages while building the ISO)
+- Arch Linux or an Arch-based host
+- network access while resolving and building packages
+- root access for `mkarchiso`
+- a local ISO work directory; do not build the Archiso work tree on NFS/CIFS
 
 ```bash
 sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
@@ -15,127 +14,145 @@ sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 ```
 
-## Live and install models
+## Build model
 
-| What | Source |
-|------|--------|
-| Running live desktop | Arch packages installed into squashfs at **ISO build time** |
-| Installed target system | Calamares unpacks the tested live squashfs |
-| UrsaOS packages | Small custom-only repo on the ISO (`/srv/ursaos/repo`) |
+UrsaOS has one supported edition: **Niri + Dank Material Shell**. Arch packages
+are installed into the live squashfs at ISO build time. Calamares later copies
+that tested filesystem to disk and removes live-only state.
 
-There is **no** full offline package mirror on the ISO. The graphical live
-filesystem is itself the installation payload, while `/srv/ursaos/repo` still
-contains only custom `ursaos-*` package archives. Internet is needed while
-building the ISO and later for normal system updates, not for copying the
-finished live system to disk.
+`/srv/ursaos/repo/` on the ISO contains only custom `ursaos-*` packages. It is
+not a complete Arch mirror, and the normal Calamares installation therefore
+works offline without duplicating all Arch packages.
 
 ## Build packages
 
+Run package builds as the normal user:
+
 ```bash
 ./scripts/build-package.sh all
-# → packages/repo/ursaos-keyring-*.pkg.tar.zst
-# → packages/repo/ursaos-base-*.pkg.tar.zst
-# → packages/repo/ursaos-yay-*.pkg.tar.zst
-# → packages/repo/ursaos-paru-*.pkg.tar.zst
-# → packages/repo/ursaos-bearhub-*.pkg.tar.zst
-# → packages/repo/ursaos-update-*.pkg.tar.zst
-# → packages/repo/ursaos-desktop-niri-*.pkg.tar.zst
-# → packages/repo/ursaos-installer-*.pkg.tar.zst
 ```
 
-## Publish the signed package repository
+The supported custom package set is:
 
-The newest build of each supported `ursaos-*` package is staged, signed and
-uploaded to `repo.ursaos.dev` with:
+- `ursaos-keyring`
+- `ursaos-base`
+- `ursaos-paru`
+- `ursaos-bearhub`
+- `ursaos-bearwave`
+- `ursaos-icons-beautysolar`
+- `ursaos-dms-shell`
+- `ursaos-dsearch`
+- `ursaos-dankcalendar`
+- `ursaos-update`
+- `ursaos-desktop-niri`
+- `ursaos-installer`
+
+Built archives and the local repository database are written below
+`packages/repo/`. Version sorting is significant: a two-digit `pkgrel` such as
+`-24` must remain newer than `-9`.
+
+## Validate the profile
 
 ```bash
-./scripts/publish-repo.sh
+./scripts/validate-profile.sh
 ```
 
-This requires the protected UrsaOS repository signing key in the local GPG
-keyring and SFTP access through the SSH host alias `hosting`. Packages and the
-repository database are signed before upload. The public key is published as
-`https://repo.ursaos.dev/ursaos-repo-key.asc`; its primary fingerprint is
-`5058 5A5A 4E4C D873 CA50 82E8 9B68 D258 BDA3 9AB3`.
+Validation checks the UEFI-only profile, package ownership boundaries,
+Calamares configuration, login/session chain and selected package archives.
+The ISO build additionally rejects Calamares when a runtime library cannot be
+resolved.
 
-## Build ISO
+## Build the ISO
 
 ```bash
 sudo ./scripts/build-iso.sh
 ```
 
-This will:
-
-1. Build missing or stale custom packages in `packages/repo/` (`ursaos-*` only)
-2. Refresh the local repo in version order so two-digit package releases such as `-10` remain newest
-3. Reject the selected Calamares package if any runtime library is unresolved
-4. Inject the host `[ursaos]` repo for mkarchiso
-5. Stage only the newest UrsaOS package files into `/srv/ursaos/repo/`
-6. Install Niri+DMS, Calamares and dependencies into the live squashfs
-7. Run `mkarchiso`
-8. Clean staged files and the temporary pacman host path from the git tree
-
-Work directory (local disk, not NFS):
+The default local work tree is `/var/tmp/ursaos-iso-work`. It can be overridden
+with another local filesystem path:
 
 ```bash
 sudo URSAOS_WORK_DIR=/var/tmp/ursaos-iso-work ./scripts/build-iso.sh
 ```
 
-Force metapackage rebuild:
+Force all custom packages to be rebuilt before Archiso starts:
 
 ```bash
 sudo URSAOS_REBUILD_PKG=1 ./scripts/build-iso.sh
 ```
 
-Output: `out/ursaos-*.iso`, log under `out/build-*.log`.
+Output is written as `out/ursaos-YYYY.MM.DD-x86_64.iso`. The build script also
+creates the matching `.iso.sha256` file and replaces an older checksum beside
+the same filename.
 
-## Test
+## Publish the signed package repository
+
+Build changed packages first, then publish as the user who owns the protected
+repository signing key:
 
 ```bash
-run_archiso -i out/ursaos-*.iso
-# UEFI:
+./scripts/publish-repo.sh
+```
+
+The script stages the newest supported packages, signs packages and repository
+metadata, and uploads them through the configured `hosting` SSH alias. Never
+export or upload the private key.
+
+Public endpoints:
+
+- `https://repo.ursaos.dev/ursaos-repo-key.asc`
+- `https://repo.ursaos.dev/x86_64/ursaos.db`
+
+Primary signing-key fingerprint:
+`5058 5A5A 4E4C D873 CA50 82E8 9B68 D258 BDA3 9AB3`.
+
+## Test a release candidate
+
+Use an x86_64 VM configured with UEFI and a suitable Wayland-capable virtual
+GPU, for example `virtio-vga-gl` with virgl:
+
+```bash
 run_archiso -u -i out/ursaos-*.iso
 ```
 
-Expected default path:
+Required core path:
 
 ```text
-boot → choose Deutsch or English → greetd initial_session
-     → user ursa → selected locale + keyboard → Niri + DMS
-     → Install UrsaOS (optional, from launcher)
+UEFI GRUB → choose Deutsch or English → live user `ursa`
+          → Niri + DMS → Calamares
+          → Btrfs installation → reboot without ISO
+          → text GRUB → DankGreeter → UrsaOS Niri → Niri + DMS
 ```
 
-Test both Syslinux/BIOS and branded GRUB/UEFI, including both languages. Also
-test **Erweiterte Optionen → Sichere Konsole**, which boots with
-`ursaos_console=1` and must not start greetd. For virt-manager use
-`virtio-vga-gl` with virgl; the 3D checkbox alone may still result in the wrong
-virtual GPU model.
+Also test **Advanced options → Safe console** (`ursaos_console=1`) and retain
+the `tuigreet`/`agreety` login fallback. Legacy BIOS/CSM is intentionally not
+supported.
 
-For each release candidate, complete at least the default UEFI installation:
+When installer code affecting `/boot` changes, verify the installed Btrfs
+kernel with `grub-fstest`. Its size and checksum must match
+`/boot/vmlinuz-linux`; both the regular and optional LTS kernels must remain
+non-sparse.
+
+The Beta 1 candidate `ursaos-2026.08.02-x86_64.iso` completed the core path on
+2026-08-03. Its verified SHA-256 is:
 
 ```text
-Calamares → erase disk as Btrfs → Snapper → finish → eject ISO
-          → GRUB → tuigreet → login → Niri + DMS
+491df40ea01cd2a3933e8af026a7e524c8bd9c777529099a16e87433f93bad5f
 ```
 
-Repeat the install with Timeshift and no snapshot manager when those paths
-change. The BIOS/MBR path has completed an end-to-end development test, but it
-must still be repeated for each release candidate. To catch the kernel
-regression that once appeared only after reboot, verify the installed Btrfs
-kernel from a live session with `grub-fstest`: it must return the full file
-size and the same checksum as `/boot/vmlinuz-linux`.
+Any package or ISO change after that build requires a new candidate and a new
+end-to-end test.
 
 ## Troubleshooting
 
-| Problem | What to try |
-|---------|-------------|
-| `mkarchiso: command not found` | `sudo pacman -S archiso` |
-| Mirror 404 during ISO build | `sudo pacman -Syu`, refresh mirrors |
-| `conflicting files` under branding paths | Do not put package-owned files in airootfs; clean `work/` |
-| Calamares cannot find `airootfs.sfs` | Verify `install_dir=ursaos` and `/run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs` |
-| Installed system boots with Archiso hooks | Verify `prepare-target` ran before the `initcpio` module |
-| GRUB reports `Unerwartetes Ende der Datei /@/boot/vmlinuz-linux` | The kernel was copied with a trailing sparse hole. Keep the block-wise `dd` write in `prepare-target`, rebuild `ursaos-installer`, then rebuild the ISO |
-| New installer `pkgrel` exists but the repo selects an older one | Refresh package lists with version sorting (`sort -V`); both build scripts enforce this |
-| Installer launcher exits immediately with a missing `libpython` | After an Arch Python ABI update, bump the installer `pkgrel` and rebuild `ursaos-installer`; the ISO build checks PKGBUILD versions and Calamares runtime links before `mkarchiso` |
-| Live boot loops or stays black | Use safe console; inspect `ursaos-live-setup`, `greetd`, and the virtual GPU model |
-| DMS reports no Wi-Fi device | Ensure NetworkManager is active and networkd/iwd are not independently enabled |
+| Problem | Check |
+|---------|-------|
+| `mkarchiso: command not found` | Install `archiso` |
+| Mirror 404 | Complete `sudo pacman -Syu` and refresh mirrors |
+| Branding file conflict during pacstrap | Keep package-owned branding out of `airootfs/` |
+| Calamares cannot find `airootfs.sfs` | Verify `install_dir=ursaos` and the configured squashfs path |
+| Installer reports an old `libpython3.x` | Bump `ursaos-installer` `pkgrel`, rebuild it, then rebuild the ISO |
+| GRUB reports an unexpected kernel EOF | Preserve the block-wise `dd` kernel write in `prepare-target` |
+| Live desktop stays black | Use Safe console and inspect greetd, Niri/DMS and the virtual GPU model |
+| DMS has no Wi-Fi | Ensure NetworkManager is the only network owner; do not enable standalone networkd/iwd |
+| Installed Broadcom device is missing | Ensure Calamares removed the live-only Broadcom override before initramfs generation |

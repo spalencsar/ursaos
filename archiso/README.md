@@ -10,9 +10,10 @@ Customizations for UrsaOS:
 - Branding: **only** via package `ursaos-base` (do not put
   `usr/share/ursaos/branding/` or `etc/os-release` / `issue` / `lsb-release`
   in the airootfs overlay — pacstrap conflicts)
-- Branded boot menus: Syslinux for BIOS, GRUB for UEFI
+- UEFI-only boot through GRUB's reliable native text console; no Syslinux or
+  legacy BIOS payload
 - Primary boot choices select German or English (`ursaos_lang=de|en`)
-- GRUB presents them in a flat text menu with centered UrsaOS logo, focus bar and bundled PF2 fonts
+- GRUB presents them in a flat native text menu without theme/font assets
 - Live setup applies the selected locale and keyboard before greetd starts
 - Recovery, speech and hardware tools are grouped under advanced options
 - Graphical live stack: **`ursaos-base` + `ursaos-desktop-niri`** (Niri + DMS)

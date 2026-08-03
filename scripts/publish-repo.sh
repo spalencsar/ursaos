@@ -10,9 +10,13 @@ REMOTE_ROOT="${URSAOS_REPO_SFTP_ROOT:-/srv/www/repo.ursaos.dev/index/public}"
 SIGNING_KEY="${URSAOS_REPO_SIGNING_KEY:-50585A5A4E4CD873CA5082E89B68D258BDA39AB3}"
 PACKAGES=(
   ursaos-keyring
-  ursaos-yay
   ursaos-paru
   ursaos-bearhub
+  ursaos-icons-beautysolar
+  ursaos-dms-shell
+  ursaos-dsearch
+  ursaos-dankcalendar
+  ursaos-bearwave
   ursaos-base
   ursaos-update
   ursaos-desktop-niri

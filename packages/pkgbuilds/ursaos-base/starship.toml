@@ -2,7 +2,8 @@
 # UrsaOS Starship prompt
 
 format = """
-[╭─](bold teal)$os$username$hostname[ in ](muted)$directory$git_branch$git_status$fill$cmd_duration$status
+[╭─](bold teal)[ URSAOS ](bold navy bg:teal)$username$hostname$fill$time$cmd_duration$status
+[├─](bold teal)$directory$git_branch$git_status
 [╰─](bold violet)$character"""
 
 palette = "ursaos"
@@ -10,36 +11,32 @@ add_newline = true
 command_timeout = 1000
 
 [palettes.ursaos]
-navy = "#142641"
-teal = "#29d6e7"
+navy = "#08131f"
+panel = "#102434"
+teal = "#39b8c8"
+cyan = "#55d0dc"
 violet = "#b9a1ff"
-white = "#f4f7f2"
+white = "#eef7fa"
 muted = "#9eb6c2"
+warning = "#ffbf69"
 error = "#ff6b7a"
-
-[os]
-disabled = false
-format = "[$symbol UrsaOS](bold teal) "
-
-[os.symbols]
-Arch = "◆"
-Linux = "◆"
-Unknown = "◆"
+success = "#62d6a8"
 
 [username]
 show_always = true
-format = "[$user](bold violet)"
+format = "[ $user](bold violet)"
 
 [hostname]
 ssh_only = false
 trim_at = "."
-format = "[@$hostname](bold violet)"
+format = "[@$hostname ](bold violet)"
 
 [directory]
-format = "[$path](bold white)[$read_only](bold error) "
-read_only = " [ro]"
+format = "[ $path ](bold white bg:panel)[$read_only](bold error bg:panel) "
+read_only = " ro "
 truncation_length = 4
 truncate_to_repo = true
+fish_style_pwd_dir_length = 1
 
 [git_branch]
 symbol = "git:"
@@ -56,20 +53,25 @@ stashed = "*${count} "
 modified = "!${count} "
 staged = "+${count} "
 renamed = "»${count} "
-deleted = "✘${count} "
+deleted = "×${count} "
 
 [fill]
 symbol = " "
 
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[ $time ](bold navy bg:cyan)"
+
 [cmd_duration]
-min_time = 2000
-format = "[took](muted) [$duration](bold teal) "
+min_time = 1500
+format = "[ $duration ](bold navy bg:violet)"
 
 [status]
 disabled = false
-format = "[exit $status](bold error) "
+format = "[ exit $status ](bold white bg:error)"
 
 [character]
-success_symbol = "[❯](bold teal) "
-error_symbol = "[❯](bold error) "
-vimcmd_symbol = "[❮](bold violet) "
+success_symbol = "[◆](bold teal) "
+error_symbol = "[◆](bold error) "
+vimcmd_symbol = "[◇](bold violet) "

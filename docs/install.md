@@ -1,125 +1,145 @@
 # Installing UrsaOS
 
-The ISO boots into a complete graphical UrsaOS desktop without installing it.
-The normal installer is Calamares. It copies the tested live squashfs to the
-target, then removes all live-only state and configures the new user,
-initramfs, NetworkManager, greetd and GRUB. An Arch mirror is not required.
-Automatic partitioning uses Btrfs. The installer offers exactly one snapshot
-policy: Snapper (recommended), Timeshift, or no snapshot manager.
+UrsaOS provides one graphical **Try & Install** image based on Niri and Dank
+Material Shell. The primary installer is Calamares. It copies the tested live
+squashfs, removes live-only state and configures the installed system without
+requiring an Arch mirror during installation.
 
-## Overview
+## Requirements
 
-```text
-Live ISO boot
-  → choose Deutsch or English
-  → automatic login as `ursa`
-  → try Niri + DMS, browser, audio and networking
-  → optional: open "Install UrsaOS"
-  → ursaos-install (Calamares)
-  → language + keyboard + disk + snapshot policy + user/root passwords
-  → reboot → greeter → Niri + DMS  (ID=ursaos)
+- x86_64 processor
+- UEFI firmware with Secure Boot currently disabled
+- GPT-capable target disk
+- at least 2 GiB RAM
+- at least 12 GiB free storage
+- graphics hardware capable of a modern Wayland session
+
+Legacy BIOS/CSM and MBR installation are intentionally unsupported.
+
+## Live system
+
+Choose **UrsaOS starten — Deutsch** or **Start UrsaOS — English** in the native
+text GRUB menu. The choice applies the live locale and keyboard layout before
+greetd starts the ephemeral user `ursa` directly in Niri+DMS.
+
+Networking is owned by NetworkManager. The DMS network pages handle common
+Wi-Fi, Ethernet and VPN tasks; **Advanced Network Settings** opens the full
+NetworkManager connection editor.
+
+For recovery, choose **Advanced options → Safe console**. The boot parameter
+`ursaos_console=1` deliberately skips greetd and keeps a root console path.
+
+## Guided installation
+
+Open **Install UrsaOS** in the live launcher or run:
+
+```bash
+ursaos-install
 ```
 
-| Command / path | Role |
-|----------------|------|
-| `ursaos-install` | Primary graphical Calamares installer |
-| `Install UrsaOS` | Live desktop launcher |
-| `ursaos-install-advanced` | Online archinstall fallback for experts |
-| `ursaos-install-base` | Only install `ursaos-base` into `/mnt` (manual path) |
-| `/srv/ursaos/repo/` | Custom `ursaos-*` packages only; not an Arch mirror |
+The guided defaults are:
 
-## Try the live desktop
+| Area | Default |
+|------|---------|
+| Desktop | The running UrsaOS Niri+DMS live payload |
+| Boot | UEFI + GPT + native text GRUB |
+| Filesystem | Btrfs with `@`, `@home`, `@cache`, `@log` and optimized mount options |
+| Kernel | `linux` plus recommended optional `linux-lts` |
+| Snapshots | Snapper recommended; Timeshift or none are alternatives |
+| Login | DankGreeter; `tuigreet`/`agreety` remain recovery fallbacks |
+| Shell | Fish for the created user |
+| Software manager | BearHub recommended but independently removable |
+| AUR | Disabled by default; optional Paru plus `base-devel` |
+| Network during install | Optional |
 
-Choose **UrsaOS starten — Deutsch** or **Start UrsaOS — English** in the
-branded boot menu. The choice sets the locale, messages and keyboard layout
-before greetd starts Niri+DMS as the ephemeral user `ursa`; no login is
-required. Networking is managed through NetworkManager and can be configured
-from DMS.
-
-For recovery or unsupported graphics, open **Erweiterte Optionen** and choose
-the safe console. It adds `ursaos_console=1` and intentionally skips the
-graphical session. Speech output, memory testing and firmware tools are kept in
-the same submenu so the normal boot path stays short.
-
-## Guided install
-
-Open **Install UrsaOS** in DMS, or run `ursaos-install` in a terminal.
-
-### Defaults
-
-- Payload: the running **UrsaOS Niri** live system (Niri + DMS)
-- Greeter: greetd + tuigreet → ursaos-niri-session
-- Kernel: **linux** with a fresh target initramfs
-- Network: NetworkManager
-- Bootloader: GRUB (UEFI and BIOS)
-- Filesystem: Btrfs with `@`, `@home`, `@cache` and `@log` subvolumes
-- Swap: a dedicated swap partition plus optional `@swap` support in the mount configuration
-- Snapshots: Snapper (recommended), Timeshift, or none; never both managers
-- Accounts: normal wheel user plus an explicit root-password choice
-- Internet: optional for the normal installation
+Automatic Btrfs mounts use
+`defaults,noatime,compress=zstd:3,discard=async,space_cache=v2`.
 
 ### Snapshot choices
 
-| Choice | Installer result |
-|--------|------------------|
-| Snapper (default) | Requires Btrfs; creates the root configuration, grants the new user access, enables timeline/cleanup timers and `grub-btrfsd`, and keeps Btrfs Assistant |
-| Timeshift | Removes Snapper, Btrfs Assistant and `grub-btrfs`; enables `cronie`; schedule and retention are configured on first launch |
-| None | Removes both snapshot managers and their UrsaOS snapshot integration |
+| Choice | Result |
+|--------|--------|
+| Snapper | Root configuration, user access, cleanup/timeline timers, `grub-btrfsd` and Btrfs Assistant |
+| Timeshift | Snapper integration is removed; Timeshift and `cronie` remain |
+| None | Both snapshot managers and their integration are removed |
 
-Manual partitioning may use another filesystem, but Snapper must not be
-selected unless the root filesystem is Btrfs.
+Do not select Snapper for a manually partitioned non-Btrfs root filesystem.
 
-### Tips
+### Optional components
 
-- Create a normal user; `/etc/skel` supplies the Niri+DMS defaults.
-- Review the disk summary carefully before confirming the destructive step.
-- For the online expert flow, use `ursaos-install-advanced`; it runs archinstall
-  and does not copy the live squashfs.
+| Choice | Default | Result |
+|--------|---------|--------|
+| Linux LTS | Enabled | Keeps `linux-lts` beside `linux` and builds both initramfs presets |
+| BearHub | Enabled | Keeps the pinned UrsaOS graphical package manager |
+| Paru / AUR | Disabled | Keeps Paru and `base-devel`, creates `/etc/ursaos/aur-enabled` and enables BearHub's AUR backend when BearHub is present |
 
-More: [`desktop-niri.md`](desktop-niri.md)
+Yay is not shipped. AUR packages are unsupported user-maintained software;
+inspect every PKGBUILD before building it.
 
-## Manual path
+## Installation flow
 
-```bash
-pacstrap -K /mnt base linux linux-firmware networkmanager sudo
-genfstab -U /mnt >> /mnt/etc/fstab
-ursaos-install-base /mnt
-# then also: pacman -U /srv/ursaos/repo/ursaos-desktop-niri-*.pkg.tar.zst inside chroot if wanted
-# bootloader, locale, users — Arch wiki
+```text
+Live Niri+DMS → Calamares
+              → locale + keyboard + disk + snapshot policy
+              → user and root-password choice
+              → copy tested squashfs
+              → target initramfs + GRUB + NetworkManager + greetd
+              → remove Archiso/live/installer state
+              → reboot → DankGreeter → UrsaOS Niri → Niri+DMS
 ```
+
+Calamares runs `prepare-target` before initcpio and `finalize-target` before
+unmounting. This order is essential: the target must not retain Archiso hooks,
+the live autologin, passwordless live sudo or installer packages.
 
 ## After reboot
 
 ```bash
-cat /etc/os-release    # ID=ursaos
-pacman -Q ursaos-base ursaos-keyring ursaos-update ursaos-yay ursaos-paru ursaos-bearhub \
-  flatpak starship ursaos-desktop-niri niri dms-shell-niri kitty
-getent passwd "$USER"  # login shell: /usr/bin/fish
-pacman-conf --repo-list # core, extra, multilib, ursaos
-sudo pacman -Syu       # must verify official Arch package signatures normally
+cat /etc/os-release
+getent passwd "$USER"
+pacman-conf --repo-list
+systemctl status NetworkManager greetd
+systemctl --user status niri.service dms.service
 ```
 
-The UEFI default path through Calamares, Btrfs + Snapper, GRUB, tuigreet, user
-login and the branded Niri+DMS desktop has been validated repeatedly. The
-first public alpha used `ursaos-installer 0.1.0-10`; `0.1.0-11` added a
-persistent target Pacman keyring. Version `0.1.0-12` also declares the Python
-runtime directly, while the ISO build rejects stale or ABI-incomplete
-Calamares packages. The BIOS path through MBR GRUB, reboot, login and Niri+DMS
-has been validated after upgrading the running live environment from installer
-`0.1.0-10` to `0.1.0-11`. The published alpha.2 ISO contains `0.1.0-12`, boots
-through both BIOS Syslinux and UEFI GRUB, and completed a clean installation
-through reboot, tuigreet login and Niri+DMS. The installed BIOS target also
-completed `sudo pacman -Syu` successfully, confirming that the persistent
-Arch keyring works. The next ISO rebuild includes `ursaos-installer 0.1.0-15`,
-the dedicated `ursaos-keyring` and the persistent signed public repository;
-that exact new ISO still requires its normal release-candidate installation
-test.
+Expected identity and repositories include `ID=ursaos` and
+`core`, `extra`, `multilib`, `ursaos`. The created user's login shell is
+`/usr/bin/fish`.
 
-## Build (developers)
+Installed custom packages can be inspected with:
 
 ```bash
-./scripts/build-package.sh all
-sudo ./scripts/build-iso.sh
+pacman -Q ursaos-base ursaos-keyring ursaos-update \
+  ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar \
+  ursaos-desktop-niri
 ```
 
-See [`build.md`](build.md).
+Depending on installer choices, `linux-lts`, `ursaos-bearhub` and
+`ursaos-paru` may also be present.
+
+Use one complete Arch transaction for updates:
+
+```bash
+sudo pacman -Syu
+```
+
+## Validated Beta 1 path
+
+The UEFI candidate `ursaos-2026.08.02-x86_64.iso`, containing
+`ursaos-installer 0.1.0-24`, successfully completed live boot, Calamares
+installation, reboot, DankGreeter login and the Niri+DMS session on
+2026-08-03.
+
+Verified SHA-256:
+
+```text
+491df40ea01cd2a3933e8af026a7e524c8bd9c777529099a16e87433f93bad5f
+```
+
+## Advanced online fallback
+
+`ursaos-install-advanced` starts the expert archinstall path. It downloads
+packages from Arch mirrors and is not the normal offline-capable installation
+workflow.
+
+See also [`desktop-niri.md`](desktop-niri.md) and [`build.md`](build.md).

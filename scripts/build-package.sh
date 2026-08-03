@@ -9,13 +9,17 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKGBUILDS="${ROOT}/packages/pkgbuilds"
 REPO_DIR="${ROOT}/packages/repo"
-# Build order matters. The installer is built last because it reuses UrsaOS
-# desktop branding at runtime and is only installed into the live image.
+# Build order matters. Shared branding is built before the Niri desktop;
+# the desktop-independent installer is built last and installed only in live images.
 ALL_PKGS=(
   ursaos-keyring
-  ursaos-yay
   ursaos-paru
   ursaos-bearhub
+  ursaos-icons-beautysolar
+  ursaos-dms-shell
+  ursaos-dsearch
+  ursaos-dankcalendar
+  ursaos-bearwave
   ursaos-base
   ursaos-update
   ursaos-desktop-niri
@@ -31,9 +35,6 @@ build_one() {
   [[ -d "${PKGBUILDS}/${PKG}" ]] || die "unknown package '${PKG}' (expected ${PKGBUILDS}/${PKG})"
 
   case "${PKG}" in
-    ursaos-yay)
-      command -v go >/dev/null || die "go not found (install the official Arch package: sudo pacman -S go)"
-      ;;
     ursaos-paru)
       command -v cargo >/dev/null || die "cargo not found (install the official Arch package: sudo pacman -S cargo)"
       ;;
@@ -54,6 +55,21 @@ build_one() {
   BUILD_DIR="$(mktemp -d /tmp/ursaos-pkgbuild.XXXXXX)"
   echo "==> Building ${PKG}"
   cp -a "${PKGBUILDS}/${PKG}/." "${BUILD_DIR}/"
+  if [[ "${PKG}" == "ursaos-base" ]]; then
+    install -Dm644 \
+      "${ROOT}/packages/pkgbuilds/ursaos-desktop-niri/artwork/ursaos-logo.png" \
+      "${BUILD_DIR}/ursaos-logo.png"
+  fi
+  if [[ "${PKG}" == "ursaos-desktop-niri" ]]; then
+    # The public wallpaper originals live in assets/. Stage them into the
+    # isolated makepkg tree while keeping the package artwork directory small.
+    install -Dm644 "${ROOT}/assets/ursaos_greet_one.jpg" \
+      "${BUILD_DIR}/artwork/ursaos_greet_one.jpg"
+    install -Dm644 "${ROOT}/assets/ursaos_greet_two.jpg" \
+      "${BUILD_DIR}/artwork/ursaos_greet_two.jpg"
+    install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
+      "${BUILD_DIR}/artwork/ursaos_greet_three.jpg"
+  fi
   (
     cd "${BUILD_DIR}"
     # -d: skip dep resolution for local metapackages (ursaos-base not in official repos)
@@ -91,8 +107,11 @@ fi
   cd "${REPO_DIR}"
   shopt -s nullglob
   pkgs=()
-  for f in *.pkg.tar.zst; do
-    [[ "${f}" == *-debug-*.pkg.tar.* ]] || pkgs+=("${f}")
+  for package in "${ALL_PKGS[@]}"; do
+    matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
+    [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while refreshing local repo"
+    latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"
+    pkgs+=("${latest}")
   done
   mapfile -t pkgs < <(printf '%s\n' "${pkgs[@]}" | sort -V)
   rm -f ursaos.db* ursaos.files* 2>/dev/null || true

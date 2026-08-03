@@ -1,0 +1,4 @@
+# Preserve upstream BearWave sources and generated DMS patches byte-for-byte.
+# Their intentional whitespace must not fail the repository-wide diff check.
+packages/pkgbuilds/ursaos-bearwave/upstream/** -whitespace
+packages/pkgbuilds/ursaos-dms-shell/*.patch -whitespace

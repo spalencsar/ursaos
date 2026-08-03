@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 # greetd session command for UrsaOS · Niri
-# Prefer tuigreet; fall back to agreety (always shipped with greetd).
+# Prefer the graphical DMS greeter. Keep tuigreet and agreety as recovery
+# paths so a missing graphical dependency cannot leave the system login-less.
 set -euo pipefail
 
-SESSIONS=/usr/share/wayland-sessions
 # Prefer our wrapper (no deprecated bare import-environment)
 if command -v ursaos-niri-session >/dev/null 2>&1; then
   SESSION_CMD=ursaos-niri-session
 else
   SESSION_CMD=niri-session
+fi
+
+if command -v dms-greeter >/dev/null 2>&1 \
+  && [[ -d /usr/share/quickshell/dms ]] \
+  && [[ -d /var/cache/dms-greeter ]]; then
+  # UrsaOS ships one supported desktop edition. Do not offer upstream Niri or
+  # Hyprland session files which bypass the UrsaOS session wrapper.
+  export DMS_GREET_SESSION_ALLOWLIST=ursaos-niri.desktop
+  if dms-greeter --command niri -p /usr/share/quickshell/dms; then
+    exit 0
+  fi
+  echo "UrsaOS greeter: DMS Greeter failed; starting text fallback" >&2
 fi
 
 if command -v tuigreet >/dev/null 2>&1; then
@@ -17,13 +29,11 @@ if command -v tuigreet >/dev/null 2>&1; then
     --time \
     --time-format "%A, %d. %B  %H:%M" \
     --remember \
-    --remember-user-session \
     --asterisks \
     --window-padding 2 \
     --container-padding 2 \
     --prompt-padding 1 \
     --theme "border=magenta;text=white;prompt=cyan;time=blue;action=white;button=yellow;container=black;input=white" \
-    --sessions "${SESSIONS}" \
     --cmd "${SESSION_CMD}"
 fi
 

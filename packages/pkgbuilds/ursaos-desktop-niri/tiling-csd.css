@@ -1,0 +1,32 @@
+/* UrsaOS + Niri: hide libadwaita/GTK CSD window buttons.
+ * Window close is Super+Q (and other compositor binds), not a titlebar X.
+ * Loaded from ~/.config/gtk-4.0/gtk.css (and optionally gtk-3.0).
+ */
+windowcontrols,
+windowcontrols.end,
+windowcontrols.start {
+  opacity: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border-spacing: 0;
+}
+
+windowcontrols button,
+windowcontrols button.close,
+windowcontrols button.minimize,
+windowcontrols button.maximize,
+windowcontrols * {
+  opacity: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  background-color: transparent;
+  -gtk-icon-size: 0px;
+}

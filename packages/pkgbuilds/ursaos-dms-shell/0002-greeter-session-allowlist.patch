@@ -1,0 +1,44 @@
+From: UrsaOS contributors <dev@ursaos.dev>
+Subject: [PATCH] greeter: allow distributors to restrict session entries
+
+DankGreeter normally enumerates every installed Wayland and X11 session.
+Distribution editions that intentionally support a single desktop can set
+DMS_GREET_SESSION_ALLOWLIST to a colon-separated list of desktop file IDs.
+An unset or empty variable preserves the upstream behavior.
+---
+ quickshell/Modules/Greetd/GreeterContent.qml | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/quickshell/Modules/Greetd/GreeterContent.qml b/quickshell/Modules/Greetd/GreeterContent.qml
+index 1111111..2222222 100644
+--- a/quickshell/Modules/Greetd/GreeterContent.qml
++++ b/quickshell/Modules/Greetd/GreeterContent.qml
+@@ -1839,6 +1839,17 @@ Item {
+         return dirs.reverse();
+     }
+ 
++    readonly property var sessionDesktopAllowlist: {
++        const raw = Quickshell.env("DMS_GREET_SESSION_ALLOWLIST") || "";
++        return raw.split(":").map(item => item.trim()).filter(item => item.length > 0);
++    }
++
++    function _sessionDesktopAllowed(path) {
++        if (sessionDesktopAllowlist.length === 0)
++            return true;
++        return sessionDesktopAllowlist.includes(desktopIdFromPath(path));
++    }
++
+     property var _pendingFiles: ({})
+     property int _pendingCount: 0
+ 
+@@ -1870,6 +1881,8 @@ Item {
+     }
+ 
+     function _loadDesktopFile(filePath) {
++        if (!_sessionDesktopAllowed(filePath))
++            return;
+         if (_pendingFiles[filePath])
+             return;
+         _pendingFiles[filePath] = true;
+-- 
+2.50.1

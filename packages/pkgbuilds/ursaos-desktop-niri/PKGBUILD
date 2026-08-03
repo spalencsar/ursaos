@@ -1,15 +1,16 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-niri
 pkgver=0.2.0
-pkgrel=8
+pkgrel=30
 pkgdesc='UrsaOS Niri edition — Niri + Dank Material Shell (DMS) desktop stack'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
 license=('GPL-3.0-or-later')
 depends=(
-  ursaos-base
+  'ursaos-base>=0.1.1-12'
   niri
   dms-shell-niri
+  ursaos-dms-shell
   polkit
   xdg-desktop-portal-gnome
   xdg-desktop-portal-gtk
@@ -17,22 +18,30 @@ depends=(
   xwayland-satellite
   greetd
   greetd-tuigreet
+  acl
   pipewire
   pipewire-pulse
   pipewire-alsa
   wireplumber
+  # Complete per-application/device audio control beyond DMS quick settings
+  pavucontrol
   matugen
   cava
   qt6-multimedia
   qt6-multimedia-ffmpeg
+  kimageformats
   wtype
   brightnessctl
   wl-clipboard
   kitty
+  papirus-icon-theme
+  # GTK3 dark theme for Nautilus, nm-connection-editor and other GTK apps
+  adw-gtk-theme
   firefox
-  ursaos-bearhub
   nautilus
   gvfs-mtp
+  # SMB/CIFS locations in Nautilus (network browsing)
+  gvfs-smb
   file-roller
   xdg-user-dirs
   loupe
@@ -40,8 +49,14 @@ depends=(
   celluloid
   gnome-text-editor
   gnome-calculator
+  # NetworkManager GUI (editor + optional tray applet); NM itself comes via ursaos-base
+  network-manager-applet
+  # Lightweight "About Me" / profile + password UI (not multi-user admin)
+  mugshot
   bluez
   bluez-utils
+  # Complete Bluetooth pairing and device management beyond DMS quick controls
+  blueman
   7zip
   unzip
   unrar-free
@@ -52,8 +67,16 @@ depends=(
   ttf-liberation
   power-profiles-daemon
   cups-pk-helper
+  khal
+  python-typing_extensions
+  fprintd
+  ursaos-dsearch
+  ursaos-dankcalendar
 )
 optdepends=(
+  'ursaos-bearhub: graphical software manager'
+  'ursaos-bearwave: internet radio (UrsaOS edition for Niri + DMS)'
+  'ursaos-icons-beautysolar: optional solar-style application and file icons'
   'thunar: file manager'
   'imv: image viewer'
   'mpv: media player'
@@ -68,18 +91,53 @@ package() {
 
   install -Dm644 "${startdir}/artwork/ursa-major.png" \
     "${pkgdir}/usr/share/backgrounds/ursaos/ursa-major.png"
-  install -Dm644 "${startdir}/artwork/ursaos-logo.png" \
-    "${pkgdir}/usr/share/ursaos/branding/ursaos-logo.png"
-
+  install -Dm644 "${startdir}/artwork/ursaos_greet_one.jpg" \
+    "${pkgdir}/usr/share/backgrounds/ursaos/ursaos-greet-one.jpg"
+  install -Dm644 "${startdir}/artwork/ursaos_greet_two.jpg" \
+    "${pkgdir}/usr/share/backgrounds/ursaos/ursaos-greet-two.jpg"
+  install -Dm644 "${startdir}/artwork/ursaos_greet_three.jpg" \
+    "${pkgdir}/usr/share/backgrounds/ursaos/ursaos-greet-three.jpg"
   install -Dm755 "${startdir}/ursaos-apply-dms-branding" \
     "${pkgdir}/usr/bin/ursaos-apply-dms-branding"
   install -Dm644 "${startdir}/95-ursaos-dms-branding.hook" \
     "${pkgdir}/usr/share/libalpm/hooks/95-ursaos-dms-branding.hook"
 
+  # brightnessctl can discover Apple and other keyboard backlights through
+  # sysfs, but those LED brightness attributes are root-only by default.
+  # New desktop users already belong to video; grant that group write access
+  # without making the control world-writable.
+  install -Dm644 "${startdir}/90-ursaos-keyboard-backlight.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/90-ursaos-keyboard-backlight.rules"
+
   install -Dm755 "${startdir}/ursaos-greeter" \
     "${pkgdir}/usr/bin/ursaos-greeter"
   install -Dm755 "${startdir}/ursaos-niri-session" \
     "${pkgdir}/usr/bin/ursaos-niri-session"
+  install -Dm755 "${startdir}/ursaos-ensure-gtk-integration" \
+    "${pkgdir}/usr/bin/ursaos-ensure-gtk-integration"
+
+  # Papirus-Dark is the UrsaOS application/file icon default. Keep the
+  # freedesktop theme selectable: users may override it with gsettings, while
+  # BeautySolar remains an installed optional alternative on the live image.
+  install -Dm644 "${startdir}/90_ursaos-icons.gschema.override" \
+    "${pkgdir}/usr/share/glib-2.0/schemas/90_ursaos-icons.gschema.override"
+  install -Dm644 "${startdir}/gtk-settings.ini" \
+    "${pkgdir}/etc/gtk-3.0/settings.ini"
+  install -Dm644 "${startdir}/gtk-settings.ini" \
+    "${pkgdir}/etc/gtk-4.0/settings.ini"
+  # Shared CSS: hide CSD close/min/max under tiling (imported by skel gtk.css)
+  install -Dm644 "${startdir}/tiling-csd.css" \
+    "${pkgdir}/usr/share/ursaos/gtk-4.0/tiling-csd.css"
+  # Discoverable advanced NetworkManager UI (DMS network tab is basic only)
+  install -Dm644 "${startdir}/nm-advanced.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-network-advanced.desktop"
+  # Discoverable user profile / password UI (Mugshot)
+  install -Dm644 "${startdir}/ursaos-user-settings.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-user-settings.desktop"
+  # System MIME defaults: Nautilus for folders/files (overrides kitty-open/nemo order)
+  install -Dm644 "${startdir}/mimeapps.list" \
+    "${pkgdir}/etc/xdg/mimeapps.list"
+
   # Prefer UrsaOS session entry in greeters that scan wayland-sessions
   install -Dm644 /dev/stdin \
     "${pkgdir}/usr/share/wayland-sessions/ursaos-niri.desktop" << 'EOF'
@@ -94,6 +152,8 @@ EOF
   # greeter config under /usr/share — applied by .install (avoids pacman conflict)
   install -Dm644 "${startdir}/greetd/config.toml" \
     "${pkgdir}/usr/share/ursaos/greetd/config.toml"
+  install -Dm644 "${startdir}/skel/.local/state/DankMaterialShell/session.json" \
+    "${pkgdir}/usr/share/ursaos/dms-greeter/session.json"
 
   install -Dm644 /dev/stdin "${pkgdir}/usr/lib/ursaos/desktop-niri-version" << EOF
 URSAOS_DESKTOP=niri
@@ -108,7 +168,8 @@ EOF
 
 ## Login
 
-- `greetd` + `tuigreet` → `ursaos-niri-session`
+- `greetd` + DankGreeter → `ursaos-niri-session`
+- `tuigreet` and `agreety` remain recovery fallbacks
 - DMS starts once through `niri.service.wants/dms.service`
 - The DMS About header uses UrsaOS branding; upstream DMS links and version remain visible
 

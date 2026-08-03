@@ -11,7 +11,7 @@ production support or release stability guarantees.
 
 For a useful bug report, include:
 
-- UEFI or BIOS
+- UEFI firmware and whether Secure Boot was disabled
 - physical hardware or VM configuration
 - selected live language and snapshot option
 - exact point of failure and complete error text

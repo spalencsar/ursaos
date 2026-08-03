@@ -4,7 +4,32 @@ set -euo pipefail
 
 target_user="${1:?Calamares target username is required}"
 
-systemctl enable NetworkManager.service greetd.service
+# The copied live filesystem contains links created by Archiso presets. They
+# can survive even after /etc/systemd/network itself is removed and would make
+# systemd-networkd race NetworkManager on the installed target. Remove every
+# known networkd activation path, then explicitly enable NetworkManager and
+# its online target helper for _netdev mounts.
+systemctl disable \
+  systemd-networkd.service \
+  systemd-networkd.socket \
+  systemd-networkd-wait-online.service \
+  systemd-networkd-resolve-hook.socket \
+  systemd-networkd-varlink.socket \
+  systemd-networkd-varlink-metrics.socket \
+  >/dev/null 2>&1 || true
+rm -f \
+  /etc/systemd/system/dbus-org.freedesktop.network1.service \
+  /etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
+  /etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service \
+  /etc/systemd/system/sockets.target.wants/systemd-networkd.socket \
+  /etc/systemd/system/sockets.target.wants/systemd-networkd-resolve-hook.socket \
+  /etc/systemd/system/sockets.target.wants/systemd-networkd-varlink.socket \
+  /etc/systemd/system/sockets.target.wants/systemd-networkd-varlink-metrics.socket
+
+systemctl enable \
+  NetworkManager.service \
+  NetworkManager-wait-online.service \
+  greetd.service
 systemctl set-default graphical.target
 
 # networkcfg cannot always infer the unprivileged live username when Calamares
@@ -16,7 +41,9 @@ if [[ -d /etc/NetworkManager/system-connections ]]; then
 fi
 
 /usr/bin/ursaos-apply-branding
-/usr/bin/ursaos-apply-dms-branding
+if [[ -x /usr/bin/ursaos-apply-dms-branding ]]; then
+  /usr/bin/ursaos-apply-dms-branding
+fi
 
 rm -rf /srv/ursaos/repo
 
@@ -27,7 +54,7 @@ remove=()
 for package in \
   ursaos-installer archinstall arch-install-scripts mkinitcpio-archiso \
   mkinitcpio-nfs-utils livecd-sounds clonezilla cloud-init darkhttpd \
-  edk2-shell espeakup memtest86+ memtest86+-efi refind syslinux; do
+  edk2-shell espeakup memtest86+ memtest86+-efi refind; do
   if pacman -Qq "${package}" >/dev/null 2>&1; then
     remove+=("${package}")
   fi

@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=10
+pkgrel=17
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -23,13 +23,12 @@ depends=(
   pkgfile
   starship
   ursaos-keyring
-  ursaos-paru
-  ursaos-yay
 )
 optdepends=(
   'grub: bootloader'
   'systemd-boot-manager: alternative bootloader tooling'
   'reflector: mirror ranking'
+  'ursaos-paru: optional AUR helper'
 )
 provides=('ursaos-branding')
 conflicts=('ursaos-branding')
@@ -43,8 +42,12 @@ source=(
   00-ursaos-branding.hook
   config.fish
   starship.toml
+  fastfetch.jsonc
+  ursaos-logo.png
 )
 sha256sums=(
+  SKIP
+  SKIP
   SKIP
   SKIP
   SKIP
@@ -62,7 +65,8 @@ package() {
     "${pkgdir}/usr/share/ursaos/branding/issue"
   install -Dm644 "${srcdir}/lsb-release" \
     "${pkgdir}/usr/share/ursaos/branding/lsb-release"
-
+  install -Dm644 "${srcdir}/ursaos-logo.png" \
+    "${pkgdir}/usr/share/ursaos/branding/ursaos-logo.png"
   install -Dm755 "${srcdir}/ursaos-apply-branding" \
     "${pkgdir}/usr/bin/ursaos-apply-branding"
 
@@ -73,6 +77,8 @@ package() {
     "${pkgdir}/etc/skel/.config/fish/config.fish"
   install -Dm644 "${srcdir}/starship.toml" \
     "${pkgdir}/etc/skel/.config/starship.toml"
+  install -Dm644 "${srcdir}/fastfetch.jsonc" \
+    "${pkgdir}/etc/skel/.config/fastfetch/config.jsonc"
 
   # Suppress the pkgfile download in the temporary live system. The installed
   # target inherits the timer and runs it normally after reboot.
