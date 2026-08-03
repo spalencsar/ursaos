@@ -34,7 +34,7 @@ surface small enough for a one-maintainer distribution.
 - [x] DankGreeter login into UrsaOS Niri
 - [x] Working Niri+DMS session
 - [x] Current public screenshots and GitHub README
-- [ ] Publish `v0.1.0-beta.1` with the tested ISO and matching checksum
+- [x] Publish `v0.1.0-beta.1` with the tested ISO and matching checksum
 
 The approved artifact is `ursaos-2026.08.02-x86_64.iso` with SHA-256:
 
@@ -60,6 +60,7 @@ build and end-to-end validation.
 - [x] Signed public repository at `repo.ursaos.dev`
 - [x] Version-aware repository staging
 - [x] GitHub prereleases with ISO checksums
+- [x] SourceForge hosting for ISO files that exceed GitHub's asset limit
 - [ ] Evaluate CI for validation and package metadata
 - [ ] Add mirrors only when project demand justifies their maintenance cost
 

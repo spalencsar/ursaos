@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/spalencsar/ursaos/releases"><strong>Download</strong></a>
+  <a href="https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.1/"><strong>Download</strong></a>
   · <a href="docs/install.md">Installation</a>
   · <a href="docs/desktop-niri.md">Desktop</a>
   · <a href="SUPPORT.md">Support</a>
@@ -24,8 +24,10 @@
 </p>
 
 > [!IMPORTANT]
-> **v0.1.0-beta.1 is the next release target.** UrsaOS is ready for broader
-> testing, but it is not yet a stable production distribution.
+> **v0.1.0-beta.1 is the current prerelease.** UrsaOS is ready for broader
+> testing, but it is not yet a stable production distribution. ISO images are
+> hosted on SourceForge because the current image exceeds GitHub's per-asset
+> size limit.
 
 UrsaOS combines a graphical Try & Install live system with curated desktop
 defaults, a signed package repository and an offline-capable Calamares
@@ -104,7 +106,9 @@ path.
 ## Try and install
 
 Download the current image and matching checksum from the
-**[UrsaOS Releases page](https://github.com/spalencsar/ursaos/releases)**.
+**[UrsaOS SourceForge files page](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.1/)**.
+Release notes, tags and the checksum attachment remain available on the
+**[GitHub Releases page](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.1)**.
 Verify the download before writing it to a USB drive:
 
 ```bash
@@ -207,11 +211,13 @@ mkarchiso work tree must remain on a local filesystem, not NFS or CIFS. See
 
 ## Project status
 
-The current public release is
-[v0.1.0-alpha.2](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-alpha.2).
-The current source tree prepares **v0.1.0-beta.1** and has moved to an
-UEFI-only Niri+DMS product line with DankGreeter, the signed package
-repository, installer component choices and expanded desktop integration.
+The current public prerelease is
+[v0.1.0-beta.1](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.1).
+Its ISO and matching checksum are hosted in the
+[SourceForge Beta 1 folder](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.1/).
+UrsaOS now follows a UEFI-only Niri+DMS product line with DankGreeter, the
+signed package repository, installer component choices and expanded desktop
+integration.
 
 Every release candidate must pass the complete
 [release checklist](RELEASE_CHECKLIST.md) as one coherent artifact: live boot,
