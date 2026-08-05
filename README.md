@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> **v0.1.0-beta.1 is the current prerelease.** UrsaOS is ready for broader
+> **v0.1.0-beta.2 is the current prerelease.** UrsaOS is ready for broader
 > testing, but it is not yet a stable production distribution. ISO images are
 > hosted on SourceForge because the current image exceeds GitHub's per-asset
 > size limit.
