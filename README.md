@@ -106,9 +106,9 @@ path.
 ## Try and install
 
 Download the current image and matching checksum from the
-**[UrsaOS SourceForge files page](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.1/)**.
+**[UrsaOS SourceForge files page](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.2/)**.
 Release notes, tags and the checksum attachment remain available on the
-**[GitHub Releases page](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.1)**.
+**[GitHub Releases page](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.2)**.
 Verify the download before writing it to a USB drive:
 
 ```bash
@@ -212,9 +212,9 @@ mkarchiso work tree must remain on a local filesystem, not NFS or CIFS. See
 ## Project status
 
 The current public prerelease is
-[v0.1.0-beta.1](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.1).
+[v0.1.0-beta.1](https://github.com/spalencsar/ursaos/releases/tag/v0.1.0-beta.2).
 Its ISO and matching checksum are hosted in the
-[SourceForge Beta 1 folder](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.1/).
+[SourceForge Beta 1 folder](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.2/).
 UrsaOS now follows a UEFI-only Niri+DMS product line with DankGreeter, the
 signed package repository, installer component choices and expanded desktop
 integration.
