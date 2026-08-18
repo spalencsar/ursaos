@@ -57,6 +57,10 @@ if [[ -f /etc/default/grub ]]; then
   else
     printf '\nGRUB_DISTRIBUTOR="UrsaOS"\n' >> /etc/default/grub
   fi
+fi
+
+regenerate_grub() {
+  [[ -f /etc/default/grub ]] || return 0
   if command -v grub-mkconfig >/dev/null 2>&1; then
     for cfg in /boot/grub/grub.cfg /boot/grub2/grub.cfg; do
       if [[ -d "$(dirname "${cfg}")" ]]; then
@@ -65,7 +69,69 @@ if [[ -f /etc/default/grub ]]; then
       fi
     done
   fi
-fi
+}
+
+configure_grub_theme() {
+  local src_theme=/usr/share/ursaos/grub/themes/ursaos
+  local boot_theme=/boot/grub/themes/ursaos
+  [[ -d "${src_theme}" && -d /boot/grub ]] || return 0
+
+  install -d "${boot_theme}"
+  find "${boot_theme}" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+  cp -a "${src_theme}/." "${boot_theme}/"
+
+  [[ -f /etc/default/grub ]] || return 0
+  sed -i -E \
+    '/^(GRUB_THEME|GRUB_BACKGROUND|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TERMINAL_INPUT|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT)=/d' \
+    /etc/default/grub
+  cat >> /etc/default/grub << 'EOF'
+
+# UrsaOS: branded GRUB menu with console input and graphical-output fallback.
+GRUB_TIMEOUT=5
+GRUB_TERMINAL_INPUT="console"
+GRUB_TERMINAL_OUTPUT="gfxterm"
+GRUB_GFXMODE=auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_THEME="/boot/grub/themes/ursaos/theme.txt"
+EOF
+}
+
+configure_grub_theme
+
+# --- Text boot after GRUB ---
+# UrsaOS deliberately keeps kernel and systemd output visible. GRUB carries the
+# boot branding; Plymouth is not part of the installed or live boot path.
+configure_text_boot() {
+  if [[ -f /etc/default/grub ]]; then
+    current_default="$(
+      sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT="\([^"]*\)".*/\1/p' \
+        /etc/default/grub | head -n1
+    )"
+    current_default="$(tr ' ' '\n' <<< "${current_default}" | \
+      sed '/^\(quiet\|splash\|plymouth.ignore-serial-consoles\)$/d' | \
+      xargs)"
+    sed -i \
+      "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"${current_default}\"|" \
+      /etc/default/grub
+  fi
+
+  if [[ -f /etc/mkinitcpio.conf ]]; then
+    sed -i -E 's/(^HOOKS=\([^)]*)[[:space:]]plymouth/\1/g' /etc/mkinitcpio.conf
+  fi
+
+  if [[ -f /etc/plymouth/plymouthd.conf ]] \
+    && grep -qxF 'Theme=ursaos' /etc/plymouth/plymouthd.conf; then
+    rm -f /etc/plymouth/plymouthd.conf
+  fi
+
+  if [[ -f /etc/kernel/cmdline ]]; then
+    cmdline="$(tr ' ' '\n' < /etc/kernel/cmdline | \
+      sed '/^\(quiet\|splash\|plymouth.ignore-serial-consoles\)$/d' | xargs)"
+    printf '%s\n' "${cmdline}" > /etc/kernel/cmdline
+  fi
+}
+
+configure_text_boot
 
 # --- Limine ---
 for limine in /boot/limine.conf /boot/limine/limine.conf /boot/EFI/BOOT/limine.conf; do
@@ -83,5 +149,48 @@ for refind in /boot/EFI/refind/refind.conf /boot/efi/EFI/refind/refind.conf; do
     sed -i 's/Arch Linux/UrsaOS/g' "${refind}" 2>/dev/null || true
   fi
 done
+
+# --- mkinitcpio presets / UKI metadata ---
+# Keep presets free from boot-splash options and use UrsaOS names for future
+# unified kernel images. GRUB owns UrsaOS boot branding; boot text stays visible.
+if [[ -d /etc/mkinitcpio.d ]]; then
+  shopt -s nullglob
+  for preset in /etc/mkinitcpio.d/*.preset; do
+    sed -i -E \
+      -e 's#[[:space:]]*--splash[[:space:]]+[^[:space:]"]+##g' \
+      -e 's#(/EFI/Linux/)arch-linux#\1ursaos-linux#g' \
+      -e 's#(/efi/Linux/)arch-linux#\1ursaos-linux#g' \
+      -e 's#(/boot/EFI/Linux/)arch-linux#\1ursaos-linux#g' \
+      -e 's#(/boot/efi/Linux/)arch-linux#\1ursaos-linux#g' \
+      "${preset}" 2>/dev/null || true
+  done
+  shopt -u nullglob
+fi
+
+# Existing installs may already have Arch-named UKIs on the EFI system
+# partition. After the preset rename and a mkinitcpio rebuild, keep a safe
+# backup but move those stale Arch UKIs out of the boot-entry discovery path.
+shopt -s nullglob
+for old_uki in \
+  /boot/EFI/Linux/arch-linux*.efi \
+  /boot/efi/Linux/arch-linux*.efi \
+  /efi/EFI/Linux/arch-linux*.efi
+do
+  new_uki="${old_uki/arch-linux/ursaos-linux}"
+  if [[ -f "${old_uki}" && -f "${new_uki}" ]]; then
+    backup="${old_uki}.pre-ursaos"
+    if [[ -e "${backup}" ]]; then
+      i=1
+      while [[ -e "${backup}.${i}" ]]; do
+        ((i++))
+      done
+      backup="${backup}.${i}"
+    fi
+    mv -f "${old_uki}" "${backup}" 2>/dev/null || true
+  fi
+done
+shopt -u nullglob
+
+regenerate_grub
 
 exit 0

@@ -8,7 +8,36 @@ if [[ "${EUID}" -ne 0 ]]; then
   exec sudo \
     --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR \
     env QT_QPA_PLATFORM=wayland \
-    /usr/bin/calamares "$@"
+    /usr/bin/ursaos-install "$@"
 fi
+
+runtime_dir=/run/ursaos-installer
+runtime_source="${runtime_dir}/airootfs.sfs"
+source_image=
+
+# Archiso keeps the image below bootmnt when booting from optical media. For
+# USB media it may automatically copy the image to RAM and then unmount
+# bootmnt, so Calamares must not depend on either volatile location directly.
+for candidate in \
+  /run/archiso/copytoram/airootfs.sfs \
+  /run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs; do
+  if [[ -r "${candidate}" ]]; then
+    source_image="${candidate}"
+    break
+  fi
+done
+
+if [[ -z "${source_image}" ]]; then
+  source_image="$(find /run/archiso -maxdepth 5 -type f -name airootfs.sfs \
+    -print -quit 2>/dev/null || true)"
+fi
+
+if [[ -z "${source_image}" || ! -r "${source_image}" ]]; then
+  printf 'UrsaOS installer: live filesystem image airootfs.sfs was not found.\n' >&2
+  exit 1
+fi
+
+install -d -m 0755 "${runtime_dir}"
+ln -sfn -- "${source_image}" "${runtime_source}"
 
 exec /usr/bin/calamares "$@"

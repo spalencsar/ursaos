@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "dev@ursaos.dev",
+                "Name": "UrsaOS contributors"
+            }
+        ],
+        "Category": "",
+        "Description": "UrsaOS panel with Kickoff, Kara pager and icon tasks",
+        "Description[de]": "UrsaOS-Panel mit Kickoff, Kara-Pager und Icon-Tasks",
+        "EnabledByDefault": true,
+        "Id": "org.ursaos.plasma.desktop.panel",
+        "License": "GPL-3.0-or-later",
+        "Name": "UrsaOS Panel",
+        "Name[de]": "UrsaOS-Panel",
+        "Website": "https://ursaos.dev"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "plasmashell"
+}

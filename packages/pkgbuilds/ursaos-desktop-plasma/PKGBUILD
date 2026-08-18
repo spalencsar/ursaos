@@ -1,0 +1,154 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-desktop-plasma
+pkgver=0.1.0
+pkgrel=23
+pkgdesc='UrsaOS Plasma desktop stack with curated everyday applications'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  'ursaos-base>=0.1.1-19'
+  plasma-meta
+  sddm
+  sddm-kcm
+  # SDDM Wayland greeter and Plasma clients need the Qt Wayland platform.
+  qt6-wayland
+  # Single fixed desktop look: icons, style, deco, cursors, Kvantum.
+  ursaos-icons-beautysolar
+  ursaos-plasma-theme
+  ursaos-kara
+  # Bear apps: package hub + internet radio (standard Plasma stack).
+  ursaos-bearhub
+  ursaos-bearwave
+  dolphin
+  dolphin-plugins
+  kio-admin
+  kio-extras
+  kitty
+  kate
+  ark
+  spectacle
+  gwenview
+  okular
+  firefox
+  elisa
+  filelight
+  kcalc
+  discover
+  ffmpegthumbs
+  kdegraphics-thumbnailers
+  networkmanager
+  plasma-nm
+  plasma-pa
+  bluedevil
+  powerdevil
+  power-profiles-daemon
+  xdg-desktop-portal-kde
+  pipewire
+  pipewire-pulse
+  pipewire-alsa
+  wireplumber
+  bluez
+  bluez-utils
+  flatpak
+  # Fallback icon theme when an app requests Papirus-named icons.
+  papirus-icon-theme
+  noto-fonts
+  noto-fonts-emoji
+  inter-font
+  ttf-fira-code
+  ttf-liberation
+)
+optdepends=(
+  'partitionmanager: graphical partition manager'
+  'print-manager: printer configuration'
+)
+install=ursaos-desktop-plasma.install
+source=(
+  ursaos-apply-plasma-user-defaults
+  ursaos-logo.png
+  ursaos_greet_three.jpg
+)
+sha256sums=(
+  SKIP
+  SKIP
+  SKIP
+)
+
+package() {
+  install -d "${pkgdir}/etc/skel"
+  cp -r "${startdir}/skel/." "${pkgdir}/etc/skel/"
+  find "${pkgdir}/etc/skel" -type d -empty -delete
+
+  install -Dm644 "${startdir}/sddm/ursaos.conf" \
+    "${pkgdir}/usr/share/ursaos/sddm/ursaos.conf"
+  install -Dm755 "${srcdir}/ursaos-apply-plasma-user-defaults" \
+    "${pkgdir}/usr/bin/ursaos-apply-plasma-user-defaults"
+  install -Dm755 "${startdir}/ursaos-apply-plasma-look" \
+    "${pkgdir}/usr/bin/ursaos-apply-plasma-look"
+  install -Dm755 "${startdir}/ursaos-apply-plasma-panel" \
+    "${pkgdir}/usr/bin/ursaos-apply-plasma-panel"
+  install -Dm755 "${startdir}/ursaos-apply-plasma-wallpaper" \
+    "${pkgdir}/usr/bin/ursaos-apply-plasma-wallpaper"
+  install -Dm755 "${startdir}/ursaos-apply-plasma-first-login" \
+    "${pkgdir}/usr/bin/ursaos-apply-plasma-first-login"
+  install -Dm644 "${srcdir}/ursaos-logo.png" \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/ursaos.png"
+  install -Dm644 "${srcdir}/ursaos-logo.png" \
+    "${pkgdir}/usr/share/pixmaps/ursaos.png"
+  install -Dm644 "${srcdir}/ursaos_greet_three.jpg" \
+    "${pkgdir}/usr/share/backgrounds/ursaos/ursaos_greet_three.jpg"
+
+  # Plasma look-and-feel Wallpaper= keys only resolve package ids under
+  # /usr/share/wallpapers/<Id>/, not raw image paths.
+  install -d "${pkgdir}/usr/share/wallpapers/UrsaOS"
+  cp -a "${startdir}/theme/wallpaper/UrsaOS/." \
+    "${pkgdir}/usr/share/wallpapers/UrsaOS/"
+
+  install -Dm644 "${startdir}/sddm/ursaos/Main.qml" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos/Main.qml"
+  install -Dm644 "${startdir}/sddm/ursaos/metadata.desktop" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos/metadata.desktop"
+  install -Dm644 "${startdir}/sddm/ursaos/theme.conf" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos/theme.conf"
+  install -Dm644 "${srcdir}/ursaos_greet_three.jpg" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos/background.jpg"
+
+  # Single fixed UrsaOS Aurora look (color scheme + look-and-feel defaults).
+  install -Dm644 "${startdir}/theme/UrsaOS.colors" \
+    "${pkgdir}/usr/share/color-schemes/UrsaOS.colors"
+  install -d "${pkgdir}/usr/share/plasma/look-and-feel/org.ursaos.desktop"
+  cp -a "${startdir}/theme/look-and-feel/org.ursaos.desktop/." \
+    "${pkgdir}/usr/share/plasma/look-and-feel/org.ursaos.desktop/"
+
+  # Default panel template: Kickoff, 5px spacer, Kara pager, icon tasks.
+  install -d "${pkgdir}/usr/share/plasma/layout-templates"
+  cp -a "${startdir}/theme/layout-templates/org.ursaos.plasma.desktop.panel" \
+    "${pkgdir}/usr/share/plasma/layout-templates/"
+
+  install -Dm644 /dev/stdin \
+    "${pkgdir}/usr/lib/ursaos/desktop-plasma-version" << EOF
+URSAOS_DESKTOP=plasma
+URSAOS_DESKTOP_VERSION=${pkgver}
+URSAOS_SHELL=plasma
+URSAOS_LOOK=org.ursaos.desktop
+URSAOS_COLOR_SCHEME=UrsaOS
+EOF
+
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/doc/${pkgname}/README.md" << 'EOF'
+# UrsaOS · Plasma Desktop
+
+This package provides the UrsaOS Plasma desktop stack with a complete,
+curated everyday application set and one fixed visual look: **UrsaOS Aurora**.
+
+The look is wallpaper-matched (deep navy, cyan aurora accent, logo violet),
+ships as the `UrsaOS` color scheme and `org.ursaos.desktop` look-and-feel,
+uses BeautySolar icons, and is applied for new users automatically. Users who
+want to keep a custom appearance can create
+`~/.config/ursaos/keep-plasma-theme`.
+
+Kitty is the UrsaOS terminal default; Konsole is intentionally not installed.
+Everyday apps include BearHub (software hub) and BearWave (internet radio).
+This package is the permanent Plasma desktop line for UrsaOS Beta 3 onward.
+EOF
+}

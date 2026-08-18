@@ -1,8 +1,8 @@
 # Maintainer: UrsaOS contributors
 # Upstream application: https://github.com/spalencsar/bearhub
 pkgname=ursaos-bearhub
-pkgver=0.10.7
-pkgrel=2
+pkgver=0.10.8
+pkgrel=1
 pkgdesc='BearHub package manager hub, source-built for UrsaOS'
 arch=('any')
 url='https://github.com/spalencsar/bearhub'
@@ -33,9 +33,9 @@ makedepends=(
 )
 provides=("bearhub=${pkgver}" "bauh=${pkgver}")
 conflicts=(bearhub bearhub-git bauh bauh-git)
-_upstream_release="${pkgver}-bearhub.7"
+_upstream_release="${pkgver}-bearhub.1"
 source=("bearhub-${_upstream_release}.tar.gz::${url}/archive/refs/tags/${_upstream_release}.tar.gz")
-sha256sums=('6077e5c489dc05ed2ba49df7014f7998de72caacf5d422cf971c086fd73d0428')
+sha256sums=('4aa0fe5d8ff981bedf05976b10431512241f9d4b4a81ca56bfd2e018fc2d91cd')
 
 build() {
   cd "bearhub-${_upstream_release}"
@@ -45,13 +45,13 @@ build() {
 package() {
   cd "bearhub-${_upstream_release}"
 
-  # BearHub currently targets PyQt5/X11. Niri starts it through
-  # xwayland-satellite; forcing xcb avoids inheriting a global Wayland backend.
-  sed -i 's|^Exec=/usr/bin/bearhub$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub|' \
+  # BearHub targets PyQt5/X11. Force xcb so Plasma/Wayland sessions do not
+  # inherit a global Wayland Qt backend. Upstream may already set this.
+  sed -i 's|^Exec=.*bearhub$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub|' \
     bearhub/desktop/bearhub.desktop
-  sed -i 's|^Exec=/usr/bin/bearhub-tray$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub-tray|' \
+  sed -i 's|^Exec=.*bearhub-tray$|Exec=env QT_QPA_PLATFORM=xcb /usr/bin/bearhub-tray|' \
     bearhub/desktop/bearhub_tray.desktop
-  # Use the desktop's package-manager icon for the UrsaOS integration while
+  # Use the desktop package-manager icon for the UrsaOS integration while
   # preserving BearHub's upstream artwork inside the application payload.
   sed -i 's|^Icon=bearhub$|Icon=package-manager-icon|' \
     bearhub/desktop/bearhub.desktop \

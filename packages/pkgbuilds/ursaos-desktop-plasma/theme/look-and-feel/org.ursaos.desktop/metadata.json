@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "dev@ursaos.dev",
+                "Name": "UrsaOS contributors"
+            }
+        ],
+        "Category": "",
+        "Description": "UrsaOS Aurora — single fixed dark desktop look matched to the system wallpaper",
+        "Description[de]": "UrsaOS Aurora — ein fester dunkler Desktop-Look, abgestimmt auf das System-Wallpaper",
+        "Id": "org.ursaos.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "UrsaOS",
+        "Name[de]": "UrsaOS",
+        "Website": "https://ursaos.dev"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Plasma;UrsaOS;",
+    "X-Plasma-APIVersion": "2"
+}

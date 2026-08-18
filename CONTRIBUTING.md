@@ -38,7 +38,7 @@ For installer or boot changes, report which paths were tested:
 - German and English live entries
 - safe console (`ursaos_console=1`)
 - Calamares Btrfs installation and selected snapshot manager
-- reboot, GRUB, tuigreet login and Niri+DMS startup
+- reboot, GRUB, SDDM login and Plasma startup (or Niri+DMS only for Beta 2 maintenance)
 
 UrsaOS development images are UEFI-only. Do not report or add a legacy BIOS /
 Syslinux path as supported behavior.

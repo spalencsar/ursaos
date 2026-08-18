@@ -1,0 +1,70 @@
+# Maintainer: UrsaOS contributors
+# Theme bases (GPL-3): Sweet (EliverLara), BonaFides Aurorae (l4k1), Layan cursors (vinceliuice)
+pkgname=ursaos-plasma-theme
+pkgver=0.1.0
+pkgrel=4
+pkgdesc='UrsaOS Aurora fixed Plasma look: style, window deco, Kvantum, cursors'
+arch=('any')
+url='https://ursaos.dev'
+license=('GPL-3.0-or-later')
+depends=(
+  plasma-workspace
+  kwin
+  kvantum
+  'ursaos-icons-beautysolar'
+)
+provides=('ursaos-plasma-look')
+conflicts=()
+source=()
+sha256sums=()
+
+package() {
+  # Plasma desktop theme (Sweet-based, UrsaOS-branded)
+  install -d "${pkgdir}/usr/share/plasma/desktoptheme"
+  cp -a "${startdir}/plasma-desktoptheme/UrsaOS" \
+    "${pkgdir}/usr/share/plasma/desktoptheme/"
+
+  # Window decoration: upstream BonaFides-Rounded-Dark-Aurorae-6 unchanged.
+  install -d "${pkgdir}/usr/share/aurorae/themes"
+  cp -a "${startdir}/aurorae/BonaFides-Rounded-Dark-Aurorae-6" \
+    "${pkgdir}/usr/share/aurorae/themes/"
+
+  # Kvantum application style (Sweet-based, Aurora accent)
+  install -d "${pkgdir}/usr/share/Kvantum"
+  cp -a "${startdir}/kvantum/UrsaOS" \
+    "${pkgdir}/usr/share/Kvantum/"
+  install -Dm644 /dev/stdin \
+    "${pkgdir}/etc/xdg/Kvantum/kvantum.kvconfig" << 'EOF'
+[General]
+theme=UrsaOS
+EOF
+
+  # Cursors (Layan-border based)
+  install -d "${pkgdir}/usr/share/icons"
+  cp -a "${startdir}/cursors/UrsaOS" \
+    "${pkgdir}/usr/share/icons/"
+
+  # Upstream license notices
+  install -d "${pkgdir}/usr/share/licenses/${pkgname}"
+  cp -a "${startdir}/licenses/." \
+    "${pkgdir}/usr/share/licenses/${pkgname}/"
+
+  install -Dm644 /dev/stdin \
+    "${pkgdir}/usr/share/doc/${pkgname}/README.md" << 'EOF'
+# UrsaOS Plasma Theme
+
+Single fixed desktop look for UrsaOS Plasma:
+
+| Layer | Package path | Upstream |
+|---|---|---|
+| Plasma style | `plasma/desktoptheme/UrsaOS` | Sweet |
+| Window decoration | `aurorae/themes/BonaFides-Rounded-Dark-Aurorae-6` | l4k1 (unmodified) |
+| Application style | `Kvantum/UrsaOS` | Sweet Kvantum (cyan accent) |
+| Cursors | `icons/UrsaOS` | Layan-border |
+| Icons | BeautySolar (dependency) | BeautySolar |
+| Colors / wallpaper | `ursaos-desktop-plasma` | UrsaOS Aurora |
+
+The window decoration is the stock BonaFides Rounded Dark Aurorae 6 theme
+with original name and assets — not a recolored fork.
+EOF
+}

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# One-shot first-login / live-session bootstrap for UrsaOS Plasma.
+# Waits for plasmashell, applies look + panel, then restarts the shell so
+# the layout is visible (plasma-apply-* alone can leave an empty desktop).
+set -eu
+
+opt_out="${XDG_CONFIG_HOME:-$HOME/.config}/ursaos/keep-plasma-theme"
+if [[ -e "${opt_out}" ]]; then
+  exit 0
+fi
+
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "${XDG_CONFIG_HOME}/ursaos"
+
+marker="${XDG_CONFIG_HOME}/ursaos/plasma-first-login.done"
+if [[ -e "${marker}" ]]; then
+  exit 0
+fi
+
+qdbus_bin=qdbus6
+command -v qdbus6 >/dev/null 2>&1 || qdbus_bin=qdbus
+
+wait_for_plasmashell() {
+  command -v "${qdbus_bin}" >/dev/null 2>&1 || return 1
+  local _i
+  for _i in $(seq 1 90); do
+    if "${qdbus_bin}" org.kde.plasmashell /PlasmaShell \
+      org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+# plasmashell must be up before evaluateScript / panel layout works.
+wait_for_plasmashell || true
+# Extra beat: first paint / desktop containment can lag behind D-Bus.
+sleep 2
+
+if [[ -x /usr/bin/ursaos-apply-plasma-look ]]; then
+  /usr/bin/ursaos-apply-plasma-look || true
+fi
+sleep 1
+if [[ -x /usr/bin/ursaos-apply-plasma-panel ]]; then
+  /usr/bin/ursaos-apply-plasma-panel || true
+fi
+
+# Restart the shell so look-and-feel + panel layout actually show up.
+# Confirmed on live ISO 2026-08-14: apply alone left wallpaper-only desktop;
+# plasmashell --replace restored the panel.
+if pgrep -u "$(id -u)" -x plasmashell >/dev/null 2>&1; then
+  (
+    sleep 1
+    # Prefer replace in-place; fall back to start if shell already exited.
+    plasmashell --replace >/dev/null 2>&1 \
+      || plasmashell >/dev/null 2>&1 \
+      || true
+  ) &
+fi
+
+# One-shot: drop autostart entries and set marker after we scheduled replace.
+touch "${marker}"
+rm -f \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-wallpaper.desktop" \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-look.desktop" \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-first-login.desktop"

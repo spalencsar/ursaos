@@ -1,6 +1,10 @@
 # UrsaOS · Niri (Niri + DMS)
 
-Default desktop edition for UrsaOS.
+> **Historical / final Beta 2.** Niri + Dank Material Shell was the last
+> pre-Plasma product line. Active development and the standard desktop are
+> **Plasma** — see [`desktop-plasma.md`](desktop-plasma.md). This page remains
+> for maintenance of the Beta 2 ISO path (`sudo ./scripts/build-iso.sh` without
+> arguments) and for operators who still run that stack.
 
 ## Stack
 
@@ -13,7 +17,7 @@ Default desktop edition for UrsaOS.
 | Terminal | Kitty with UrsaOS defaults and Fish shell integration |
 | CLI shell | Fish + Starship + Bat + official `pkgfile` command-not-found hook |
 | Browser | Firefox |
-| Software | Flatpak; BearHub recommended and Paru/AUR optional in Calamares |
+| Software | Flatpak; BearHub recommended and Paru/AUR optional in Calamares; BearWave optional (`ursaos-bearwave`) |
 | Files | Nautilus (system MIME default, Super+E, tiled) + GVfs MTP/SMB + File Roller |
 | Viewers | Loupe, Papers and Celluloid |
 | Utilities | GNOME Text Editor and Calculator |
@@ -130,11 +134,16 @@ offered AUR helper and is installed with the required `base-devel` tools only
 when explicitly selected in Calamares; Yay is not shipped. AUR builds are not part of the supported Arch
 or UrsaOS repositories, so inspect their PKGBUILDs before installing them.
 
-BearHub is recommended but independently optional in Calamares. It comes from
-the pinned, license-preserving `ursaos-bearhub` package rather than the AUR.
-Its AUR backend defaults to off and is enabled only with the separate Paru/AUR
-choice. New tested BearHub builds are delivered through the signed UrsaOS
-repository; they are not silently replaced by an AUR package.
+BearHub is recommended but independently optional in Calamares on the Niri
+edition. It comes from the pinned, license-preserving `ursaos-bearhub` package
+(currently **0.10.8**) rather than the AUR. Its AUR backend defaults to off and
+is enabled only with the separate Paru/AUR choice. New tested BearHub builds
+are delivered through the signed UrsaOS repository; they are not silently
+replaced by an AUR package.
+
+BearWave (`ursaos-bearwave`, upstream **1.3.0**) is available from the same
+repository. On Niri it remains an optional package; on the Plasma standard
+stack it is a hard dependency of `ursaos-desktop-plasma`.
 
 UrsaOS also packages the optional DMS integrations as part of the standard
 desktop. `kimageformats` adds AVIF/HEIF/JXL support, `khal` supplies the simple

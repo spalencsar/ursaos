@@ -6,7 +6,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE_PROFILE="${ROOT}/archiso/profile"
-PROFILE="${BASE_PROFILE}"
+PLASMA_PROFILE="${ROOT}/archiso/plasma"
+PROFILE=""
 OUT_DIR="${ROOT}/out"
 HOST_REPO="${ROOT}/packages/repo"
 LIVE_REPO_REL="srv/ursaos/repo"
@@ -21,10 +22,52 @@ if [[ "${EUID}" -ne 0 ]]; then
   die "building an ISO requires root. Re-run:  sudo $0"
 fi
 
-[[ $# -eq 0 ]] || die "UrsaOS ships one Niri+DMS edition; no edition argument is supported"
+EDITION="${1:-niri}"
+[[ $# -le 1 ]] || die "usage: $0 [niri|plasma]"
+case "${EDITION}" in
+  niri|plasma) ;;
+  *) die "unknown edition '${EDITION}'; choose niri or plasma" ;;
+esac
+
+# Never mutate the checked-in profiles.  The selected edition is composed in
+# a local temporary copy, so a failed build cannot leave either source tree in
+# a half-applied state.
+PROFILE="$(mktemp -d /var/tmp/ursaos-profile.XXXXXX)"
+cp -a "${BASE_PROFILE}/." "${PROFILE}/"
 
 LIVE_REPO="${PROFILE}/airootfs/${LIVE_REPO_REL}"
 PACMAN_CONF="${PROFILE}/pacman.conf"
+GRUB_THEME_DIR="${PROFILE}/grub/themes/ursaos"
+
+apply_plasma_delta() {
+  [[ "${EDITION}" == plasma ]] || return 0
+  [[ -d "${PLASMA_PROFILE}" ]] || die "missing Plasma profile: ${PLASMA_PROFILE}"
+  echo "==> Applying checked-in Plasma profile: ${PLASMA_PROFILE}"
+
+  local path
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    sed -i "/^${path}$/d" "${PROFILE}/packages.x86_64"
+  done < "${PLASMA_PROFILE}/packages.remove"
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    printf '%s\n' "${path}" >> "${PROFILE}/packages.x86_64"
+  done < "${PLASMA_PROFILE}/packages.add"
+  sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
+
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    rm -rf "${PROFILE}/airootfs/${path}"
+  done < "${PLASMA_PROFILE}/files.remove"
+  cp -a "${PLASMA_PROFILE}/airootfs/." "${PROFILE}/airootfs/"
+  ln -sfn /usr/lib/systemd/system/sddm.service \
+    "${PROFILE}/airootfs/etc/systemd/system/display-manager.service"
+
+  # Edition metadata is maintained in archiso/plasma/profiledef.sh.
+  # shellcheck disable=SC1091
+  source "${PLASMA_PROFILE}/profiledef.sh"
+  apply_ursaos_plasma_profile
+}
 
 if [[ -n "${URSAOS_WORK_DIR:-}" ]]; then
   WORK_DIR="${URSAOS_WORK_DIR}"
@@ -45,6 +88,8 @@ cleanup_build_state() {
       sed -i '$d' "${PACMAN_CONF}"
     done
   fi
+  rm -rf "${GRUB_THEME_DIR}"
+  [[ -n "${PROFILE}" && "${PROFILE}" != "${BASE_PROFILE}" ]] && rm -rf "${PROFILE}"
 }
 trap cleanup_build_state EXIT
 
@@ -83,10 +128,19 @@ ensure_ursaos_packages() {
   local need=0
   local p
   local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+    ursaos-icons-beautysolar
     ursaos-base ursaos-update ursaos-installer
     ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
   )
+  if [[ "${EDITION}" == plasma ]]; then
+    packages=(
+      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+      ursaos-icons-beautysolar
+      ursaos-plasma-theme ursaos-kara
+      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
+    )
+  fi
 
   for p in "${packages[@]}"; do
     local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
@@ -104,6 +158,12 @@ ensure_ursaos_packages() {
       break
     fi
   done
+  if [[ "${EDITION}" == plasma ]] && ! compgen -G "${HOST_REPO}/ursaos-desktop-plasma-*.pkg.tar.*" >/dev/null; then
+    need=1
+  fi
+  if [[ "${EDITION}" == plasma ]] && ! compgen -G "${HOST_REPO}/ursaos-plasma-theme-*.pkg.tar.*" >/dev/null; then
+    need=1
+  fi
 
   if [[ "${need}" -eq 1 || "${URSAOS_REBUILD_PKG:-0}" == "1" ]]; then
     echo "==> Building UrsaOS metapackages"
@@ -111,6 +171,24 @@ ensure_ursaos_packages() {
       sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" all
     else
       die "missing metapackages. Run:  ./scripts/build-package.sh all"
+    fi
+    plasma_pkg_missing=0
+    if [[ "${EDITION}" == plasma ]] && \
+      ! compgen -G "${HOST_REPO}/ursaos-desktop-plasma-*.pkg.tar.*" >/dev/null; then
+      plasma_pkg_missing=1
+    fi
+    if [[ "${EDITION}" == plasma ]] && \
+      ! compgen -G "${HOST_REPO}/ursaos-plasma-theme-*.pkg.tar.*" >/dev/null; then
+      plasma_pkg_missing=1
+    fi
+    if [[ "${EDITION}" == plasma && ( "${URSAOS_REBUILD_PKG:-0}" == "1" || \
+      "${plasma_pkg_missing}" == "1" ) ]]; then
+      if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
+        sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" ursaos-plasma-theme
+        sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" ursaos-desktop-plasma
+      else
+        die "missing Plasma packages. Run: ./scripts/build-package.sh ursaos-plasma-theme ursaos-desktop-plasma"
+      fi
     fi
     prune_host_repo
   fi
@@ -122,10 +200,11 @@ ensure_ursaos_packages() {
     local pkgs=()
     local package matches latest
     local all_repo_packages=(
-      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+      ursaos-icons-beautysolar
       ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar
       ursaos-base ursaos-update ursaos-desktop-niri
-      ursaos-installer
+      ursaos-installer ursaos-plasma-theme ursaos-kara ursaos-desktop-plasma
     )
     for package in "${all_repo_packages[@]}"; do
       matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
@@ -143,8 +222,7 @@ ensure_ursaos_packages() {
     local hits=( "${HOST_REPO}/${p}"-*.pkg.tar.* )
     [[ ${#hits[@]} -gt 0 ]] || die "missing ${p} in ${HOST_REPO}"
     local latest
-    latest="$(printf '%s\n' "${hits[@]}" | sort -V | tail -n 1)"
-    echo "    ${latest##*/}"
+    echo "    $(printf '%s\n' "${hits[@]}" | sort -V | tail -n 1 | xargs -r basename)"
   done
 }
 
@@ -154,13 +232,44 @@ validate_installer_runtime() {
                   "${HOST_REPO}/ursaos-installer-"*.pkg.tar.xz )
   [[ ${#matches[@]} -gt 0 ]] || die "missing ursaos-installer runtime package"
 
-  local latest temp_dir missing
+  local latest temp_dir missing module expected_python_soname
   latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"
   temp_dir="$(mktemp -d /var/tmp/ursaos-installer-runtime.XXXXXX)"
   bsdtar -xf "${latest}" -C "${temp_dir}"
-  missing="$(LD_LIBRARY_PATH="${temp_dir}/usr/lib" \
-    ldd "${temp_dir}/usr/bin/calamares" 2>/dev/null \
-    | awk '/not found/ { print }')"
+  # Calamares can compile successfully while silently omitting optional
+  # modules. Its main executable still passes ldd in that state, but the live
+  # installer then fails at startup with e.g. "partition@partition". Require
+  # the modules that the UrsaOS configuration actually invokes.
+  for module in \
+    'partition/libcalamares_viewmodule_partition.so' \
+    'bootloader/main.py'; do
+    [[ -e "${temp_dir}/usr/lib/calamares/modules/${module}" ]] || {
+      rm -rf "${temp_dir}"
+      die "$(basename "${latest}") is missing required Calamares module '${module}'; rebuild ursaos-installer with all build dependencies"
+    }
+  done
+
+  # /usr/bin/calamares obtains the Python ABI indirectly through
+  # libcalamares, so ldd on the executable alone cannot catch an old Python
+  # link. Refuse an installer built for a different host Python before it can
+  # enter the ISO.
+  expected_python_soname="$(python -c 'import sys; print(f"libpython{sys.version_info.major}.{sys.version_info.minor}.so.1.0")')"
+  if ! readelf -d "${temp_dir}/usr/lib/libcalamares.so.3.4" | grep -Fq "Shared library: [${expected_python_soname}]"; then
+    rm -rf "${temp_dir}"
+    die "$(basename "${latest}") links libcalamares against the wrong Python ABI; rebuild ursaos-installer"
+  fi
+
+  # The package intentionally contains the executable and modules, while
+  # libcalamares and libcalamaresui are provided by Arch's separate
+  # `calamares` package when pacman builds the live root. Checking an extracted
+  # archive therefore must not reject those two expected cross-package links.
+  # All other unresolved links are real packaging failures.
+  missing="$(
+    {
+      ldd "${temp_dir}/usr/bin/calamares"
+      find "${temp_dir}/usr/lib/calamares/modules" -type f -name '*.so' -exec ldd {} +
+    } 2>/dev/null | awk '/not found/ && $1 !~ /^libcalamares(ui)?\.so/ { print }' | sort -u
+  )"
   rm -rf "${temp_dir}"
 
   if [[ -n "${missing}" ]]; then
@@ -198,10 +307,19 @@ stage_live_repo() {
   shopt -s nullglob
 
   local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+    ursaos-icons-beautysolar
     ursaos-base ursaos-update ursaos-installer
     ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
   )
+  if [[ "${EDITION}" == plasma ]]; then
+    packages=(
+      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+      ursaos-icons-beautysolar
+      ursaos-plasma-theme ursaos-kara
+      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
+    )
+  fi
 
   local package
   for package in "${packages[@]}"; do
@@ -216,18 +334,41 @@ stage_live_repo() {
     cd "${LIVE_REPO}"
     local live_packages=( ./*.pkg.tar.zst ./*.pkg.tar.xz )
     [[ ${#live_packages[@]} -gt 0 ]] \
-      || die "no packages staged for the Niri+DMS live repository"
+      || die "no packages staged for the ${EDITION} live repository"
     repo-add -q ursaos.db.tar.zst "${live_packages[@]}"
   )
   ls -lh "${LIVE_REPO}"
 }
 
+stage_grub_theme() {
+  [[ -d "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme" ]] \
+    || die "missing GRUB theme source: packages/pkgbuilds/ursaos-base/grub-theme"
+  [[ -r "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/theme.txt" ]] \
+    || die "missing GRUB theme file: packages/pkgbuilds/ursaos-base/grub-theme/theme.txt"
+  [[ -r "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/background.png" ]] \
+    || die "missing GRUB theme background: packages/pkgbuilds/ursaos-base/grub-theme/background.png"
+  rm -rf "${GRUB_THEME_DIR}"
+  install -d "${GRUB_THEME_DIR}"
+  cp -a "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/." \
+    "${GRUB_THEME_DIR}/"
+  echo "==> Staged UrsaOS GRUB theme"
+}
+
 ensure_package_list() {
   local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-icons-beautysolar
+    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+    ursaos-icons-beautysolar
     ursaos-base ursaos-update ursaos-installer
     ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
   )
+  if [[ "${EDITION}" == plasma ]]; then
+    packages=(
+      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+      ursaos-icons-beautysolar
+      ursaos-plasma-theme ursaos-kara
+      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
+    )
+  fi
 
   local package
   for package in "${packages[@]}"; do
@@ -239,11 +380,13 @@ ensure_package_list() {
   sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
 }
 
+apply_plasma_delta
 ensure_ursaos_packages
 validate_installer_runtime
 inject_build_repo
 stage_live_repo
 ensure_package_list
+stage_grub_theme
 
 mkdir -p "${WORK_DIR}" "${OUT_DIR}"
 
@@ -255,7 +398,7 @@ case "${FSTYPE}" in
 esac
 
 echo "==> UrsaOS ISO build (Calamares live-copy install model)"
-echo "    edition: Niri + DMS"
+echo "    edition: ${EDITION}"
 echo "    profile: ${PROFILE}"
 echo "    work:    ${WORK_DIR} (fstype=${FSTYPE:-unknown})"
 echo "    out:     ${OUT_DIR}"
@@ -285,7 +428,7 @@ echo
 echo "==> Done. Images in: ${OUT_DIR}"
 ls -lh "${OUT_DIR}"/*.iso 2>/dev/null || ls -lh "${OUT_DIR}"
 echo
-echo "    Live: Niri + DMS as user 'ursa'; installer in the app launcher"
+echo "    Live: ${EDITION} as user 'ursa'; installer in the app launcher"
 echo "    Repo: custom UrsaOS packages in /${LIVE_REPO_REL}/"
 echo "    Install: ursaos-install  (graphical, works without an Arch mirror)"
 echo "    Advanced fallback: ursaos-install-advanced  (archinstall, online)"

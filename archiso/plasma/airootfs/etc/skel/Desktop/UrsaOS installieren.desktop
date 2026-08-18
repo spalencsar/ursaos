@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=UrsaOS installieren
+Name[en]=Install UrsaOS
+Comment=Das Live-System auf die Festplatte installieren
+Comment[en]=Install the live system to disk
+Exec=ursaos-install
+Icon=/usr/share/ursaos/branding/ursaos-logo.png
+Terminal=false
+Categories=System;
+Keywords=install;installer;system;
+StartupNotify=true
+

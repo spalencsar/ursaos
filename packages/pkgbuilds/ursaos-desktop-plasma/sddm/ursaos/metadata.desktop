@@ -1,0 +1,17 @@
+[SddmGreeterTheme]
+Name=UrsaOS
+Name[de]=UrsaOS
+Description=UrsaOS Plasma login screen
+Description[de]=UrsaOS-Plasma-Anmeldebildschirm
+Type=sddm-theme
+Author=UrsaOS contributors
+License=GPL-3.0-or-later
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=ursaos
+Theme-API=2.0
+# Without QtVersion=6 SDDM launches the Qt5 greeter (sddm-greeter), which
+# needs qt5-declarative. Plasma systems only ship Qt6, so the greeter exits
+# immediately and leaves a blank VT with a blinking cursor.
+QtVersion=6

@@ -44,9 +44,47 @@ LC_MESSAGES=${live_locale}
 XKB_DEFAULT_LAYOUT=${live_xkb_layout}
 EOF
 
-# /etc/greetd/config.toml is owned by the greetd package. Activate the
-# live-only variant at runtime instead of creating a pacman file conflict.
-install -Dm0644 /usr/local/share/ursaos/greetd-live.toml /etc/greetd/config.toml
+# System XKB so localed / SDDM kwin --locale1 / XWayland agree with the boot menu.
+install -d /etc/X11/xorg.conf.d /etc/default /etc/environment.d /etc/xdg
+cat > /etc/X11/xorg.conf.d/00-keyboard.conf <<EOF
+# Written by ursaos-live-setup from the live boot language.
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "${live_xkb_layout}"
+        Option "XkbModel" "pc105"
+        Option "XkbVariant" ""
+EndSection
+EOF
+cat > /etc/default/keyboard <<EOF
+XKBMODEL="pc105"
+XKBLAYOUT="${live_xkb_layout}"
+XKBVARIANT=""
+BACKSPACE="guess"
+EOF
+cat > /etc/environment.d/90-ursaos-keyboard.conf <<EOF
+XKB_DEFAULT_LAYOUT=${live_xkb_layout}
+XKB_DEFAULT_VARIANT=
+EOF
+# Plasma Wayland reads this (not only X11 conf).
+cat > /etc/xdg/kxkbrc <<EOF
+[Layout]
+DisplayNames=
+LayoutList=${live_xkb_layout}
+Model=pc105
+Use=true
+VariantList=
+EOF
+if command -v localectl >/dev/null 2>&1; then
+  localectl set-keymap --no-convert "${live_console_keymap}" >/dev/null 2>&1 || true
+  localectl set-x11-keymap "${live_xkb_layout}" pc105 "" "" >/dev/null 2>&1 || true
+fi
+
+# /etc/greetd/config.toml is owned by the greetd package. Plasma live media
+# uses SDDM instead, so only activate the greetd variant for the Niri edition.
+if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
+  install -Dm0644 /usr/local/share/ursaos/greetd-live.toml /etc/greetd/config.toml
+fi
 
 if ! id -u "${live_user}" >/dev/null 2>&1; then
   useradd --create-home --user-group --groups wheel \
@@ -66,15 +104,43 @@ install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}"
 
 # useradd normally copies /etc/skel. Keep this fallback for rebuilt/persistent
 # live overlays where the home directory may already exist but be incomplete.
-if [[ ! -f "${live_home}/.config/niri/config.kdl" ]]; then
+if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ ! -f "${live_home}/.config/niri/config.kdl" ]]; then
   cp -r /etc/skel/. "${live_home}/"
 fi
 
+# Plasma treats non-executable desktop launchers as untrusted. The installer
+# shortcut belongs to the live medium, so mark only this ephemeral copy as
+# executable rather than requiring the user to confirm it on every boot.
+if pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
+  live_installer_launcher="${live_home}/Desktop/UrsaOS installieren.desktop"
+  if [[ -f "${live_installer_launcher}" ]]; then
+    chmod 0755 "${live_installer_launcher}"
+  fi
+
+  # SDDM greeter uses kwin --locale1; inject XKB into GreeterEnvironment.
+  # The session user also needs kxkbrc or Plasma stays on US English.
+  for sddm_conf in /etc/sddm.conf.d/10-ursaos.conf /usr/share/ursaos/sddm/ursaos.conf; do
+    [[ -f "${sddm_conf}" ]] || continue
+    if grep -q '^GreeterEnvironment=' "${sddm_conf}"; then
+      greeter_env="$(sed -n 's/^GreeterEnvironment=//p' "${sddm_conf}" | head -n1)"
+      greeter_env="$(
+        printf '%s\n' "${greeter_env}" | tr ',' '\n' \
+          | sed -E '/^(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_VARIANT|LANG|LANGUAGE|LC_MESSAGES)=/d' \
+          | paste -sd, -
+      )"
+      greeter_env="${greeter_env:+${greeter_env},}LANG=${live_locale},LANGUAGE=${live_language_fallback},XKB_DEFAULT_LAYOUT=${live_xkb_layout},XKB_DEFAULT_VARIANT="
+      sed -i "s|^GreeterEnvironment=.*|GreeterEnvironment=${greeter_env}|" "${sddm_conf}"
+    fi
+  done
+  install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}/.config"
+  install -m 0644 -o "${live_user}" -g "${live_user}" \
+    /etc/xdg/kxkbrc "${live_home}/.config/kxkbrc"
+fi
 # A live medium can take longer than an installed system to initialize DMS.
 # Do not let the package's timed emergency fallback open Kitty during a
 # healthy live boot. Super+T remains available for manual recovery.
 live_niri_config="${live_home}/.config/niri/config.kdl"
-if [[ -f "${live_niri_config}" ]]; then
+if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ -f "${live_niri_config}" ]]; then
   sed -i '/spawn-sh-at-startup .*dms\.service.*kitty/d' "${live_niri_config}"
 
   # Niri otherwise obtains the layout from the host locale service. Set the
@@ -85,7 +151,7 @@ fi
 
 # Make the installer discoverable in both DMS dock implementations on live media.
 live_session="${live_home}/.local/state/DankMaterialShell/session.json"
-if [[ -f "${live_session}" ]]; then
+if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ -f "${live_session}" ]]; then
   sed -i \
     -e 's/"pinnedApps": \[\]/"pinnedApps": ["ursaos-install"]/' \
     -e 's/"barPinnedApps": \[\]/"barPinnedApps": ["ursaos-install"]/' \

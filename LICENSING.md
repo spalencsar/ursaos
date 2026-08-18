@@ -11,8 +11,8 @@ retain their own copyright and license terms:
 - Arch Linux packages keep the licenses declared by their maintainers.
 - Calamares is downloaded while building `ursaos-installer` and is likewise
   distributed under `GPL-3.0-or-later`.
-- Niri, Dank Material Shell, the Linux kernel and other upstream projects keep
-  their respective licenses.
+- Plasma / KDE components, Niri, Dank Material Shell, the Linux kernel and
+  other upstream projects keep their respective licenses.
 - `ursaos-paru` builds the unmodified Paru release source under
   `GPL-3.0-or-later`; its upstream license text is installed below
   `/usr/share/licenses/`.
@@ -24,10 +24,17 @@ retain their own copyright and license terms:
 - `ursaos-icons-beautysolar` packages the pinned BeautySolar mirror under
   `GPL-3.0-only`, retains the original BeautySolar name and authorship, and
   installs its upstream license below `/usr/share/licenses/`.
+- `ursaos-plasma-theme` and `ursaos-desktop-plasma` ship UrsaOS-curated Plasma
+  look assets and configuration; third-party theme material (for example
+  Sweet-based Plasma style, BonaFides Aurorae decoration, Layan-derived
+  cursors) retains its upstream authorship and license notices as packaged.
+- `ursaos-kara` packages the upstream Kara workspace-pager plasmoid and retains
+  its upstream license and identity (`org.dhruv8sh.kara`).
 - `ursaos-dms-shell` (including its matching DankGreeter wrapper),
   `ursaos-dsearch` and `ursaos-dankcalendar` package
   pinned Avenge Media releases under the MIT license, retain their upstream
   copyright notices and install those notices below `/usr/share/licenses/`.
+  They belong to the final Niri Beta 2 line, not the Plasma standard stack.
 - A package's `PKGBUILD` license metadata describes the installed package
   payload and may differ when third-party material uses another license.
 

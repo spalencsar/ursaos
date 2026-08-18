@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=UrsaOS Plasma look
+Name[de]=UrsaOS-Plasma-Look
+Comment=Legacy; use ursaos-first-login.desktop
+Comment[de]=Veraltet; ursaos-first-login.desktop nutzen
+Exec=/usr/bin/ursaos-apply-plasma-first-login
+X-KDE-autostart-phase=2
+X-GNOME-Autostart-enabled=true
+Hidden=true
+NoDisplay=true

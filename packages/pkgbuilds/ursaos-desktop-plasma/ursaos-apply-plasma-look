@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Apply the single fixed UrsaOS Plasma look (full stack).
+# Safe to re-run; skips when the user opts out via keep-plasma-theme.
+set -eu
+
+opt_out="${XDG_CONFIG_HOME:-$HOME/.config}/ursaos/keep-plasma-theme"
+if [[ -e "${opt_out}" ]]; then
+  exit 0
+fi
+
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+mkdir -p "${XDG_CONFIG_HOME}"
+
+wallpaper_pkg=/usr/share/wallpapers/UrsaOS
+wallpaper_image="${wallpaper_pkg}/contents/images/1920x1080.jpg"
+wallpaper_file=/usr/share/backgrounds/ursaos/ursaos_greet_three.jpg
+look=org.ursaos.desktop
+scheme=UrsaOS
+icons=BeautySolar
+plasma_theme=UrsaOS
+cursor=UrsaOS
+widget_style=kvantum
+# Upstream BonaFides-Rounded-Dark-Aurorae-6 (unmodified assets + name).
+deco_library=org.kde.kwin.aurorae
+deco_theme=__aurorae__svg__BonaFides-Rounded-Dark-Aurorae-6
+
+
+# Look-and-feel bundle first (colors, icons, deco, style, wallpaper id).
+if command -v plasma-apply-lookandfeel >/dev/null 2>&1 \
+  && [[ -d /usr/share/plasma/look-and-feel/${look} ]]; then
+  plasma-apply-lookandfeel -a "${look}" >/dev/null 2>&1 || true
+fi
+
+if command -v plasma-apply-colorscheme >/dev/null 2>&1 \
+  && [[ -f /usr/share/color-schemes/${scheme}.colors ]]; then
+  plasma-apply-colorscheme "${scheme}" >/dev/null 2>&1 || true
+fi
+
+if command -v plasma-apply-desktoptheme >/dev/null 2>&1 \
+  && [[ -d /usr/share/plasma/desktoptheme/${plasma_theme} ]]; then
+  plasma-apply-desktoptheme "${plasma_theme}" >/dev/null 2>&1 || true
+fi
+
+if command -v plasma-apply-cursortheme >/dev/null 2>&1 \
+  && [[ -d /usr/share/icons/${cursor} ]]; then
+  plasma-apply-cursortheme "${cursor}" >/dev/null 2>&1 || true
+fi
+
+if command -v kwriteconfig6 >/dev/null 2>&1; then
+  kwriteconfig6 --file kdeglobals --group General --key ColorScheme "${scheme}" || true
+  kwriteconfig6 --file kdeglobals --group General --key Name 'UrsaOS' || true
+  kwriteconfig6 --file kdeglobals --group General --key AccentColor '41,185,208' || true
+  kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme "${scheme}" || true
+  kwriteconfig6 --file kdeglobals --group Icons --key Theme "${icons}" || true
+  kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "${widget_style}" || true
+  kwriteconfig6 --file kdeglobals --group KDE --key SingleClick false || true
+  kwriteconfig6 --file kdeglobals --group General --key TerminalApplication kitty || true
+  kwriteconfig6 --file kdeglobals --group General --key TerminalService kitty.desktop || true
+  kwriteconfig6 --file plasmarc --group Theme --key name "${plasma_theme}" || true
+  kwriteconfig6 --file kwinrc --group 'org.kde.kdecoration2' --key library "${deco_library}" || true
+  kwriteconfig6 --file kwinrc --group 'org.kde.kdecoration2' --key theme "${deco_theme}" || true
+  kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "${cursor}" || true
+fi
+
+# System + user Kvantum theme selection.
+mkdir -p "${XDG_CONFIG_HOME}/Kvantum"
+cat > "${XDG_CONFIG_HOME}/Kvantum/kvantum.kvconfig" << 'EOF'
+[General]
+theme=UrsaOS
+EOF
+
+# Re-assert wallpaper after look-and-feel (stock fallback otherwise).
+if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+  if [[ -r "${wallpaper_image}" ]]; then
+    plasma-apply-wallpaperimage --fill-mode preserveAspectCrop "${wallpaper_image}" >/dev/null 2>&1 || true
+  elif [[ -r "${wallpaper_file}" ]]; then
+    plasma-apply-wallpaperimage --fill-mode preserveAspectCrop "${wallpaper_file}" >/dev/null 2>&1 || true
+  fi
+fi
+
+# Ask KWin to reload decoration if a session is running.
+if command -v qdbus6 >/dev/null 2>&1; then
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+elif command -v qdbus >/dev/null 2>&1; then
+  qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+fi
+
+# Panel: Kickoff → 5px → Kara (needs live plasmashell).
+# First-login bootstrap also restarts plasmashell after this; manual re-runs
+# only reconfigure widgets in the current shell.
+if [[ -x /usr/bin/ursaos-apply-plasma-panel ]]; then
+  /usr/bin/ursaos-apply-plasma-panel || true
+fi
+
+rm -f \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-wallpaper.desktop" \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-look.desktop" \
+  "${XDG_CONFIG_HOME}/autostart/ursaos-first-login.desktop"

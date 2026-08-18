@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-installer
 pkgver=0.1.0
-pkgrel=24
+pkgrel=36
 _calamares_ver=3.4.2
 pkgdesc='UrsaOS graphical live-system installer powered by Calamares'
 arch=('x86_64')
@@ -33,6 +33,10 @@ makedepends=(
   extra-cmake-modules
   libglvnd
   ninja
+  # Calamares omits the partition view module entirely when KPMcore is absent
+  # at configure time. This must be a build dependency as well as a runtime
+  # dependency; otherwise an ISO can boot but cannot initialize Calamares.
+  kpmcore
   qt6-tools
   qt6-translations
 )
@@ -75,6 +79,11 @@ build() {
     services-openrc
   )
 
+  # Prefer the system interpreter. User-local tools (e.g. uv's python3.11 on
+  # PATH) would otherwise make CMake link libcalamares against the wrong ABI.
+  local system_python=/usr/bin/python3
+  [[ -x "${system_python}" ]] || system_python=/usr/bin/python
+
   cmake \
     -B build \
     -S "calamares-${_calamares_ver}" \
@@ -87,12 +96,32 @@ build() {
     -DSKIP_MODULES="${skip_modules[*]}" \
     -DBUILD_TESTING=OFF \
     -DKDE_INSTALL_SYSCONFDIR=/etc \
+    -DPython_EXECUTABLE="${system_python}" \
+    -DPython3_EXECUTABLE="${system_python}" \
+    -DPython_FIND_VIRTUALENV=STANDARD \
+    -DPython3_FIND_VIRTUALENV=STANDARD \
     -Wno-dev
   cmake --build build
 }
 
 package() {
   DESTDIR="${pkgdir}" cmake --install build
+
+  # Calamares links its Python job runner through libcalamares. A package
+  # built against an older Python ABI aborts immediately in a newer live
+  # image, so reject that artifact while building the package.
+  local python_soname calamares_library system_python=/usr/bin/python3
+  [[ -x "${system_python}" ]] || system_python=/usr/bin/python
+  python_soname="$(
+    "${system_python}" -c \
+      'import sys; print(f"libpython{sys.version_info.major}.{sys.version_info.minor}.so.1.0")'
+  )"
+  calamares_library="${pkgdir}/usr/lib/libcalamares.so.${_calamares_ver}"
+  if ! readelf -d "${calamares_library}" | grep -Fq "Shared library: [${python_soname}]"; then
+    error "${calamares_library} is not linked against the active ${python_soname}"
+    error "NEEDED python libs: $(readelf -d "${calamares_library}" | awk '/libpython/ { print $5 }' | tr '\n' ' ')"
+    return 1
+  fi
 
   install -d "${pkgdir}/etc/calamares"
   cp -r "${startdir}/config/." "${pkgdir}/etc/calamares/"

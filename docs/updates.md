@@ -26,6 +26,12 @@ Server = https://repo.ursaos.dev/$arch
 signatures are required; the database signature is verified when present.
 Arch packages continue to come directly from the official Arch repositories.
 
+Typical UrsaOS packages delivered through this repository include the Plasma
+standard stack (`ursaos-desktop-plasma`, `ursaos-plasma-theme`, `ursaos-kara`),
+shared base (`ursaos-base`, `ursaos-update`, `ursaos-installer`), and the Bear
+apps (`ursaos-bearhub`, `ursaos-bearwave`). Maintainers publish with
+`./scripts/publish-repo.sh` after building packages.
+
 ## Manual update
 
 Open **Update UrsaOS** in the launcher or run:

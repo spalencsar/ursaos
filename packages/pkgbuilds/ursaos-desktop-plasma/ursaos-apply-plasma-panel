@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Place Kara on the panel: Kickoff → 5px spacer → Kara (replace stock pager).
+# Requires a live plasmashell session. Opt-out: ~/.config/ursaos/keep-plasma-panel
+set -eu
+
+opt_out="${XDG_CONFIG_HOME:-$HOME/.config}/ursaos/keep-plasma-panel"
+if [[ -e "${opt_out}" ]]; then
+  exit 0
+fi
+
+if ! command -v qdbus6 >/dev/null 2>&1 && ! command -v qdbus >/dev/null 2>&1; then
+  exit 0
+fi
+
+qdbus_bin=qdbus6
+command -v qdbus6 >/dev/null 2>&1 || qdbus_bin=qdbus
+
+"$qdbus_bin" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+function panelHas(panel, plugin) {
+    var ids = panel.widgetIds;
+    for (var i = 0; i < ids.length; i++) {
+        if (panel.widgetById(ids[i]).type === plugin) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function removeAllOf(panel, plugin) {
+    var ids = panel.widgetIds.slice(0);
+    for (var i = 0; i < ids.length; i++) {
+        var w = panel.widgetById(ids[i]);
+        if (w.type === plugin) {
+            w.remove();
+        }
+    }
+}
+
+function addFixedSpacer(panel, px) {
+    var spacer = panel.addWidget("org.kde.plasma.panelspacer");
+    spacer.currentConfigGroup = ["General"];
+    spacer.writeConfig("expanding", false);
+    spacer.writeConfig("length", px);
+    return spacer;
+}
+
+function configureKara(widget) {
+    // UrsaOS fixed appearance (Pills 30×30, spacing 5, Aurora content colors).
+    widget.currentConfigGroup = ["General"];
+    widget.writeConfig("type", 0);
+    widget.writeConfig("spacing", 5);
+    widget.writeConfig("highlightType", 4);
+    widget.writeConfig("showOnlyActive", false);
+    widget.currentConfigGroup = ["Appearance"];
+    widget.writeConfig("plasmaTxtColors", false);
+    widget.writeConfig("defaultAltTextColors", false);
+    widget.writeConfig("txtColor", "#4b3d8e");
+    widget.writeConfig("altColor", "#04415e");
+    widget.writeConfig("showOnlyActive", false);
+    widget.currentConfigGroup = ["Type1"];
+    widget.writeConfig("t1radius", 3);
+    widget.writeConfig("t1width", 30);
+    widget.writeConfig("t1height", 30);
+    widget.writeConfig("t1activeWidth", 30);
+    widget.writeConfig("t1activeHeight", 30);
+    widget.currentConfigGroup = ["Type2"];
+    widget.writeConfig("pillDontChangeOp", true);
+}
+
+var list = panels();
+// Live / first login can start plasmashell with no panel yet. Create the
+// UrsaOS template before trying to reconfigure Kickoff/Kara.
+if (list.length === 0) {
+    try {
+        loadTemplate("org.ursaos.plasma.desktop.panel");
+    } catch (e0) {}
+    list = panels();
+}
+if (list.length === 0) {
+    // Fallback: minimal bottom panel (same order as the layout template).
+    var created = new Panel;
+    created.location = "bottom";
+    created.height = 2 * Math.ceil(gridUnit * 2.5 / 2);
+    created.addWidget("org.kde.plasma.kickoff");
+    var gap = created.addWidget("org.kde.plasma.panelspacer");
+    gap.currentConfigGroup = ["General"];
+    gap.writeConfig("expanding", false);
+    gap.writeConfig("length", 5);
+    configureKara(created.addWidget("org.dhruv8sh.kara"));
+    created.addWidget("org.kde.plasma.icontasks");
+    created.addWidget("org.kde.plasma.marginsseparator");
+    created.addWidget("org.kde.plasma.systemtray");
+    created.addWidget("org.kde.plasma.digitalclock");
+    list = panels();
+}
+for (var p = 0; p < list.length; p++) {
+    var panel = list[p];
+    if (panel.location !== "bottom" && panel.location !== "top") {
+        continue;
+    }
+
+    // Always drop the stock pager; Kara is the UrsaOS pager.
+    removeAllOf(panel, "org.kde.plasma.pager");
+
+    if (panelHas(panel, "org.dhruv8sh.kara")) {
+        // Re-assert appearance defaults on existing Kara instances.
+        var existing = panel.widgetIds.slice(0);
+        for (var e = 0; e < existing.length; e++) {
+            var ew = panel.widgetById(existing[e]);
+            if (ew.type === "org.dhruv8sh.kara") {
+                configureKara(ew);
+            }
+        }
+        continue;
+    }
+
+    // Snapshot remaining applet types (right-side stack and tasks).
+    var rest = [];
+    var ids = panel.widgetIds.slice(0);
+    for (var j = 0; j < ids.length; j++) {
+        var widget = panel.widgetById(ids[j]);
+        var t = widget.type;
+        if (t === "org.kde.plasma.kickoff" ||
+            t === "org.kde.plasma.panelspacer" ||
+            t === "org.dhruv8sh.kara" ||
+            t === "org.kde.plasma.pager") {
+            widget.remove();
+            continue;
+        }
+        rest.push(t);
+        widget.remove();
+    }
+
+    // Desired left edge: launcher, 5px gap, Kara.
+    var kickoff = panel.addWidget("org.kde.plasma.kickoff");
+    try {
+        kickoff.currentConfigGroup = ["General"];
+        kickoff.writeConfig("icon", "ursaos");
+    } catch (e) {}
+    addFixedSpacer(panel, 5);
+    configureKara(panel.addWidget("org.dhruv8sh.kara"));
+
+    for (var k = 0; k < rest.length; k++) {
+        panel.addWidget(rest[k]);
+    }
+}
+' >/dev/null 2>&1 || true

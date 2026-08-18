@@ -75,7 +75,7 @@ depends=(
 )
 optdepends=(
   'ursaos-bearhub: graphical software manager'
-  'ursaos-bearwave: internet radio (UrsaOS edition for Niri + DMS)'
+  'ursaos-bearwave: internet radio (BearWave Qt 6, source-built)'
   'ursaos-icons-beautysolar: optional solar-style application and file icons'
   'thunar: file manager'
   'imv: image viewer'

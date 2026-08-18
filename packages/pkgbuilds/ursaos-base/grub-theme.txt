@@ -1,0 +1,63 @@
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#000000"
+
+message-font: "Terminus 16"
+message-color: "#bfc7d5"
+message-bg-color: "#101820"
+
+terminal-font: "Terminus 14"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ boot_menu {
+    left = 31%
+    width = 38%
+    top = 70%
+    height = 150
+
+    item_height = 28
+    item_padding = 6
+    item_spacing = 2
+
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+
+    item_font = "Terminus 16"
+    item_color = "#d4dcdf"
+
+    selected_item_font = "Terminus 16"
+    selected_item_color = "#f4fbff"
+    selected_item_pixmap_style = "select_*.png"
+    menu_pixmap_style = "menu_*.png"
+}
+
++ label {
+    left = 0
+    top = 84%
+    width = 100%
+    align = "center"
+    font = "Terminus 16"
+    color = "#a7b4b8"
+    text = "Use ↑ and ↓ to select an entry. Press Enter to boot."
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 50%-220
+    top = 88%
+    width = 440
+    height = 22
+
+    show_text = true
+    font = "Terminus 14"
+    text_color = "#a7b4b8"
+    align = "center"
+    text = "Automatic boot in %d seconds..."
+
+    bar_style = "progress_bar2_*.png"
+}

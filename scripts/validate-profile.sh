@@ -51,6 +51,13 @@ else
   bad "legacy BIOS/Syslinux support is still present"
 fi
 
+if ! grep -q '^HOOKS=.*memdisk' \
+  "${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"; then
+  ok "UEFI live initramfs does not require the legacy Syslinux memdisk hook"
+else
+  bad "UEFI live initramfs still requires memdiskfind from Syslinux"
+fi
+
 if grep -q '^ID=ursaos' "${ROOT}/packages/pkgbuilds/ursaos-base/os-release"; then
   ok "package branding ID=ursaos"
 else
@@ -387,11 +394,15 @@ else
   bad "Calamares prepare can execute a stale script from the ISO squashfs"
 fi
 
-if grep -q 'source: /run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs' \
-  "${calamares_dir}/config/modules/unpackfs.conf"; then
-  ok "Calamares unpackfs path matches install_dir=ursaos"
+if grep -q 'source: /run/ursaos-installer/airootfs.sfs' \
+  "${calamares_dir}/config/modules/unpackfs.conf" \
+  && grep -q '/run/archiso/copytoram/airootfs.sfs' \
+  "${calamares_dir}/ursaos-install" \
+  && grep -q '/run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs' \
+  "${calamares_dir}/ursaos-install"; then
+  ok "Calamares resolves unpackfs for USB copy-to-RAM and optical boot"
 else
-  bad "Calamares unpackfs path does not match the ISO layout"
+  bad "Calamares unpackfs source is not portable across live boot modes"
 fi
 
 mount_conf="${calamares_dir}/config/modules/mount.conf"
@@ -486,15 +497,30 @@ if grep -q '10-ursaos-live' "${calamares_dir}/prepare-target" \
   && grep -q 'dd if=.*kernel_source.*kernel_target' "${calamares_dir}/prepare-target" \
   && grep -q 'iflag=fullblock conv=fsync' "${calamares_dir}/prepare-target" \
   && grep -q 'GRUB_TERMINAL_INPUT="console"' "${calamares_dir}/prepare-target" \
-  && grep -q 'GRUB_TERMINAL_OUTPUT="console"' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_TERMINAL_OUTPUT="gfxterm"' "${calamares_dir}/prepare-target" \
+  && grep -q 'GRUB_THEME="/boot/grub/themes/ursaos/theme.txt"' "${calamares_dir}/prepare-target" \
   && grep -q 'GRUB_CMDLINE_LINUX="noresume"' "${calamares_dir}/prepare-target" \
-  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*quiet' "${calamares_dir}/prepare-target" \
-  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*loglevel=3' "${calamares_dir}/prepare-target" \
-  && grep -q 'GRUB_CMDLINE_LINUX_DEFAULT.*splash' "${calamares_dir}/prepare-target" \
+  && ! grep -q 'quiet splash' "${calamares_dir}/prepare-target" \
+  && ! grep -q 'plymouth' "${ROOT}/packages/pkgbuilds/ursaos-base/PKGBUILD" \
+  && grep -q 'grub-theme' "${ROOT}/packages/pkgbuilds/ursaos-base/PKGBUILD" \
+  && [[ -d "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme" ]] \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/theme.txt" ]] \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/background.png" ]] \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/menu_c.png" ]] \
+  && [[ -f "${ROOT}/packages/pkgbuilds/ursaos-base/grub-theme/terminus-16.pf2" ]] \
+  && grep -q 'configure_text_boot' "${ROOT}/packages/pkgbuilds/ursaos-base/ursaos-apply-branding" \
+  && grep -q 'configure_grub_theme' "${ROOT}/packages/pkgbuilds/ursaos-base/ursaos-apply-branding" \
   && grep -q 'systemd-networkd.socket' "${calamares_dir}/finalize-target" \
+  && grep -q 'plymouth' "${calamares_dir}/finalize-target" \
+  && grep -q 'mkinitcpio -P' "${calamares_dir}/finalize-target" \
   && grep -q 'NetworkManager-wait-online.service' "${calamares_dir}/finalize-target" \
   && grep -q 'mkinitcpio-archiso' "${calamares_dir}/finalize-target" \
-  && grep -q 'ursaos-installer' "${calamares_dir}/finalize-target"; then
+  && grep -q 'ursaos-installer' "${calamares_dir}/finalize-target" \
+  && grep -q 'persist_selected_keyboard_layout' "${calamares_dir}/finalize-target" \
+  && grep -q 'kxkbrc' "${calamares_dir}/finalize-target" \
+  && grep -q '90-ursaos-keyboard.conf' "${calamares_dir}/finalize-target" \
+  && grep -q 'LayoutList=' "${calamares_dir}/finalize-target" \
+  && grep -q 'Use=true' "${calamares_dir}/finalize-target"; then
   ok "Calamares target scripts restore the kernel and remove live-only state"
 else
   bad "Calamares target preparation/cleanup is incomplete"
@@ -547,11 +573,17 @@ fi
 
 if grep -qxF 'terminal_input console' "${PROFILE}/grub/grub.cfg" \
   && grep -qxF 'terminal_output console' "${PROFILE}/grub/grub.cfg" \
-  && ! grep -Eq 'gfxterm|set theme=|loadfont|ursaos-theme' \
-    "${PROFILE}/grub/grub.cfg"; then
-  ok "GRUB uses its native text console without graphical theme assets"
+  && grep -q 'loadfont /boot/grub/themes/ursaos/unicode.pf2' \
+    "${PROFILE}/grub/grub.cfg" \
+  && grep -q 'terminal_output gfxterm' "${PROFILE}/grub/grub.cfg" \
+  && grep -q 'set theme=/boot/grub/themes/ursaos/theme.txt' \
+    "${PROFILE}/grub/grub.cfg" \
+  && grep -q 'stage_grub_theme' "${ROOT}/scripts/build-iso.sh" \
+  && grep -q 'packages/pkgbuilds/ursaos-base/grub-theme' \
+    "${ROOT}/scripts/build-iso.sh"; then
+  ok "GRUB uses the UrsaOS graphical theme with console fallback"
 else
-  bad "GRUB is not configured consistently for native text output"
+  bad "GRUB graphical theme/fallback configuration is incomplete"
 fi
 
 for unit_link in \

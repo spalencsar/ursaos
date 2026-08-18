@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "UrsaOS contributors / EliverLara",
+                "Email": "dev@ursaos.dev"
+            }
+        ],
+        "Category": "",
+        "Description": "UrsaOS Aurora Plasma style (Sweet-based)",
+        "EnabledByDefault": true,
+        "Id": "UrsaOS",
+        "License": "GPLv3+",
+        "Name": "UrsaOS",
+        "Version": "1.0.0",
+        "Website": "https://ursaos.dev"
+    },
+    "X-Plasma-API": "5.0"
+}

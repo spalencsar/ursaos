@@ -1,0 +1,35 @@
+[kdeglobals][KDE]
+widgetStyle=kvantum
+
+[kdeglobals][General]
+ColorScheme=UrsaOS
+Name=UrsaOS
+AccentColor=41,185,208
+TerminalApplication=kitty
+TerminalService=kitty.desktop
+
+[kdeglobals][Icons]
+Theme=BeautySolar
+
+[kdeglobals][UiSettings]
+ColorScheme=UrsaOS
+
+[plasmarc][Theme]
+name=UrsaOS
+
+# Must be a wallpaper package id under /usr/share/wallpapers/<Id>/,
+# not a raw filesystem path — absolute paths fall back to the KDE default.
+[Wallpaper]
+Image=UrsaOS
+
+[kcminputrc][Mouse]
+cursorTheme=UrsaOS
+
+# Upstream BonaFides-Rounded-Dark-Aurorae-6 (unmodified).
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__BonaFides-Rounded-Dark-Aurorae-6
+
+
+[ksplashrc][KSplash]
+Theme=None

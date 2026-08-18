@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-base
 pkgver=0.1.1
-pkgrel=17
+pkgrel=31
 pkgdesc='UrsaOS base identity and core metapackage (Arch-based)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -44,8 +44,10 @@ source=(
   starship.toml
   fastfetch.jsonc
   ursaos-logo.png
+  grub-theme.tar
 )
 sha256sums=(
+  SKIP
   SKIP
   SKIP
   SKIP
@@ -67,6 +69,9 @@ package() {
     "${pkgdir}/usr/share/ursaos/branding/lsb-release"
   install -Dm644 "${srcdir}/ursaos-logo.png" \
     "${pkgdir}/usr/share/ursaos/branding/ursaos-logo.png"
+  install -d "${pkgdir}/usr/share/ursaos/grub/themes/ursaos"
+  cp -a "${srcdir}/grub-theme/." \
+    "${pkgdir}/usr/share/ursaos/grub/themes/ursaos/"
   install -Dm755 "${srcdir}/ursaos-apply-branding" \
     "${pkgdir}/usr/bin/ursaos-apply-branding"
 

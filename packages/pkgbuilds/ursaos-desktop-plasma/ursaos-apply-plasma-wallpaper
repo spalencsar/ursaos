@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Back-compat entry point: full look apply includes the wallpaper.
+exec /usr/bin/ursaos-apply-plasma-look "$@"

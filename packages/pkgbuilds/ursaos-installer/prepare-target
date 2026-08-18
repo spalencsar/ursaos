@@ -15,6 +15,9 @@ rm -f \
   /etc/systemd/system/ursaos-live-setup.service \
   /etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service \
   /etc/systemd/system/greetd.service.d/10-ursaos-live.conf \
+  /etc/systemd/system/sddm.service.d/10-ursaos-live.conf \
+  /etc/sddm.conf.d/90-ursaos-live-autologin.conf \
+  /etc/systemd/system/display-manager.service \
   /etc/systemd/system/getty@tty1.service.d/autologin.conf \
   /etc/systemd/system/getty@tty2.service.d/autologin.conf \
   /etc/sudoers.d/10-ursaos-live \
@@ -46,18 +49,22 @@ rm -rf \
 
 rm -f /etc/motd
 
-# Match the deliberately plain live boot menu. Calamares runs the bootloader
-# module after this script, so these defaults make the generated target GRUB
-# configuration use its native text console without theme or graphics assets.
+# Match the branded live boot menu. Calamares runs the bootloader module after
+# this script, so these defaults make the generated target GRUB configuration
+# use the package-owned UrsaOS theme while keeping keyboard input on console.
 if [[ -f /etc/default/grub ]]; then
   sed -i -E \
-    '/^(GRUB_THEME|GRUB_BACKGROUND|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TERMINAL_INPUT|GRUB_TERMINAL_OUTPUT)=/d' \
+    '/^(GRUB_THEME|GRUB_BACKGROUND|GRUB_GFXMODE|GRUB_GFXPAYLOAD_LINUX|GRUB_TERMINAL_INPUT|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT)=/d' \
     /etc/default/grub
   cat >> /etc/default/grub << 'EOF'
 
-# UrsaOS: reliable text-mode boot menu
+# UrsaOS: branded GRUB menu with console input and graphical-output fallback.
+GRUB_TIMEOUT=5
 GRUB_TERMINAL_INPUT="console"
-GRUB_TERMINAL_OUTPUT="console"
+GRUB_TERMINAL_OUTPUT="gfxterm"
+GRUB_GFXMODE=auto
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_THEME="/boot/grub/themes/ursaos/theme.txt"
 EOF
 
   # The installed initramfs uses systemd. Until UrsaOS explicitly configures
@@ -76,19 +83,28 @@ EOF
     printf '%s\n' 'GRUB_CMDLINE_LINUX="noresume"' >> /etc/default/grub
   fi
 
-  # Keep the installed boot observable. UrsaOS is still in alpha and visible
-  # kernel/systemd progress is substantially more useful than a silent black
-  # screen when hardware or a mount unit delays startup. Preserve unrelated
-  # kernel options while dropping only the options that suppress diagnostics.
+  # Keep the installed boot readable after the GRUB menu. This is intentional:
+  # it exposes delays and failures without a Plymouth splash hiding them.
   if grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
-    sed -i -E \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])quiet([[:space:]"])/\1\2/g' \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])loglevel=3([[:space:]"])/\1\2/g' \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/(^|[[:space:]"])splash([[:space:]"])/\1\2/g' \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/="[[:space:]]+/="/' \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/[[:space:]]+"$/"/' \
-      -e '/^GRUB_CMDLINE_LINUX_DEFAULT=/ s/[[:space:]]{2,}/ /g' \
+    current_default="$(
+      sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT="\([^"]*\)".*/\1/p' \
+        /etc/default/grub | head -n1
+    )"
+    current_default="$(tr ' ' '\n' <<< "${current_default}" | \
+      sed '/^\(quiet\|splash\|plymouth.ignore-serial-consoles\)$/d' | xargs)"
+    sed -i \
+      "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"${current_default}\"|" \
       /etc/default/grub
+  else
+    printf '%s\n' 'GRUB_CMDLINE_LINUX_DEFAULT=""' \
+      >> /etc/default/grub
+  fi
+
+  if [[ -d /usr/share/ursaos/grub/themes/ursaos ]]; then
+    install -d /boot/grub/themes/ursaos
+    find /boot/grub/themes/ursaos -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+    cp -a /usr/share/ursaos/grub/themes/ursaos/. \
+      /boot/grub/themes/ursaos/
   fi
 fi
 
@@ -170,8 +186,12 @@ restore_kernel() {
 restore_kernel linux vmlinuz-linux linux.preset
 restore_kernel linux-lts vmlinuz-linux-lts linux-lts.preset
 
-install -Dm644 /usr/share/ursaos/greetd/config.toml \
-  /etc/greetd/config.toml
+if pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
+  rm -f /etc/greetd/config.toml
+else
+  install -Dm644 /usr/share/ursaos/greetd/config.toml \
+    /etc/greetd/config.toml
+fi
 
 # NetworkManager owns name resolution in the installed system.
 rm -f /etc/resolv.conf

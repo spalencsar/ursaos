@@ -3,6 +3,7 @@
 # Usage:
 #   ./scripts/build-package.sh                 # all packages in order
 #   ./scripts/build-package.sh ursaos-base
+#   ./scripts/build-package.sh ursaos-desktop-plasma
 #   ./scripts/build-package.sh all
 set -euo pipefail
 
@@ -25,6 +26,11 @@ ALL_PKGS=(
   ursaos-desktop-niri
   ursaos-installer
 )
+OPTIONAL_DESKTOP_PKGS=(
+  ursaos-plasma-theme
+  ursaos-kara
+  ursaos-desktop-plasma
+)
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -35,12 +41,19 @@ build_one() {
   [[ -d "${PKGBUILDS}/${PKG}" ]] || die "unknown package '${PKG}' (expected ${PKGBUILDS}/${PKG})"
 
   case "${PKG}" in
+    ursaos-base)
+      [[ -r /usr/share/grub/unicode.pf2 ]] || die "GRUB font missing (install the official Arch package: sudo pacman -S grub)"
+      ;;
     ursaos-paru)
       command -v cargo >/dev/null || die "cargo not found (install the official Arch package: sudo pacman -S cargo)"
       ;;
     ursaos-bearhub)
       python -c 'import build, installer, setuptools' 2>/dev/null \
         || die "BearHub Python build tools missing (install: sudo pacman -S python-build python-installer python-setuptools python-wheel)"
+      ;;
+    ursaos-installer)
+      pacman -Q kpmcore >/dev/null 2>&1 \
+        || die "KPMcore missing; Calamares would be built without its partition module (install: sudo pacman -S kpmcore)"
       ;;
   esac
 
@@ -59,6 +72,8 @@ build_one() {
     install -Dm644 \
       "${ROOT}/packages/pkgbuilds/ursaos-desktop-niri/artwork/ursaos-logo.png" \
       "${BUILD_DIR}/ursaos-logo.png"
+    tar -C "${ROOT}/packages/pkgbuilds/ursaos-base" \
+      -cf "${BUILD_DIR}/grub-theme.tar" grub-theme
   fi
   if [[ "${PKG}" == "ursaos-desktop-niri" ]]; then
     # The public wallpaper originals live in assets/. Stage them into the
@@ -69,6 +84,12 @@ build_one() {
       "${BUILD_DIR}/artwork/ursaos_greet_two.jpg"
     install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
       "${BUILD_DIR}/artwork/ursaos_greet_three.jpg"
+  fi
+  if [[ "${PKG}" == "ursaos-desktop-plasma" ]]; then
+    # Keep the public wallpaper original canonical in assets/, but stage it
+    # into makepkg's isolated source tree just like the Niri desktop package.
+    install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
+      "${BUILD_DIR}/ursaos_greet_three.jpg"
   fi
   (
     cd "${BUILD_DIR}"
@@ -107,7 +128,13 @@ fi
   cd "${REPO_DIR}"
   shopt -s nullglob
   pkgs=()
-  for package in "${ALL_PKGS[@]}"; do
+  repo_packages=( "${ALL_PKGS[@]}" )
+  for package in "${OPTIONAL_DESKTOP_PKGS[@]}"; do
+    matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
+    [[ ${#matches[@]} -gt 0 ]] && repo_packages+=( "${package}" )
+  done
+
+  for package in "${repo_packages[@]}"; do
     matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
     [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while refreshing local repo"
     latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"

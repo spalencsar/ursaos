@@ -13,13 +13,13 @@ PACKAGES=(
   ursaos-paru
   ursaos-bearhub
   ursaos-icons-beautysolar
-  ursaos-dms-shell
-  ursaos-dsearch
-  ursaos-dankcalendar
   ursaos-bearwave
   ursaos-base
   ursaos-update
-  ursaos-desktop-niri
+  # Plasma standard stack (Beta 3+)
+  ursaos-plasma-theme
+  ursaos-kara
+  ursaos-desktop-plasma
   ursaos-installer
 )
 

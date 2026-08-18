@@ -28,8 +28,15 @@ rm -f \
 
 systemctl enable \
   NetworkManager.service \
-  NetworkManager-wait-online.service \
-  greetd.service
+  NetworkManager-wait-online.service
+if pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
+  systemctl disable greetd.service >/dev/null 2>&1 || true
+  systemctl enable sddm.service
+  ln -sfn /usr/lib/systemd/system/sddm.service \
+    /etc/systemd/system/display-manager.service
+else
+  systemctl enable greetd.service
+fi
 systemctl set-default graphical.target
 
 # networkcfg cannot always infer the unprivileged live username when Calamares
@@ -45,6 +52,158 @@ if [[ -x /usr/bin/ursaos-apply-dms-branding ]]; then
   /usr/bin/ursaos-apply-dms-branding
 fi
 
+# This launcher is exclusively part of the Plasma live medium. unpackfs
+# copies /etc/skel before Calamares creates the target user, so remove both
+# copies here: no installer icon is left on a freshly installed system.
+rm -f \
+  '/etc/skel/Desktop/UrsaOS installieren.desktop' \
+  "/home/${target_user}/Desktop/UrsaOS installieren.desktop"
+
+# Calamares keyboard.configure.kwin only rewrites an existing live-session
+# kxkbrc and never creates Plasma layout config on the installed target.
+# SetKeyboardLayoutJob writes vconsole + X11 (+ /etc/default/keyboard);
+# Plasma Wayland and SDDM (kwin --locale1) still need kxkbrc + XKB_DEFAULT_*.
+persist_selected_keyboard_layout() {
+  local layout="" variant="" model="pc105" keymap=""
+  local xorg_conf=/etc/X11/xorg.conf.d/00-keyboard.conf
+  local default_kb=/etc/default/keyboard
+  local vconsole=/etc/vconsole.conf
+  local primary_layout primary_variant
+  local uid gid home
+
+  if [[ -f "${xorg_conf}" ]]; then
+    layout="$(sed -n 's/.*Option[[:space:]]\+"XkbLayout"[[:space:]]\+"\([^"]*\)".*/\1/p' \
+      "${xorg_conf}" | head -n1)"
+    variant="$(sed -n 's/.*Option[[:space:]]\+"XkbVariant"[[:space:]]\+"\([^"]*\)".*/\1/p' \
+      "${xorg_conf}" | head -n1)"
+    model="$(sed -n 's/.*Option[[:space:]]\+"XkbModel"[[:space:]]\+"\([^"]*\)".*/\1/p' \
+      "${xorg_conf}" | head -n1)"
+    model="${model:-pc105}"
+  fi
+
+  if [[ -z "${layout}" && -f "${default_kb}" ]]; then
+    layout="$(sed -n 's/^XKBLAYOUT="\?\([^"]*\)"\?/\1/p' "${default_kb}" | head -n1)"
+    variant="$(sed -n 's/^XKBVARIANT="\?\([^"]*\)"\?/\1/p' "${default_kb}" | head -n1)"
+    model="$(sed -n 's/^XKBMODEL="\?\([^"]*\)"\?/\1/p' "${default_kb}" | head -n1)"
+    model="${model:-pc105}"
+  fi
+
+  # Fallback: console KEYMAP from Calamares (e.g. de-latin1 → de).
+  if [[ -z "${layout}" && -f "${vconsole}" ]]; then
+    keymap="$(sed -n 's/^KEYMAP=\(.*\)/\1/p' "${vconsole}" | head -n1 | tr -d '"')"
+    case "${keymap}" in
+      de*|german*) layout=de ;;
+      us*|american*) layout=us ;;
+      fr*|french*) layout=fr ;;
+      es*|spanish*) layout=es ;;
+      it*|italian*) layout=it ;;
+      pt*|portuguese*) layout=pt ;;
+      nl*|dutch*) layout=nl ;;
+      ru*|russian*) layout=ru ;;
+      pl*|polish*) layout=pl ;;
+      tr*|turkish*) layout=tr ;;
+      uk*|gb*) layout=gb ;;
+      *)
+        # bare layout name if KEYMAP matches an XKB layout id
+        if [[ "${keymap}" =~ ^[a-z]{2}(-[a-z0-9]+)?$ ]]; then
+          layout="${keymap%%-*}"
+        fi
+        ;;
+    esac
+  fi
+
+  [[ -n "${layout}" ]] || {
+    echo "UrsaOS installer: no keyboard layout found to persist" >&2
+    return 0
+  }
+
+  primary_layout="${layout%%,*}"
+  primary_variant="${variant%%,*}"
+  model="${model:-pc105}"
+
+  # Re-assert X11 + default keyboard files (locale1 / SDDM --locale1).
+  install -d /etc/X11/xorg.conf.d /etc/default /etc/environment.d /etc/xdg
+  cat > "${xorg_conf}" << EOF
+# Written by ursaos-installer from the layout selected in Calamares.
+Section "InputClass"
+        Identifier "system-keyboard"
+        MatchIsKeyboard "on"
+        Option "XkbLayout" "${layout}"
+        Option "XkbModel" "${model}"
+        Option "XkbVariant" "${variant}"
+EndSection
+EOF
+  cat > "${default_kb}" << EOF
+XKBMODEL="${model}"
+XKBLAYOUT="${layout}"
+XKBVARIANT="${variant}"
+BACKSPACE="guess"
+EOF
+
+  # Keep a usable console KEYMAP if Calamares left us / us-only.
+  if [[ ! -f "${vconsole}" ]] || ! grep -q '^KEYMAP=' "${vconsole}" 2>/dev/null; then
+    case "${primary_layout}" in
+      de) keymap=de-latin1 ;;
+      us) keymap=us ;;
+      *) keymap="${primary_layout}" ;;
+    esac
+    printf 'KEYMAP=%s\n' "${keymap}" >> "${vconsole}"
+  elif [[ "${primary_layout}" == de ]] \
+    && grep -qE '^KEYMAP=(us|""|$)' "${vconsole}" 2>/dev/null; then
+    sed -i 's/^KEYMAP=.*/KEYMAP=de-latin1/' "${vconsole}"
+  fi
+
+  cat > /etc/environment.d/90-ursaos-keyboard.conf << EOF
+# Written by ursaos-installer from the layout selected in Calamares.
+XKB_DEFAULT_LAYOUT=${primary_layout}
+XKB_DEFAULT_VARIANT=${primary_variant}
+EOF
+
+  write_kxkbrc() {
+    local dest=$1
+    install -d "$(dirname "${dest}")"
+    cat > "${dest}" << EOF
+[Layout]
+DisplayNames=
+LayoutList=${layout}
+Model=${model}
+Use=true
+VariantList=${variant}
+EOF
+  }
+
+  write_kxkbrc /etc/xdg/kxkbrc
+  write_kxkbrc /etc/skel/.config/kxkbrc
+
+  if id -u "${target_user}" >/dev/null 2>&1 && [[ -d "/home/${target_user}" ]]; then
+    uid="$(id -u "${target_user}")"
+    gid="$(id -g "${target_user}")"
+    home="/home/${target_user}"
+    install -d -m 0755 -o "${uid}" -g "${gid}" "${home}/.config"
+    write_kxkbrc "${home}/.config/kxkbrc"
+    chown "${uid}:${gid}" "${home}/.config/kxkbrc"
+  fi
+
+  # Keep SDDM greeter layout aligned without dropping the existing Wayland
+  # shell integration flags from the Plasma package defaults.
+  if [[ -f /etc/sddm.conf.d/10-ursaos.conf ]] \
+    && grep -q '^GreeterEnvironment=' /etc/sddm.conf.d/10-ursaos.conf; then
+    local greeter_env
+    greeter_env="$(sed -n 's/^GreeterEnvironment=//p' /etc/sddm.conf.d/10-ursaos.conf | head -n1)"
+    greeter_env="$(
+      printf '%s\n' "${greeter_env}" | tr ',' '\n' \
+        | sed -E '/^(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_VARIANT)=/d' \
+        | paste -sd, -
+    )"
+    greeter_env="${greeter_env:+${greeter_env},}XKB_DEFAULT_LAYOUT=${primary_layout},XKB_DEFAULT_VARIANT=${primary_variant}"
+    sed -i "s|^GreeterEnvironment=.*|GreeterEnvironment=${greeter_env}|" \
+      /etc/sddm.conf.d/10-ursaos.conf
+  fi
+
+  echo "UrsaOS installer: persisted keyboard layout layout=${layout} variant=${variant} model=${model}" >&2
+}
+persist_selected_keyboard_layout
+
 rm -rf /srv/ursaos/repo
 
 # These packages are live-media tools, not part of the installed product.
@@ -54,7 +213,7 @@ remove=()
 for package in \
   ursaos-installer archinstall arch-install-scripts mkinitcpio-archiso \
   mkinitcpio-nfs-utils livecd-sounds clonezilla cloud-init darkhttpd \
-  edk2-shell espeakup memtest86+ memtest86+-efi refind; do
+  edk2-shell espeakup memtest86+ memtest86+-efi plymouth refind; do
   if pacman -Qq "${package}" >/dev/null 2>&1; then
     remove+=("${package}")
   fi
@@ -62,3 +221,9 @@ done
 if (( ${#remove[@]} )); then
   pacman -Rns --noconfirm "${remove[@]}"
 fi
+
+# uresaos-apply-branding removes the Plymouth hook and the package cleanup
+# above removes its remaining payload.  Rebuild only now, so a freshly
+# installed target cannot retain a splash-capable initramfs copied from the
+# live system.
+mkinitcpio -P
