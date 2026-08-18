@@ -25,10 +25,9 @@
 
 > [!IMPORTANT]
 > **v0.1.0-beta.3** is the current *public* prerelease ISO (Plasma). Active
-> development targets **Plasma** as the permanent desktop. Plasma packages are
-> already on `repo.ursaos.dev`; a public Plasma ISO is the next published
-> artifact. UrsaOS is not yet a stable production distribution. ISO images are
-> hosted on SourceForge when they exceed GitHub's per-asset size limit.
+> development targets **Plasma** as the permanent desktop. Packages are on
+> `repo.ursaos.dev` and the ISO is on [SourceForge](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.3/).
+> UrsaOS is not yet a stable production distribution.
 
 UrsaOS combines a graphical Try & Install live system with curated desktop
 defaults, a signed package repository and an offline-capable Calamares
@@ -241,8 +240,7 @@ The current public prerelease ISO is
 
 **In-tree and on `repo.ursaos.dev`**, development continues on the Plasma
 standard stack: SDDM greeter, UrsaOS Aurora look, Kara, BearHub 0.10.8,
-BearWave 1.3.0 and the Plasma metapackage. A published Plasma ISO is the next
-release milestone — see [docs/roadmap.md](docs/roadmap.md).
+BearWave 1.3.0 and the Plasma metapackage — see [docs/roadmap.md](docs/roadmap.md).
 
 Every release candidate must pass the complete
 [release checklist](RELEASE_CHECKLIST.md) as one coherent artifact: live boot,
