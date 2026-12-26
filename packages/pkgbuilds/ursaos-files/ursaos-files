@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ge 1 && -n "${1:-}" ]]; then
+  target="$1"
+  target="${target#file://}"
+  if [[ -d "$target" ]]; then
+    export URSAOS_FILES_DIR="$target"
+  elif [[ -e "$target" ]]; then
+    export URSAOS_FILES_DIR="$(dirname "$target")"
+  fi
+fi
+
+exec quickshell -p /usr/share/ursaos/files

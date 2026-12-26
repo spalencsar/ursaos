@@ -15,7 +15,7 @@ hl.monitor({
 ---- PROGRAMS ----
 ------------------
 local terminal    = "kitty"
-local fileManager = "omarchy-files"
+local fileManager = "ursaos-files"
 
 ---------------------
 ---- ENVIRONMENT ----
@@ -123,6 +123,8 @@ local mainMod = "SUPER"
 
 -- Core apps & window control
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleLauncher"))
+hl.bind(mainMod .. " + Tab",    hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos switcherNext"))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos switcherPrev"))
 hl.bind(mainMod .. " + comma",  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleSettings"))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleMonitor"))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleClipboard"))

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "."
@@ -39,30 +40,21 @@ PanelWindow {
         onTriggered: barWindow.updateClock()
     }
 
-    // Subtle bottom divider in pine edge
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: Theme.borderSubtle
-    }
-
     Item {
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
 
         // --- Left: UrsaOS brand mark + Hyprland workspaces ---
         RowLayout {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
+            spacing: 14
 
             // Brand mark
             Rectangle {
-                height: 22
-                width: brandRow.implicitWidth + 14
+                height: 26
+                width: brandRow.implicitWidth + 18
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "about"
                        ? Theme.accentSoft
@@ -104,7 +96,7 @@ PanelWindow {
 
             // Workspaces pill strip (explicit Layout.preferredWidth prevents overlap)
             RowLayout {
-                spacing: 6
+                spacing: 7
 
                 Repeater {
                     model: 5
@@ -115,10 +107,10 @@ PanelWindow {
                         readonly property bool isActive: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
                         readonly property bool hasWindows: ws !== null && ws.toplevels.values.length > 0
 
-                        Layout.preferredHeight: 20
-                        Layout.preferredWidth: isActive ? 30 : 22
-                        implicitHeight: 20
-                        implicitWidth: isActive ? 30 : 22
+                        Layout.preferredHeight: 24
+                        Layout.preferredWidth: isActive ? 34 : 24
+                        implicitHeight: 24
+                        implicitWidth: isActive ? 34 : 24
                         radius: Theme.radiusPill
                         color: isActive ? Theme.accent : (wsMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                         border.color: isActive ? Theme.accent : (hasWindows ? Theme.gold : Theme.borderSubtle)
@@ -141,7 +133,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Hyprland.dispatch("workspace " + parent.wsId)
+                            onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + parent.wsId + " })")
                         }
                     }
                 }
@@ -151,11 +143,11 @@ PanelWindow {
         // --- Center: crisp readable clock + weather pills ---
         RowLayout {
             anchors.centerIn: parent
-            spacing: 6
+            spacing: 10
 
             Rectangle {
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: clockLabel.implicitWidth + 22
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: clockLabel.implicitWidth + 26
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "clock"
                        ? Theme.accentSoft
@@ -184,8 +176,8 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: weatherRow.implicitWidth + 16
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: weatherRow.implicitWidth + 20
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "weather"
                        ? Theme.accentSoft
@@ -228,15 +220,93 @@ PanelWindow {
             }
         }
 
-        // --- Right: Clipboard & Systemmonitor quick-icons + unified status pill ---
+        // --- Right: System Tray + Agents, Clipboard & Systemmonitor quick-icons + unified status pill ---
         RowLayout {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            spacing: 8
+
+            // Native Freedesktop StatusNotifierItem tray (BearWave, Nextcloud, KeePassXC, ...)
+            RowLayout {
+                visible: SystemTray.items.values.length > 0
+                spacing: 6
+
+                Repeater {
+                    model: SystemTray.items
+
+                    Rectangle {
+                        id: trayItem
+                        required property var modelData
+                        Layout.preferredHeight: 26
+                        Layout.preferredWidth: 26
+                        radius: Theme.radiusPill
+                        color: trayMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                        border.color: Theme.borderSubtle
+                        border.width: 1
+                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 15
+                            height: 15
+                            source: trayItem.modelData.icon
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                        }
+
+                        MouseArea {
+                            id: trayMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onClicked: function(mouse) {
+                                if (mouse.button === Qt.RightButton && trayItem.modelData.hasMenu) {
+                                    trayItem.modelData.display(trayItem, 0, trayItem.height + 6);
+                                } else if (mouse.button === Qt.MiddleButton) {
+                                    trayItem.modelData.secondaryActivate();
+                                } else if (trayItem.modelData.onlyMenu && trayItem.modelData.hasMenu) {
+                                    trayItem.modelData.display(trayItem, 0, trayItem.height + 6);
+                                } else {
+                                    trayItem.modelData.activate();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             Rectangle {
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: 28
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 30
+                radius: Theme.radiusPill
+                color: (barWindow.shellRoot.activePopup === "agentsPopup" || barWindow.shellRoot.activePopup === "agents")
+                       ? Theme.accentSoft
+                       : (agMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                border.color: (barWindow.shellRoot.activePopup === "agentsPopup" || barWindow.shellRoot.activePopup === "agents") ? Theme.accent : Theme.border
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "bot"
+                    size: 13
+                    color: (barWindow.shellRoot.activePopup === "agentsPopup" || barWindow.shellRoot.activePopup === "agents") ? Theme.accent : Theme.textMuted
+                }
+
+                MouseArea {
+                    id: agMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.togglePopup("agentsPopup")
+                }
+            }
+
+            Rectangle {
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 30
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "clipboard"
                        ? Theme.accentSoft
@@ -262,8 +332,8 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: 28
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 30
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "monitor"
                        ? Theme.accentSoft
@@ -289,8 +359,8 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 24
-                Layout.preferredWidth: statusRow.implicitWidth + 20
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: statusRow.implicitWidth + 24
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "control"
                        ? Theme.accentSoft
@@ -302,7 +372,7 @@ PanelWindow {
                 RowLayout {
                     id: statusRow
                     anchors.centerIn: parent
-                    spacing: 9
+                    spacing: 11
 
                 Icon {
                     visible: barWindow.shellRoot.dndEnabled

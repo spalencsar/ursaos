@@ -1199,32 +1199,33 @@ PanelWindow {
 
                         Repeater {
                             model: [
-                                { icon: "lock",   label: "Sperren",  cmd: "lock",                  danger: false },
-                                { icon: "logout", label: "Abmelden", cmd: "hyprctl dispatch exit", danger: false },
-                                { icon: "reboot", label: "Neustart", cmd: "systemctl reboot",      danger: false },
-                                { icon: "power",  label: "Aus",      cmd: "systemctl poweroff",    danger: true }
+                                { icon: "lock",   label: "Sperren",  cmd: "lock",                                       danger: false },
+                                { icon: "logout", label: "Abmelden", cmd: "hyprctl dispatch 'hl.dsp.exit()'",           danger: false },
+                                { icon: "reboot", label: "Neustart", cmd: "systemctl reboot || systemctl reboot -i",    danger: false },
+                                { icon: "power",  label: "Aus",      cmd: "systemctl poweroff || systemctl poweroff -i", danger: true }
                             ]
 
                             Rectangle {
+                                id: pwBtn
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 28
                                 radius: 7
                                 color: pwMa.containsMouse
-                                       ? (modelData.danger ? Theme.dangerSoft : "#222f2b")
+                                       ? (modelData.danger ? Theme.dangerSoft : Theme.surfaceHover)
                                        : "transparent"
 
                                 RowLayout {
                                     anchors.centerIn: parent
                                     spacing: 5
                                     Icon {
-                                        name: parent.parent.modelData.icon
+                                        name: pwBtn.modelData.icon
                                         size: 12
-                                        color: parent.parent.modelData.danger && pwMa.containsMouse ? Theme.danger : Theme.textMuted
+                                        color: pwBtn.modelData.danger && pwMa.containsMouse ? Theme.danger : Theme.textMuted
                                     }
                                     Text {
-                                        text: parent.parent.modelData.label
-                                        color: parent.parent.modelData.danger && pwMa.containsMouse ? Theme.danger : Theme.textMuted
+                                        text: pwBtn.modelData.label
+                                        color: pwBtn.modelData.danger && pwMa.containsMouse ? Theme.danger : Theme.textMuted
                                         font.family: Theme.fontSans
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
@@ -1237,11 +1238,12 @@ PanelWindow {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        var c = pwBtn.modelData.cmd;
                                         popup.shellRoot.activePopup = "";
-                                        if (parent.modelData.cmd === "lock") {
+                                        if (c === "lock") {
                                             popup.shellRoot.locked = true;
                                         } else {
-                                            popup.shellRoot.runCmd(parent.modelData.cmd);
+                                            Quickshell.execDetached(["sh", "-c", c]);
                                         }
                                     }
                                 }

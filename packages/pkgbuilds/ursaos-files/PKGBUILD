@@ -1,0 +1,30 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-files
+pkgver=0.2.0
+pkgrel=3
+pkgdesc='UrsaOS Dateien — native Taiga/Bear 2-column file manager'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  quickshell
+  glib2
+  xdg-utils
+  python
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-files" \
+    "${pkgdir}/usr/bin/ursaos-files"
+  install -Dm644 "${startdir}/ursaos-files.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-files.desktop"
+
+  install -d "${pkgdir}/usr/share/ursaos/files"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/files/"
+  find "${pkgdir}/usr/share/ursaos/files" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/files" -type f -exec chmod 644 {} +
+}

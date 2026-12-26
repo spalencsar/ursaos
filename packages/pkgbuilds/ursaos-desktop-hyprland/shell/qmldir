@@ -7,12 +7,17 @@ Settings 1.0 Settings.qml
 Monitor 1.0 Monitor.qml
 Clipboard 1.0 Clipboard.qml
 Updates 1.0 Updates.qml
+Snapshots 1.0 Snapshots.qml
+AgentsPopup 1.0 AgentsPopup.qml
+Agents 1.0 Agents.qml
+Packages 1.0 Packages.qml
 Calculator 1.0 Calculator.qml
 Screenshot 1.0 Screenshot.qml
 ClockPopup 1.0 ClockPopup.qml
 WeatherPopup 1.0 WeatherPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Launcher 1.0 Launcher.qml
+Switcher 1.0 Switcher.qml
 Osd 1.0 Osd.qml
 Notifications 1.0 Notifications.qml
 PowerMenu 1.0 PowerMenu.qml

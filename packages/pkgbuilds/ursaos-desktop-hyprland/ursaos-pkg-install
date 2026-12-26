@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Taiga Pacman TUI installer (fzf + live pacman -Sii preview).
+set -euo pipefail
+
+if ! command -v fzf >/dev/null 2>&1; then
+  echo "Fehler: 'fzf' ist nicht installiert (sudo pacman -S fzf)." >&2
+  read -r -p "Enter zum Schließen... " _
+  exit 1
+fi
+
+mapfile -t pkgs < <(
+  pacman -Slq | sort -u | fzf \
+    --multi \
+    --reverse \
+    --border=rounded \
+    --prompt='Pakete > ' \
+    --header='Tab: Mehrfachauswahl · Alt-P: Vorschau · Alt-J/K: Scrollen · Enter: Installieren' \
+    --preview='pacman -Sii {1}' \
+    --preview-window='down:65%:wrap:border-rounded' \
+    --bind='alt-p:toggle-preview' \
+    --bind='alt-j:preview-down' \
+    --bind='alt-k:preview-up' \
+    --color='bg:#101514,bg+:#18201e,fg:#e8ece9,fg+:#e8ece9,hl:#5db89e,hl+:#72cbb2,info:#c9a66b,prompt:#5db89e,pointer:#5db89e,marker:#c9a66b,spinner:#5db89e,header:#72847e,border:#222f2b,gutter:#101514'
+)
+
+if (( ${#pkgs[@]} == 0 )); then
+  exit 0
+fi
+
+echo
+printf 'Installiere offizielle Pakete: %s\n\n' "${pkgs[*]}"
+sudo pacman -S --needed "${pkgs[@]}"
+echo
+read -r -p "Fertig. Enter zum Schließen... " _

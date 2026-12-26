@@ -9,4 +9,4 @@ if [[ ! -f "${cfg_dir}/hyprland.lua" ]]; then
   cp /usr/share/ursaos/hypr/hyprland.lua "${cfg_dir}/hyprland.lua"
 fi
 
-exec Hyprland
+exec start-hyprland

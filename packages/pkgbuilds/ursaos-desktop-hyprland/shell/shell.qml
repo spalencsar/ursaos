@@ -11,6 +11,9 @@ ShellRoot {
     // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "settings" | "weather"
     property string activePopup: ""
     property bool locked: false
+    property int switcherStep: 1
+    property string agentsPage: "overview"
+    property string packagesSource: "official"
 
     // Shared live Theme & Wallpaper state
     property string wallpaperPath: "/usr/share/ursaos/shell/wallpaper/taiga.png"
@@ -120,17 +123,17 @@ ShellRoot {
             // Fastfetch live theme
             "os.makedirs(home + '/.config/fastfetch', exist_ok=True)\n" +
             "ff = {\n" +
-            "  'logo': {'type': 'kitty-direct', 'source': '/usr/share/ursaos/branding/ursaos-logo.png', 'width': 26, 'padding': {'top': 1, 'left': 2, 'right': 4}},\n" +
-            "  'display': {'separator': '  ', 'color': {'keys': '38;2;" + accRgb + "', 'title': '38;2;" + txtRgb + "', 'output': '38;2;" + txtRgb + "', 'separator': '38;2;" + brdRgb + "'}},\n" +
+            "  'logo': {'type': 'kitty-direct', 'source': '/usr/share/ursaos/branding/ursaos-logo.png', 'width': 16, 'padding': {'top': 1, 'left': 1, 'right': 3}},\n" +
+            "  'display': {'separator': '  ', 'disableLinewrap': True, 'color': {'keys': '38;2;" + accRgb + "', 'title': '38;2;" + txtRgb + "', 'output': '38;2;" + txtRgb + "', 'separator': '38;2;" + brdRgb + "'}},\n" +
             "  'modules': [\n" +
             "    'break',\n" +
             "    {'type': 'custom', 'format': '{#38;2;" + txtRgb + "}UrsaOS{#}  {#38;2;" + accRgb + "}" + p.label + "{#}'},\n" +
             "    {'type': 'title', 'format': '{#38;2;" + dimRgb + "}{user-name}@{host-name}{#}'},\n" +
             "    'separator',\n" +
-            "    {'type': 'os', 'key': 'OS      '}, {'type': 'host', 'key': 'Modell  '}, {'type': 'kernel', 'key': 'Kernel  '},\n" +
-            "    {'type': 'uptime', 'key': 'Laufzeit'}, {'type': 'packages', 'key': 'Pakete  '}, {'type': 'shell', 'key': 'Shell   '},\n" +
-            "    {'type': 'wm', 'key': 'WM      '}, {'type': 'display', 'key': 'Display '}, {'type': 'cpu', 'key': 'CPU     '},\n" +
-            "    {'type': 'gpu', 'key': 'GPU     '}, {'type': 'memory', 'key': 'Speicher'}, {'type': 'disk', 'key': 'Disk    '},\n" +
+            "    {'type': 'os', 'key': 'OS     ', 'format': '{name} {arch}'}, {'type': 'host', 'key': 'Modell ', 'format': '{name}'}, {'type': 'kernel', 'key': 'Kernel ', 'format': '{release}'},\n" +
+            "    {'type': 'uptime', 'key': 'Uptime '}, {'type': 'packages', 'key': 'Pakete '}, {'type': 'shell', 'key': 'Shell  '},\n" +
+            "    {'type': 'wm', 'key': 'WM     ', 'format': '{pretty-name}'}, {'type': 'display', 'key': 'Display', 'format': '{width}x{height} @ {refresh-rate}Hz'}, {'type': 'cpu', 'key': 'CPU    ', 'format': '{name}'},\n" +
+            "    {'type': 'gpu', 'key': 'GPU    ', 'format': '{name}'}, {'type': 'memory', 'key': 'RAM    ', 'format': '{used} / {total} ({percentage})'}, {'type': 'disk', 'key': 'Disk   ', 'format': '{size-used} / {size-total} ({size-percentage})'},\n" +
             "    'break', {'type': 'colors', 'symbol': 'circle'}\n" +
             "  ]\n" +
             "}\n" +
@@ -433,9 +436,30 @@ ShellRoot {
         function toggleMonitor(): void { root.togglePopup("monitor"); }
         function toggleClipboard(): void { root.togglePopup("clipboard"); }
         function toggleUpdates(): void { root.togglePopup("updates"); }
+        function toggleSnapshots(): void { root.togglePopup("snapshots"); }
+        function toggleAgentsPopup(): void { root.togglePopup("agentsPopup"); }
+        function toggleAgents(): void { root.agentsPage = "overview"; root.togglePopup("agents"); }
+        function togglePackages(): void { root.packagesSource = "official"; root.togglePopup("packages"); }
+        function togglePackagesAur(): void { root.packagesSource = "aur"; root.togglePopup("packages"); }
         function toggleCalculator(): void { root.togglePopup("calculator"); }
         function toggleScreenshot(): void { root.togglePopup("screenshot"); }
         function toggleLauncher(): void { root.togglePopup("launcher"); }
+        function switcherNext(): void {
+            if (root.activePopup === "switcher") {
+                switcherPopup.cycle(1);
+            } else {
+                root.switcherStep = 1;
+                root.activePopup = "switcher";
+            }
+        }
+        function switcherPrev(): void {
+            if (root.activePopup === "switcher") {
+                switcherPopup.cycle(-1);
+            } else {
+                root.switcherStep = -1;
+                root.activePopup = "switcher";
+            }
+        }
         function toggleControl(): void { root.togglePopup("control"); }
         function toggleClock(): void { root.togglePopup("clock"); }
         function toggleWeather(): void { root.togglePopup("weather"); }
@@ -696,6 +720,46 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
+        Snapshots {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        AgentsPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Agents {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Packages {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
         Calculator {
             required property var modelData
             screen: modelData
@@ -721,6 +785,11 @@ ShellRoot {
             screen: modelData
             shellRoot: root
         }
+    }
+
+    Switcher {
+        id: switcherPopup
+        shellRoot: root
     }
 
     Variants {

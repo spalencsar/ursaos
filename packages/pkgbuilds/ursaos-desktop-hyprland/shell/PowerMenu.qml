@@ -27,9 +27,9 @@ PanelWindow {
 
     readonly property var actions: [
         { key: "L", icon: "lock",   label: "Sperren",     danger: false, kind: "lock" },
-        { key: "E", icon: "logout", label: "Abmelden",    danger: false, kind: "cmd", cmd: "hyprctl dispatch exit" },
-        { key: "R", icon: "reboot", label: "Neustart",    danger: false, kind: "cmd", cmd: "systemctl reboot" },
-        { key: "S", icon: "power",  label: "Ausschalten", danger: true,  kind: "cmd", cmd: "systemctl poweroff" }
+        { key: "E", icon: "logout", label: "Abmelden",    danger: false, kind: "cmd", cmd: "hyprctl dispatch 'hl.dsp.exit()'" },
+        { key: "R", icon: "reboot", label: "Neustart",    danger: false, kind: "cmd", cmd: "systemctl reboot || systemctl reboot -i" },
+        { key: "S", icon: "power",  label: "Ausschalten", danger: true,  kind: "cmd", cmd: "systemctl poweroff || systemctl poweroff -i" }
     ]
 
     function triggerAction(idx) {

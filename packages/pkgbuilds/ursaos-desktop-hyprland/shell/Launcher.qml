@@ -79,6 +79,51 @@ PanelWindow {
         },
         {
             kind: "cmd",
+            title: "Snapshots öffnen",
+            subtitle: "Btrfs / Snapper & Limine-Bootmenü",
+            tag: "System",
+            glyph: "shield",
+            actionLabel: "Öffnen",
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleSnapshots"
+        },
+        {
+            kind: "cmd",
+            title: "Agenten öffnen",
+            subtitle: "KI-CLIs, Desktop-Apps & lokale Modelle",
+            tag: "KI",
+            glyph: "bot",
+            actionLabel: "Öffnen",
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleAgents"
+        },
+        {
+            kind: "cmd",
+            title: "Store (Pakete)",
+            subtitle: "Pacman, AUR & Flatpak durchsuchen und installieren",
+            tag: "Store",
+            glyph: "grid",
+            actionLabel: "Öffnen",
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos togglePackages"
+        },
+        {
+            kind: "cmd",
+            title: "Pakete installieren (Pacman)",
+            subtitle: "Offizielle Arch/UrsaOS-Repos durchsuchen & installieren",
+            tag: "Pakete",
+            glyph: "search",
+            actionLabel: "Öffnen",
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos togglePackages"
+        },
+        {
+            kind: "cmd",
+            title: "AUR-Pakete installieren (Paru)",
+            subtitle: "AUR durchsuchen (inkl. PKGBUILD-Vorschau)",
+            tag: "AUR",
+            glyph: "search",
+            actionLabel: "Öffnen",
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos togglePackagesAur"
+        },
+        {
+            kind: "cmd",
             title: "Rechner öffnen",
             subtitle: "Standard, Einheiten & Verlauf",
             tag: "Werkzeug",

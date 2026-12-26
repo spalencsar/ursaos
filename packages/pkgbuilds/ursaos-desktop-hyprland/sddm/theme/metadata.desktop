@@ -1,0 +1,14 @@
+[SddmGreeterTheme]
+Name=UrsaOS Taiga
+Name[de]=UrsaOS Taiga
+Description=UrsaOS Hyprland (Taiga) login screen — pure Qt 6, zero KDE dependencies
+Description[de]=UrsaOS-Taiga-Anmeldebildschirm (reines Qt 6, ohne KDE-Abhängigkeit)
+Type=sddm-theme
+Author=UrsaOS contributors
+License=GPL-3.0-or-later
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=ursaos-taiga
+Theme-API=2.0
+QtVersion=6

@@ -98,7 +98,7 @@ QtObject {
     readonly property int fontClock: 12
 
     // Metrics & radii
-    readonly property int barHeight: 34
+    readonly property int barHeight: 38
     readonly property int gapOuter: 10
     readonly property int gapPopup: 8
     readonly property int padSm: 8

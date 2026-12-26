@@ -2854,6 +2854,16 @@ PanelWindow {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
+                                    Text { anchors.centerIn: parent; text: "Pakete verwalten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "packages" }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
+                                    Text { anchors.centerIn: parent; text: "Snapshots verwalten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "snapshots" }
+                                }
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
                                     Text { anchors.centerIn: parent; text: "Wetter-Ort ändern"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "weather" }
                                 }

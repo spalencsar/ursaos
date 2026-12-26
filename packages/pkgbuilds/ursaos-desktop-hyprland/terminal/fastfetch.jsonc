@@ -3,15 +3,16 @@
     "logo": {
         "type": "kitty-direct",
         "source": "/usr/share/ursaos/branding/ursaos-logo.png",
-        "width": 26,
+        "width": 16,
         "padding": {
             "top": 1,
-            "left": 2,
-            "right": 4
+            "left": 1,
+            "right": 3
         }
     },
     "display": {
         "separator": "  ",
+        "disableLinewrap": true,
         "color": {
             "keys": "38;2;93;184;158",
             "title": "38;2;232;236;233",
@@ -30,18 +31,18 @@
             "format": "{#38;2;95;112;106}{user-name}@{host-name}{#}"
         },
         "separator",
-        { "type": "os", "key": "OS      " },
-        { "type": "host", "key": "Modell  " },
-        { "type": "kernel", "key": "Kernel  " },
-        { "type": "uptime", "key": "Laufzeit" },
-        { "type": "packages", "key": "Pakete  " },
-        { "type": "shell", "key": "Shell   " },
-        { "type": "wm", "key": "WM      " },
-        { "type": "display", "key": "Display " },
-        { "type": "cpu", "key": "CPU     " },
-        { "type": "gpu", "key": "GPU     " },
-        { "type": "memory", "key": "Speicher" },
-        { "type": "disk", "key": "Disk    " },
+        { "type": "os", "key": "OS     ", "format": "{name} {arch}" },
+        { "type": "host", "key": "Modell ", "format": "{name}" },
+        { "type": "kernel", "key": "Kernel ", "format": "{release}" },
+        { "type": "uptime", "key": "Uptime " },
+        { "type": "packages", "key": "Pakete " },
+        { "type": "shell", "key": "Shell  " },
+        { "type": "wm", "key": "WM     ", "format": "{pretty-name}" },
+        { "type": "display", "key": "Display", "format": "{width}x{height} @ {refresh-rate}Hz" },
+        { "type": "cpu", "key": "CPU    ", "format": "{name}" },
+        { "type": "gpu", "key": "GPU    ", "format": "{name}" },
+        { "type": "memory", "key": "RAM    ", "format": "{used} / {total} ({percentage})" },
+        { "type": "disk", "key": "Disk   ", "format": "{size-used} / {size-total} ({size-percentage})" },
         "break",
         {
             "type": "colors",

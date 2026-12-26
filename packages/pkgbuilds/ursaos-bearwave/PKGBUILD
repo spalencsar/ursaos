@@ -3,7 +3,7 @@
 # Source-built from upstream BearWave releases (https://github.com/spalencsar/bearwave).
 # Published as ursaos-bearwave on repo.ursaos.dev.
 pkgname=ursaos-bearwave
-pkgver=1.3.0
+pkgver=1.3.2
 pkgrel=1
 pkgdesc='BearWave internet radio (Qt 6) — source-built for UrsaOS'
 arch=('x86_64')
@@ -24,7 +24,7 @@ makedepends=(
 provides=("bearwave=${pkgver}")
 conflicts=('bearwave' 'bearwave-git')
 source=("bearwave-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('54dcc8a6808d5061864721b55ec14752921d4026b32ae8f11a367352f58c47c9')
+sha256sums=('4577ecb8a32eee507818b356a6dae2a15ddf55ba24286a8ff0d53dbfbe77325b')
 
 build() {
   cmake -S "${srcdir}/bearwave-${pkgver}" -B build -G Ninja \

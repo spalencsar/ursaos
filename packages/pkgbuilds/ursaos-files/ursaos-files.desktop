@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Dateien
+Name[en]=Files
+Comment=UrsaOS Dateien — Taiga Dateimanager
+Comment[en]=UrsaOS Files — Taiga file manager
+Exec=ursaos-files %U
+Icon=system-file-manager
+Terminal=false
+Type=Application
+Categories=System;Utility;FileManager;
+MimeType=inode/directory;
+StartupWMClass=ursaos-files

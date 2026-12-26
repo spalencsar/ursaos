@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Taiga AUR TUI installer (fzf + live paru -Si / PKGBUILD preview).
+# Runs strictly as unprivileged user (§3.8 — never installs AUR as root).
+set -euo pipefail
+
+if (( EUID == 0 )); then
+  echo "Fehler: AUR-Pakete dürfen niemals als root installiert werden." >&2
+  exit 1
+fi
+
+if ! command -v fzf >/dev/null 2>&1; then
+  echo "Fehler: 'fzf' ist nicht installiert (sudo pacman -S fzf)." >&2
+  read -r -p "Enter zum Schließen... " _
+  exit 1
+fi
+
+if ! command -v paru >/dev/null 2>&1; then
+  echo "Hinweis: 'paru' ist optional und nicht installiert." >&2
+  read -r -p "Enter zum Schließen... " _
+  exit 1
+fi
+
+mapfile -t pkgs < <(
+  paru -Slqa | fzf \
+    --multi \
+    --reverse \
+    --border=rounded \
+    --prompt='AUR > ' \
+    --header='Tab: Auswahl · Alt-P: Vorschau · Alt-B: PKGBUILD · Alt-J/K: Scrollen · Enter: Installieren' \
+    --preview='paru -Si {1}' \
+    --preview-window='down:65%:wrap:border-rounded' \
+    --bind='alt-p:toggle-preview' \
+    --bind='alt-b:change-preview(paru -Gp {1})' \
+    --bind='alt-B:change-preview(paru -Si {1})' \
+    --bind='alt-j:preview-down' \
+    --bind='alt-k:preview-up' \
+    --color='bg:#101514,bg+:#18201e,fg:#e8ece9,fg+:#e8ece9,hl:#5db89e,hl+:#72cbb2,info:#c9a66b,prompt:#c9a66b,pointer:#5db89e,marker:#c9a66b,spinner:#5db89e,header:#72847e,border:#222f2b,gutter:#101514'
+)
+
+if (( ${#pkgs[@]} == 0 )); then
+  exit 0
+fi
+
+echo
+printf 'Installiere AUR-Pakete (nicht offiziell unterstützt): %s\n\n' "${pkgs[*]}"
+paru -S --needed "${pkgs[@]}"
+echo
+read -r -p "Fertig. Enter zum Schließen... " _

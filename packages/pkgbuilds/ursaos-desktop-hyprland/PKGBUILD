@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=55
+pkgrel=83
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -20,7 +20,8 @@ depends=(
   hyprpolkitagent
   networkmanager-openvpn
   kitty
-  dolphin
+  fzf
+  sddm
   inter-font
   ttf-fira-code
 )
@@ -32,6 +33,10 @@ package() {
     "${pkgdir}/usr/bin/ursaos-hyprland-session"
   install -Dm755 "${startdir}/ursaos-apply-taiga-terminal" \
     "${pkgdir}/usr/bin/ursaos-apply-taiga-terminal"
+  install -Dm755 "${startdir}/ursaos-pkg-install" \
+    "${pkgdir}/usr/bin/ursaos-pkg-install"
+  install -Dm755 "${startdir}/ursaos-aur-install" \
+    "${pkgdir}/usr/bin/ursaos-aur-install"
   install -Dm644 "${startdir}/ursaos-hyprland.desktop" \
     "${pkgdir}/usr/share/wayland-sessions/ursaos-hyprland.desktop"
   install -Dm644 "${startdir}/ursaos-files.desktop" \
@@ -53,6 +58,18 @@ package() {
 
   install -Dm644 "${startdir}/hypr/hyprland.lua" \
     "${pkgdir}/usr/share/ursaos/hypr/hyprland.lua"
+
+  install -Dm644 "${startdir}/sddm/20-ursaos-hyprland.conf" \
+    "${pkgdir}/etc/sddm.conf.d/20-ursaos-hyprland.conf"
+  install -d "${pkgdir}/usr/share/sddm/themes/ursaos-taiga"
+  install -Dm644 "${startdir}/sddm/theme/metadata.desktop" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/metadata.desktop"
+  install -Dm644 "${startdir}/sddm/theme/theme.conf" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/theme.conf"
+  install -Dm644 "${startdir}/sddm/theme/Main.qml" \
+    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/Main.qml"
+  ln -s /usr/share/ursaos/shell/wallpaper/taiga.png \
+    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/background.png"
 
   install -d "${pkgdir}/usr/share/ursaos/shell"
   cp -r "${startdir}/shell/." "${pkgdir}/usr/share/ursaos/shell/"
