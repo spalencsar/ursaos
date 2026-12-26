@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# UrsaOS Starship prompt — linear Taiga / Bear edition.
+
+format = """
+[●](bold accent) $directory$git_branch$git_status$fill$cmd_duration$status$time
+$character"""
+
+palette = "ursaos"
+add_newline = true
+command_timeout = 1000
+
+[palettes.ursaos]
+accent = "#5db89e"
+accent_text = "#0b1915"
+gold = "#c9a66b"
+surface = "#18201e"
+text = "#e8ece9"
+muted = "#8fa09a"
+dim = "#5f706a"
+danger = "#cf6a62"
+
+[directory]
+format = "[$path](bold text)[$read_only](bold danger) "
+read_only = " ro"
+truncation_length = 4
+truncate_to_repo = true
+fish_style_pwd_dir_length = 1
+
+[git_branch]
+symbol = ""
+format = "[·](dim) [$branch](bold gold) "
+
+[git_status]
+format = "([$all_status$ahead_behind](accent) )"
+conflicted = "~${count} "
+ahead = "⇡${count} "
+behind = "⇣${count} "
+diverged = "⇕${ahead_count}/${behind_count} "
+untracked = "?${count} "
+stashed = "*${count} "
+modified = "!${count} "
+staged = "+${count} "
+renamed = "»${count} "
+deleted = "×${count} "
+
+[fill]
+symbol = " "
+
+[cmd_duration]
+min_time = 1500
+format = "[$duration](muted)  "
+
+[status]
+disabled = false
+format = "[exit $status](bold danger)  "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[$time](dim)"
+
+[character]
+success_symbol = "[›](bold accent) "
+error_symbol = "[›](bold danger) "
+vimcmd_symbol = "[‹](bold gold) "

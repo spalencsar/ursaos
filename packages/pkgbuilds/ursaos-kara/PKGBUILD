@@ -1,8 +1,8 @@
 # Maintainer: UrsaOS contributors
 # Upstream: Dhruvesh Surolia <https://github.com/dhruv8sh/kara>
 pkgname=ursaos-kara
-pkgver=1.0.0
-pkgrel=3
+pkgver=1.1.0
+pkgrel=1
 pkgdesc='Kara desktop/workspace pager plasmoid for Plasma 6 (preinstalled on UrsaOS)'
 arch=('x86_64')
 url='https://github.com/dhruv8sh/kara'
@@ -29,7 +29,7 @@ makedepends=(
 provides=('kara')
 conflicts=('kara')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('9cd23ab8e03243f9891f2d01805bcf12a62258f95d4d2917498a5413ea023393')
+sha256sums=('36fde84ad0f6a984f030b057cfa515cd0e0adc83ecaf50763a77cb2efee17aa2')
 
 prepare() {
   cd "kara-${pkgver}"

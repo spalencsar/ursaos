@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=UrsaOS Hyprland (Taiga)
+Comment=UrsaOS Hyprland with Quickshell (Taiga / Bear theme)
+Exec=/usr/bin/ursaos-hyprland-session
+Type=Application
+DesktopNames=Hyprland

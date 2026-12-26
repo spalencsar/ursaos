@@ -1,0 +1,19 @@
+singleton Theme 1.0 Theme.qml
+Icon 1.0 Icon.qml
+Background 1.0 Background.qml
+Bar 1.0 Bar.qml
+AboutPopup 1.0 AboutPopup.qml
+Settings 1.0 Settings.qml
+Monitor 1.0 Monitor.qml
+Clipboard 1.0 Clipboard.qml
+Updates 1.0 Updates.qml
+Calculator 1.0 Calculator.qml
+Screenshot 1.0 Screenshot.qml
+ClockPopup 1.0 ClockPopup.qml
+WeatherPopup 1.0 WeatherPopup.qml
+ControlCenter 1.0 ControlCenter.qml
+Launcher 1.0 Launcher.qml
+Osd 1.0 Osd.qml
+Notifications 1.0 Notifications.qml
+PowerMenu 1.0 PowerMenu.qml
+LockScreen 1.0 LockScreen.qml

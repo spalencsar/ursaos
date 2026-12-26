@@ -1,0 +1,759 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// UrsaOS Quickshell root — modular Taiga / Bear desktop shell for Hyprland.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "."
+
+ShellRoot {
+    id: root
+
+    // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "settings" | "weather"
+    property string activePopup: ""
+    property bool locked: false
+
+    // Shared live Theme & Wallpaper state
+    property string wallpaperPath: "/usr/share/ursaos/shell/wallpaper/taiga.png"
+
+    function setTheme(id) {
+        var p = Theme.applyPalette(id);
+        function rgb(hex) {
+            var h = String(hex || "#000000").replace("#", "");
+            return parseInt(h.slice(0, 2), 16) + ";" + parseInt(h.slice(2, 4), 16) + ";" + parseInt(h.slice(4, 6), 16);
+        }
+        var accRgb = rgb(p.accent);
+        var txtRgb = rgb(p.text);
+        var dimRgb = rgb(p.textDim);
+        var brdRgb = rgb(p.border);
+        var py =
+            "import json, os\n" +
+            "home = os.path.expanduser('~')\n" +
+            "os.makedirs(home + '/.local/state/ursaos', exist_ok=True)\n" +
+            "json.dump({'theme': '" + Theme.themeId + "'}, open(home + '/.local/state/ursaos/theme.json', 'w'))\n" +
+            "os.makedirs(home + '/.local/state/omarchy/current/theme', exist_ok=True)\n" +
+            "toml = (\n" +
+            "  'accent = \"" + p.accent + "\"\\n'\n" +
+            "  'background = \"" + p.bg + "\"\\n'\n" +
+            "  'foreground = \"" + p.text + "\"\\n'\n" +
+            "  'muted = \"" + p.textDim + "\"\\n'\n" +
+            "  'border = \"" + p.border + "\"\\n'\n" +
+            "  'selection = \"" + p.surfaceActive + "\"\\n'\n" +
+            "  'selection_foreground = \"" + p.text + "\"\\n'\n" +
+            ")\n" +
+            "open(home + '/.local/state/omarchy/current/theme/colors.toml', 'w').write(toml)\n" +
+            // Kitty live palette
+            "os.makedirs(home + '/.config/kitty', exist_ok=True)\n" +
+            "kconf = (\n" +
+            "  'foreground " + p.text + "\\n'\n" +
+            "  'background " + p.bg + "\\n'\n" +
+            "  'selection_background " + p.accent + "\\n'\n" +
+            "  'selection_foreground " + p.accentText + "\\n'\n" +
+            "  'cursor " + p.accent + "\\n'\n" +
+            "  'cursor_text_color " + p.accentText + "\\n'\n" +
+            "  'url_color " + p.gold + "\\n'\n" +
+            "  'active_border_color " + p.accent + "\\n'\n" +
+            "  'inactive_border_color " + p.border + "\\n'\n" +
+            "  'active_tab_background " + p.accent + "\\n'\n" +
+            "  'active_tab_foreground " + p.accentText + "\\n'\n" +
+            "  'inactive_tab_background " + p.surface + "\\n'\n" +
+            "  'inactive_tab_foreground " + p.textMuted + "\\n'\n" +
+            "  'tab_bar_background " + p.bg + "\\n'\n" +
+            "  'color0 " + p.surface + "\\n'\n" +
+            "  'color8 " + p.textDim + "\\n'\n" +
+            "  'color1 " + Theme.danger + "\\n'\n" +
+            "  'color9 " + Theme.danger + "\\n'\n" +
+            "  'color2 " + p.accent + "\\n'\n" +
+            "  'color10 " + p.accent + "\\n'\n" +
+            "  'color3 " + p.gold + "\\n'\n" +
+            "  'color11 " + p.gold + "\\n'\n" +
+            "  'color4 " + p.accent + "\\n'\n" +
+            "  'color12 " + p.accent + "\\n'\n" +
+            "  'color5 " + p.gold + "\\n'\n" +
+            "  'color13 " + p.gold + "\\n'\n" +
+            "  'color6 " + p.accent + "\\n'\n" +
+            "  'color14 " + p.accent + "\\n'\n" +
+            "  'color7 " + p.textMuted + "\\n'\n" +
+            "  'color15 " + p.text + "\\n'\n" +
+            ")\n" +
+            "open(home + '/.config/kitty/ursaos-colors.conf', 'w').write(kconf)\n" +
+            // Starship live linear prompt
+            "star = '''format = \"\"\"\n" +
+            "[●](bold accent) $directory$git_branch$git_status$fill$cmd_duration$status$time\n" +
+            "$character\"\"\"\n" +
+            "palette = \"ursaos\"\n" +
+            "add_newline = true\n" +
+            "command_timeout = 1000\n\n" +
+            "[palettes.ursaos]\n" +
+            "accent = \"" + p.accent + "\"\n" +
+            "accent_text = \"" + p.accentText + "\"\n" +
+            "gold = \"" + p.gold + "\"\n" +
+            "surface = \"" + p.surface + "\"\n" +
+            "text = \"" + p.text + "\"\n" +
+            "muted = \"" + p.textMuted + "\"\n" +
+            "dim = \"" + p.textDim + "\"\n" +
+            "danger = \"" + Theme.danger + "\"\n\n" +
+            "[directory]\nformat = \"[$path](bold text)[$read_only](bold danger) \"\nread_only = \" ro\"\ntruncation_length = 4\ntruncate_to_repo = true\nfish_style_pwd_dir_length = 1\n\n" +
+            "[git_branch]\nsymbol = \"\"\nformat = \"[·](dim) [$branch](bold gold) \"\n\n" +
+            "[git_status]\nformat = \"([$all_status$ahead_behind](accent) )\"\n\n" +
+            "[fill]\nsymbol = \" \"\n\n" +
+            "[cmd_duration]\nmin_time = 1500\nformat = \"[$duration](muted)  \"\n\n" +
+            "[status]\ndisabled = false\nformat = \"[exit $status](bold danger)  \"\n\n" +
+            "[time]\ndisabled = false\ntime_format = \"%H:%M\"\nformat = \"[$time](dim)\"\n\n" +
+            "[character]\nsuccess_symbol = \"[›](bold accent) \"\nerror_symbol = \"[›](bold danger) \"\nvimcmd_symbol = \"[‹](bold gold) \"\n'''\n" +
+            "open(home + '/.config/starship.toml', 'w').write(star)\n" +
+            // Fish live syntax highlighting
+            "os.makedirs(home + '/.config/fish/conf.d', exist_ok=True)\n" +
+            "fish = (\n" +
+            "  'set -g fish_color_normal " + p.text.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_command " + p.accent.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_keyword " + p.gold.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_param " + p.text.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_option " + p.gold.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_quote " + p.gold.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_comment " + p.textDim.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_autosuggestion " + p.textDim.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_error " + String(Theme.danger).replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_redirection " + p.textMuted.replace('#','') + "\\n'\n" +
+            "  'set -g fish_color_operator " + p.accent.replace('#','') + "\\n'\n" +
+            ")\n" +
+            "open(home + '/.config/fish/conf.d/ursaos-theme.fish', 'w').write(fish)\n" +
+            // Fastfetch live theme
+            "os.makedirs(home + '/.config/fastfetch', exist_ok=True)\n" +
+            "ff = {\n" +
+            "  'logo': {'type': 'kitty-direct', 'source': '/usr/share/ursaos/branding/ursaos-logo.png', 'width': 26, 'padding': {'top': 1, 'left': 2, 'right': 4}},\n" +
+            "  'display': {'separator': '  ', 'color': {'keys': '38;2;" + accRgb + "', 'title': '38;2;" + txtRgb + "', 'output': '38;2;" + txtRgb + "', 'separator': '38;2;" + brdRgb + "'}},\n" +
+            "  'modules': [\n" +
+            "    'break',\n" +
+            "    {'type': 'custom', 'format': '{#38;2;" + txtRgb + "}UrsaOS{#}  {#38;2;" + accRgb + "}" + p.label + "{#}'},\n" +
+            "    {'type': 'title', 'format': '{#38;2;" + dimRgb + "}{user-name}@{host-name}{#}'},\n" +
+            "    'separator',\n" +
+            "    {'type': 'os', 'key': 'OS      '}, {'type': 'host', 'key': 'Modell  '}, {'type': 'kernel', 'key': 'Kernel  '},\n" +
+            "    {'type': 'uptime', 'key': 'Laufzeit'}, {'type': 'packages', 'key': 'Pakete  '}, {'type': 'shell', 'key': 'Shell   '},\n" +
+            "    {'type': 'wm', 'key': 'WM      '}, {'type': 'display', 'key': 'Display '}, {'type': 'cpu', 'key': 'CPU     '},\n" +
+            "    {'type': 'gpu', 'key': 'GPU     '}, {'type': 'memory', 'key': 'Speicher'}, {'type': 'disk', 'key': 'Disk    '},\n" +
+            "    'break', {'type': 'colors', 'symbol': 'circle'}\n" +
+            "  ]\n" +
+            "}\n" +
+            "open(home + '/.config/fastfetch/config.jsonc', 'w').write(json.dumps(ff, indent=2) + '\\n')\n";
+        Quickshell.execDetached(["python3", "-c", py]);
+        Quickshell.execDetached(["sh", "-c", "hyprctl keyword general:col.active_border '" + p.hyprBorder + "' >/dev/null 2>&1; hyprctl keyword general:col.inactive_border '" + p.hyprInactive + "' >/dev/null 2>&1; pkill -USR1 kitty >/dev/null 2>&1 || true"]);
+    }
+
+    function setWallpaper(path) {
+        var wp = String(path || "").trim();
+        if (!wp) return;
+        root.wallpaperPath = wp;
+        var py =
+            "import os, sys\n" +
+            "os.makedirs(os.path.expanduser('~/.local/state/ursaos'), exist_ok=True)\n" +
+            "open(os.path.expanduser('~/.local/state/ursaos/wallpaper.txt'), 'w').write(sys.argv[1])\n";
+        Quickshell.execDetached(["python3", "-c", py, wp]);
+    }
+
+    Process {
+        id: loadAppearanceProc
+        running: true
+        command: [
+            "python3", "-c",
+            "import json, os\n" +
+            "th = 'taiga'\n" +
+            "tp = os.path.expanduser('~/.local/state/ursaos/theme.json')\n" +
+            "if os.path.isfile(tp):\n" +
+            "    try: th = json.load(open(tp)).get('theme', 'taiga')\n" +
+            "    except Exception: pass\n" +
+            "wp = '/usr/share/ursaos/shell/wallpaper/taiga.png'\n" +
+            "wpp = os.path.expanduser('~/.local/state/ursaos/wallpaper.txt')\n" +
+            "if os.path.isfile(wpp):\n" +
+            "    try:\n" +
+            "        cand = open(wpp).read().strip()\n" +
+            "        if cand and os.path.isfile(cand): wp = cand\n" +
+            "    except Exception: pass\n" +
+            "print(json.dumps({'theme': th, 'wallpaper': wp}))\n"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    if (d.theme) Theme.applyPalette(d.theme);
+                    if (d.wallpaper) root.wallpaperPath = d.wallpaper;
+                } catch (e) {}
+            }
+        }
+    }
+
+    // Shared OSD state (volume / brightness pill)
+    property bool osdVisible: false
+    property string osdKind: "volume"
+    property string osdLabel: "Lautstärke"
+    property int osdValue: 0
+    property bool osdMuted: false
+    property bool statusInitialized: false
+
+    function triggerOsd(kind, label, value, muted) {
+        root.osdKind = kind;
+        root.osdLabel = label;
+        root.osdValue = value;
+        root.osdMuted = muted;
+        root.osdVisible = true;
+        osdHideTimer.restart();
+    }
+
+    Timer {
+        id: osdHideTimer
+        interval: 1600
+        repeat: false
+        onTriggered: root.osdVisible = false
+    }
+
+    // Live Weather state (Open-Meteo, no API key required)
+    property bool weatherReady: false
+    property bool weatherConfigured: true
+    property string weatherCity: ""
+    property int weatherTemp: 0
+    property int weatherFeels: 0
+    property int weatherWind: 0
+    property int weatherHumidity: 0
+    property string weatherIcon: "cloud"
+    property string weatherDesc: "Lade Wetter …"
+    property string weatherUpdated: ""
+    property var weatherDays: []
+    property var weatherSearchResults: []
+    property bool weatherSearching: false
+    property string weatherSearchError: ""
+    property string pendingGeoQuery: ""
+    property var pendingWeatherLoc: null
+
+    function weatherIconFor(code, isDay) {
+        if (code === 0) return isDay ? "sun" : "moon";
+        if (code === 1 || code === 2) return isDay ? "cloud-sun" : "cloud";
+        if (code === 3) return "cloud";
+        if (code === 45 || code === 48) return "cloud-fog";
+        if (code >= 51 && code <= 67) return "cloud-rain";
+        if (code >= 71 && code <= 77) return "cloud-snow";
+        if (code >= 80 && code <= 82) return "cloud-rain";
+        if (code >= 85 && code <= 86) return "cloud-snow";
+        if (code >= 95) return "cloud-lightning";
+        return "cloud";
+    }
+
+    function weatherDescFor(code) {
+        if (code === 0) return "Klar";
+        if (code === 1) return "Meist klar";
+        if (code === 2) return "Leicht bewölkt";
+        if (code === 3) return "Bedeckt";
+        if (code === 45 || code === 48) return "Nebel";
+        if (code >= 51 && code <= 57) return "Nieselregen";
+        if (code >= 61 && code <= 67) return "Regen";
+        if (code >= 71 && code <= 77) return "Schneefall";
+        if (code >= 80 && code <= 82) return "Regenschauer";
+        if (code >= 85 && code <= 86) return "Schneeschauer";
+        if (code >= 95) return "Gewitter";
+        return "Wechselhaft";
+    }
+
+    function refreshWeather() {
+        if (!weatherProc.running) {
+            weatherProc.running = true;
+        }
+    }
+
+    function searchWeatherLocation(query) {
+        var q = (query || "").trim();
+        root.weatherSearchError = "";
+        if (q.length < 2) {
+            root.weatherSearchResults = [];
+            root.weatherSearching = false;
+            return;
+        }
+        root.pendingGeoQuery = q;
+        root.weatherSearching = true;
+        if (!geoSearchProc.running) {
+            geoSearchProc.running = true;
+        }
+    }
+
+    function setWeatherLocation(name, latitude, longitude, subtitle) {
+        root.pendingWeatherLoc = {
+            name: String(name || ""),
+            latitude: Number(latitude),
+            longitude: Number(longitude),
+            country: String(subtitle || "")
+        };
+        if (!saveWeatherLocProc.running) {
+            saveWeatherLocProc.running = true;
+        }
+    }
+
+    Process {
+        id: weatherProc
+        command: [
+            "python3", "-c",
+            "import json, os, urllib.request\n" +
+            "loc = None\n" +
+            "for p in (os.path.expanduser('~/.local/state/ursaos/weather.json'), os.path.expanduser('~/.local/state/omarchy/settings/weather.json')):\n" +
+            "    if os.path.exists(p):\n" +
+            "        try:\n" +
+            "            cand = json.load(open(p))\n" +
+            "            if isinstance(cand, dict) and 'latitude' in cand and 'longitude' in cand:\n" +
+            "                loc = cand; break\n" +
+            "        except Exception: pass\n" +
+            "if loc is None:\n" +
+            "    print(json.dumps({'_unconfigured': True}))\n" +
+            "else:\n" +
+            "    url = f\"https://api.open-meteo.com/v1/forecast?latitude={loc['latitude']}&longitude={loc['longitude']}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5\"\n" +
+            "    req = urllib.request.Request(url, headers={'User-Agent': 'UrsaOS-Taiga/0.1'})\n" +
+            "    data = json.loads(urllib.request.urlopen(req, timeout=8).read().decode())\n" +
+            "    data['_city'] = loc.get('name', 'Unbekannter Ort')\n" +
+            "    print(json.dumps(data))\n"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    if (!d) return;
+                    if (d._unconfigured) {
+                        root.weatherConfigured = false;
+                        root.weatherReady = false;
+                        root.weatherCity = "";
+                        root.weatherDesc = "Kein Ort gewählt";
+                        root.weatherDays = [];
+                        root.weatherUpdated = "";
+                        return;
+                    }
+                    if (!d.current) return;
+                    root.weatherConfigured = true;
+                    root.weatherCity = d._city || "Unbekannter Ort";
+                    root.weatherTemp = Math.round(d.current.temperature_2m);
+                    root.weatherFeels = Math.round(d.current.apparent_temperature);
+                    root.weatherWind = Math.round(d.current.wind_speed_10m);
+                    root.weatherHumidity = Math.round(d.current.relative_humidity_2m);
+                    var isDay = d.current.is_day === 1;
+                    root.weatherIcon = root.weatherIconFor(d.current.weather_code, isDay);
+                    root.weatherDesc = root.weatherDescFor(d.current.weather_code);
+                    var dayNames = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+                    var outDays = [];
+                    if (d.daily && d.daily.time) {
+                        for (var i = 0; i < Math.min(5, d.daily.time.length); i++) {
+                            var dt = new Date(d.daily.time[i] + "T12:00:00");
+                            outDays.push({
+                                day: i === 0 ? "Heute" : dayNames[dt.getDay()],
+                                icon: root.weatherIconFor(d.daily.weather_code[i], true),
+                                max: Math.round(d.daily.temperature_2m_max[i]),
+                                min: Math.round(d.daily.temperature_2m_min[i])
+                            });
+                        }
+                    }
+                    root.weatherDays = outDays;
+                    var now = new Date();
+                    root.weatherUpdated = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+                    root.weatherReady = true;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: geoSearchProc
+        command: [
+            "python3", "-c",
+            "import json, sys, urllib.parse, urllib.request\n" +
+            "q = sys.argv[1]\n" +
+            "params = urllib.parse.urlencode({'name': q, 'count': 6, 'language': 'de', 'format': 'json'})\n" +
+            "url = 'https://geocoding-api.open-meteo.com/v1/search?' + params\n" +
+            "try:\n" +
+            "    req = urllib.request.Request(url, headers={'User-Agent': 'UrsaOS-Taiga/0.1'})\n" +
+            "    data = json.loads(urllib.request.urlopen(req, timeout=6).read().decode())\n" +
+            "    out = []\n" +
+            "    for r in data.get('results') or []:\n" +
+            "        parts = [p for p in (r.get('admin1'), r.get('country')) if p]\n" +
+            "        out.append({'name': r.get('name', ''), 'subtitle': ', '.join(parts), 'latitude': r.get('latitude'), 'longitude': r.get('longitude')})\n" +
+            "    print(json.dumps({'ok': True, 'results': out}))\n" +
+            "except Exception as e:\n" +
+            "    print(json.dumps({'ok': False, 'error': str(e)}))\n",
+            root.pendingGeoQuery
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    root.weatherSearching = false;
+                    if (d && d.ok) {
+                        root.weatherSearchResults = d.results || [];
+                        root.weatherSearchError = "";
+                    } else {
+                        root.weatherSearchResults = [];
+                        root.weatherSearchError = "Suche fehlgeschlagen";
+                    }
+                } catch (e) {
+                    root.weatherSearching = false;
+                    root.weatherSearchError = "Suche fehlgeschlagen";
+                }
+            }
+        }
+        onExited: {
+            root.weatherSearching = false;
+        }
+    }
+
+    Process {
+        id: saveWeatherLocProc
+        command: [
+            "python3", "-c",
+            "import json, os, sys\n" +
+            "p = os.path.expanduser('~/.local/state/ursaos/weather.json')\n" +
+            "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+            "tmp = p + '.tmp'\n" +
+            "with open(tmp, 'w', encoding='utf-8') as f:\n" +
+            "    json.dump(json.loads(sys.argv[1]), f, ensure_ascii=False, indent=2)\n" +
+            "os.replace(tmp, p)\n",
+            JSON.stringify(root.pendingWeatherLoc || {})
+        ]
+        onExited: function(code) {
+            if (code === 0) {
+                root.weatherConfigured = true;
+                root.weatherSearchResults = [];
+                root.refreshWeather();
+            }
+        }
+    }
+
+    Timer {
+        interval: 900000 // 15 min
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshWeather()
+    }
+
+    // IPC so Hyprland keybinds can toggle the Taiga shell cleanly
+    IpcHandler {
+        target: "ursaos"
+        function toggleAbout(): void { root.togglePopup("about"); }
+        function toggleSettings(): void { root.togglePopup("settings"); }
+        function toggleMonitor(): void { root.togglePopup("monitor"); }
+        function toggleClipboard(): void { root.togglePopup("clipboard"); }
+        function toggleUpdates(): void { root.togglePopup("updates"); }
+        function toggleCalculator(): void { root.togglePopup("calculator"); }
+        function toggleScreenshot(): void { root.togglePopup("screenshot"); }
+        function toggleLauncher(): void { root.togglePopup("launcher"); }
+        function toggleControl(): void { root.togglePopup("control"); }
+        function toggleClock(): void { root.togglePopup("clock"); }
+        function toggleWeather(): void { root.togglePopup("weather"); }
+        function togglePower(): void { root.togglePopup("power"); }
+        function lock(): void { root.activePopup = ""; root.locked = true; }
+        function closeAll(): void { root.activePopup = ""; }
+        function showVolumeOsd(): void {
+            root.refreshStatus();
+            root.triggerOsd("volume", root.volumeMuted ? "Stumm" : "Lautstärke", root.volumePercent, root.volumeMuted);
+        }
+        function showBrightnessOsd(): void {
+            root.refreshStatus();
+            root.triggerOsd("brightness", "Helligkeit", root.brightnessPercent, false);
+        }
+    }
+
+    // Shared live system state (polled cleanly via Process)
+    property bool wifiHwPresent: true
+    property bool wifiEnabled: false
+    property bool wifiConnected: false
+    property bool ethConnected: false
+    property string netType: "none" // "wifi" | "ethernet" | "none"
+    property string wifiName: ""
+    property string ethName: ""
+    property bool btEnabled: false
+    property int volumePercent: 50
+    property bool volumeMuted: false
+    property int micPercent: 100
+    property bool micMuted: false
+    property int brightnessPercent: 75
+    property string powerProfile: "balanced"
+    property int batteryPercent: -1
+    property bool batteryCharging: false
+    property bool dndEnabled: false
+    // Media (MPRIS via playerctl)
+    property bool mediaActive: false
+    property bool mediaPlaying: false
+    property string mediaTitle: ""
+    property string mediaArtist: ""
+
+    function togglePopup(name) {
+        root.activePopup = (root.activePopup === name) ? "" : name;
+        if (root.activePopup === "control") {
+            root.refreshStatus();
+        }
+    }
+
+    function runCmd(cmd) {
+        Quickshell.execDetached(["sh", "-c", "export LC_ALL=C; " + cmd]);
+        quickRefresh.restart();
+    }
+
+    function refreshStatus() {
+        if (!statusProc.running) {
+            statusProc.running = true;
+        }
+    }
+
+    Process {
+        id: statusProc
+        command: [
+            "sh", "-c",
+            "LC_ALL=C nmcli -t -f WIFI-HW,WIFI general status 2>/dev/null | awk -F: '{print \"WIFIHW=\" $1; print \"WIFI=\" $2}';" +
+            "echo SSID=$(LC_ALL=C nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1==\"yes\"{print $2; exit}');" +
+            "echo WIFISTATE=$(LC_ALL=C nmcli -t -f TYPE,STATE device status 2>/dev/null | awk -F: '$1==\"wifi\"{print $2; exit}');" +
+            "echo ETHCONN=$(LC_ALL=C nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null | awk -F: '$1==\"ethernet\" && $2==\"connected\"{print $3; exit}');" +
+            "echo BT=$(LC_ALL=C bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}');" +
+            "echo VOL=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null);" +
+            "echo MIC=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null);" +
+            "echo BRI=$(LC_ALL=C brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}');" +
+            "echo PROF=$(LC_ALL=C powerprofilesctl get 2>/dev/null || echo balanced);" +
+            "echo BAT=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1);" +
+            "echo BATS=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1);" +
+            "echo MSTAT=$(LC_ALL=C playerctl status 2>/dev/null || echo none);" +
+            "echo MTITLE=$(LC_ALL=C playerctl metadata title 2>/dev/null | head -n1);" +
+            "echo MARTIST=$(LC_ALL=C playerctl metadata artist 2>/dev/null | head -n1);"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var s = line.trim();
+                if (s.indexOf("WIFIHW=") === 0) {
+                    root.wifiHwPresent = (s.substring(7) === "enabled");
+                } else if (s.indexOf("WIFI=") === 0) {
+                    root.wifiEnabled = (s.substring(5) === "enabled");
+                } else if (s.indexOf("SSID=") === 0) {
+                    root.wifiName = s.substring(5);
+                } else if (s.indexOf("WIFISTATE=") === 0) {
+                    root.wifiConnected = (s.substring(10) === "connected");
+                } else if (s.indexOf("ETHCONN=") === 0) {
+                    var ec = s.substring(8);
+                    root.ethName = ec;
+                    root.ethConnected = (ec.length > 0);
+                    root.netType = root.wifiConnected ? "wifi" : (root.ethConnected ? "ethernet" : "none");
+                } else if (s.indexOf("BT=") === 0) {
+                    root.btEnabled = (s.substring(3) === "yes");
+                } else if (s.indexOf("VOL=") === 0) {
+                    var v = s.substring(4);
+                    var newMuted = (v.indexOf("MUTED") !== -1);
+                    var m = v.match(/([0-9]+\.[0-9]+)/);
+                    var newVol = m ? Math.round(parseFloat(m[1]) * 100) : root.volumePercent;
+                    if (root.statusInitialized && (newVol !== root.volumePercent || newMuted !== root.volumeMuted) && root.activePopup !== "control") {
+                        root.triggerOsd("volume", newMuted ? "Stumm" : "Lautstärke", newVol, newMuted);
+                    }
+                    root.volumeMuted = newMuted;
+                    root.volumePercent = newVol;
+                } else if (s.indexOf("MIC=") === 0) {
+                    var mv = s.substring(4);
+                    root.micMuted = (mv.indexOf("MUTED") !== -1);
+                    var mm = mv.match(/([0-9]+\.[0-9]+)/);
+                    if (mm) root.micPercent = Math.round(parseFloat(mm[1]) * 100);
+                } else if (s.indexOf("MSTAT=") === 0) {
+                    var ms = s.substring(6).trim();
+                    root.mediaActive = (ms === "Playing" || ms === "Paused");
+                    root.mediaPlaying = (ms === "Playing");
+                } else if (s.indexOf("MTITLE=") === 0) {
+                    root.mediaTitle = s.substring(7);
+                } else if (s.indexOf("MARTIST=") === 0) {
+                    root.mediaArtist = s.substring(8);
+                } else if (s.indexOf("BRI=") === 0) {
+                    var br = s.substring(4);
+                    if (br.length > 0) {
+                        var newBri = Math.max(1, Math.min(100, parseInt(br, 10)));
+                        if (root.statusInitialized && newBri !== root.brightnessPercent && root.activePopup !== "control") {
+                            root.triggerOsd("brightness", "Helligkeit", newBri, false);
+                        }
+                        root.brightnessPercent = newBri;
+                    }
+                } else if (s.indexOf("PROF=") === 0) {
+                    var p = s.substring(5);
+                    if (p.length > 0) root.powerProfile = p;
+                } else if (s.indexOf("BAT=") === 0) {
+                    var b = s.substring(4);
+                    root.batteryPercent = b.length > 0 ? parseInt(b, 10) : -1;
+                } else if (s.indexOf("BATS=") === 0) {
+                    root.batteryCharging = (s.substring(5) === "Charging");
+                    root.statusInitialized = true;
+                }
+            }
+        }
+    }
+
+    Timer {
+        id: quickRefresh
+        interval: 300
+        repeat: false
+        onTriggered: root.refreshStatus()
+    }
+
+    Timer {
+        id: pollTimer
+        interval: root.activePopup === "control" ? 2500 : 8000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.refreshStatus()
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Background {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Bar {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        ClockPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        WeatherPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        ControlCenter {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        AboutPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Settings {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Monitor {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Clipboard {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Updates {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Calculator {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Screenshot {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Launcher {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Osd {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Notifications {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        PowerMenu {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    LockScreen {
+        shellRoot: root
+    }
+}

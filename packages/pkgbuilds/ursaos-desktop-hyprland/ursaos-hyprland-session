@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Launch UrsaOS Hyprland session (Hyprland 0.57+ Lua config).
+set -eu
+
+cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+if [[ ! -f "${cfg_dir}/hyprland.lua" ]]; then
+  mkdir -p "${cfg_dir}"
+  cp /usr/share/ursaos/hypr/hyprland.lua "${cfg_dir}/hyprland.lua"
+fi
+
+exec Hyprland

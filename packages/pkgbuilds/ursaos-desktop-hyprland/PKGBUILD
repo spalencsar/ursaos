@@ -1,0 +1,72 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-desktop-hyprland
+pkgver=0.1.0
+pkgrel=55
+pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  ursaos-base
+  hyprland
+  quickshell
+  xdg-desktop-portal-hyprland
+  wl-clipboard
+  cliphist
+  grim
+  slurp
+  brightnessctl
+  playerctl
+  hyprpolkitagent
+  networkmanager-openvpn
+  kitty
+  dolphin
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-hyprland-session" \
+    "${pkgdir}/usr/bin/ursaos-hyprland-session"
+  install -Dm755 "${startdir}/ursaos-apply-taiga-terminal" \
+    "${pkgdir}/usr/bin/ursaos-apply-taiga-terminal"
+  install -Dm644 "${startdir}/ursaos-hyprland.desktop" \
+    "${pkgdir}/usr/share/wayland-sessions/ursaos-hyprland.desktop"
+  install -Dm644 "${startdir}/ursaos-files.desktop" \
+    "${pkgdir}/usr/share/ursaos/applications/io.github.spalencsar.OmarchyFiles.desktop"
+  install -Dm644 "${startdir}/udev/90-ursaos-backlight.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/90-ursaos-backlight.rules"
+
+  install -d "${pkgdir}/usr/share/ursaos/themes/taiga"
+  install -Dm644 "${startdir}/theme/colors.toml" \
+    "${pkgdir}/usr/share/ursaos/themes/taiga/colors.toml"
+
+  install -d "${pkgdir}/usr/share/ursaos/taiga-terminal"
+  install -Dm644 "${startdir}/terminal/kitty.conf" \
+    "${pkgdir}/usr/share/ursaos/taiga-terminal/kitty.conf"
+  install -Dm644 "${startdir}/terminal/starship.toml" \
+    "${pkgdir}/usr/share/ursaos/taiga-terminal/starship.toml"
+  install -Dm644 "${startdir}/terminal/fastfetch.jsonc" \
+    "${pkgdir}/usr/share/ursaos/taiga-terminal/fastfetch.jsonc"
+
+  install -Dm644 "${startdir}/hypr/hyprland.lua" \
+    "${pkgdir}/usr/share/ursaos/hypr/hyprland.lua"
+
+  install -d "${pkgdir}/usr/share/ursaos/shell"
+  cp -r "${startdir}/shell/." "${pkgdir}/usr/share/ursaos/shell/"
+  find "${pkgdir}/usr/share/ursaos/shell" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/shell" -type f -exec chmod 644 {} +
+
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/doc/${pkgname}/README.md" << 'EOF'
+# UrsaOS · Hyprland + Quickshell (Taiga / Bear)
+
+Modular pure-QML Quickshell desktop shell for Hyprland with the UrsaOS
+**Taiga / Bear** design system (`#101514` pine-moss anthracite, `#5db89e`
+ice-mint accent, `#c9a66b` moss-gold signature, `Inter` / `Fira Code`).
+
+Select **UrsaOS Hyprland (Taiga)** in SDDM. Plasma remains untouched as a
+separate session fallback.
+EOF
+}

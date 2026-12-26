@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Apply UrsaOS Taiga / Bear terminal theme (Kitty, Starship, Fastfetch).
+set -eu
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+src=/usr/share/ursaos/taiga-terminal
+
+apply_file() {
+  local name="$1" dest="$2"
+  mkdir -p "$(dirname "${dest}")"
+  if [[ -f "${dest}" && ! -f "${dest}.pre-taiga" ]]; then
+    cp -a "${dest}" "${dest}.pre-taiga"
+  fi
+  cp "${src}/${name}" "${dest}"
+}
+
+apply_file kitty.conf "${cfg}/kitty/kitty.conf"
+apply_file starship.toml "${cfg}/starship.toml"
+apply_file fastfetch.jsonc "${cfg}/fastfetch/config.jsonc"
+
+# Live colors.toml for omarchy-files (and future UrsaOS theme-aware apps).
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}"
+mkdir -p "${state_dir}/omarchy/current/theme"
+cp /usr/share/ursaos/themes/taiga/colors.toml "${state_dir}/omarchy/current/theme/colors.toml"
+
+# Calm Papirus-Dark icon theme for GTK/Qt apps under Hyprland (keeps Plasma untouched if separate).
+mkdir -p "${cfg}/gtk-3.0" "${cfg}/gtk-4.0"
+for gtkf in "${cfg}/gtk-3.0/settings.ini" "${cfg}/gtk-4.0/settings.ini"; do
+  if [[ -f "${gtkf}" ]]; then
+    grep -q '^gtk-icon-theme-name=' "${gtkf}" \
+      && sed -i 's|^gtk-icon-theme-name=.*|gtk-icon-theme-name=Papirus-Dark|' "${gtkf}" \
+      || printf '\ngtk-icon-theme-name=Papirus-Dark\n' >> "${gtkf}"
+  else
+    printf '[Settings]\ngtk-icon-theme-name=Papirus-Dark\ngtk-application-prefer-dark-theme=1\n' > "${gtkf}"
+  fi
+done
+if command -v gsettings >/dev/null 2>&1; then
+  gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' >/dev/null 2>&1 || true
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' >/dev/null 2>&1 || true
+fi
+
+# Override Omarchy Files desktop entry so every launcher shows "Dateien" / "Files".
+mkdir -p "${HOME}/.local/share/applications"
+cp /usr/share/ursaos/applications/io.github.spalencsar.OmarchyFiles.desktop \
+  "${HOME}/.local/share/applications/io.github.spalencsar.OmarchyFiles.desktop"
