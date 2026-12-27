@@ -3,6 +3,16 @@
 All notable project changes will be documented in this file. UrsaOS has not
 made a stable release yet; published builds are development previews.
 
+## Unreleased — Taiga Pre-Alpha
+
+- Taiga (Hyprland + Quickshell) is the sole active development line and will
+  replace Plasma. Beta 3 remains the last KDE Plasma Beta. Niri/DMS is retired.
+- Added source for a direct console installer ISO and whole-disk installer
+  prototype with optional LUKS2, offline filesystem copy and installed Limine.
+  Its ISO build and full installation have not yet been verified.
+- Taiga defaults to Paru/AUR; BearHub and BearWave are excluded from its
+  automatic installation. AUR packages remain user initiated.
+
 ## v0.1.0-beta.3 — 2026-08-18
 
 ### Changed

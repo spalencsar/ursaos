@@ -10,6 +10,14 @@
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
 > - `ursaos-taiga-boot` **`0.1.0-4`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
 > - KDE/Plasma (`240` Pakete) und `ursaos-bearhub` (`14` Pakete, `papirus-icon-theme` explizit geschützt) sind auf `macbook` entfernt; SDDM läuft KDE-frei über `DisplayServer=x11` + `ursaos-taiga`.
+>
+> Diese Liste beschreibt den installierten MacBook-Stand vom 26.12., nicht den
+> aktuellen Paket- oder ISO-Quellstand. Lokal gebaut sind inzwischen
+> `ursaos-desktop-hyprland 0.1.0-85`, `ursaos-taiga-boot 0.1.0-5` und
+> `ursaos-taiga-installer 0.1.0-4`. Diese Versionen wurden nicht als frischer
+> Taiga-ISO-Installationspfad auf dem MacBook oder in einer VM geprüft.
+> BearWave auf diesem bereits vorhandenen Testsystem ist historisch; die neue
+> Taiga-Autoinstallation enthält weder BearWave noch BearHub.
 
 ---
 
@@ -21,7 +29,7 @@
 | Desktop-User | `sebastian` (`WAYLAND_DISPLAY=wayland-1`, `XDG_RUNTIME_DIR=/run/user/1000`, Shell `/usr/bin/fish`) |
 | Hardware | MacBook Air 7,2 (`Intel Core i5-5250U`, `Intel HD Graphics 6000`, `1440×900`, Broadcom BCM4360 `wl`) |
 | Kernel / Stack | `6.18.71-2-lts`, `Hyprland 0.57.2-5` (`start-hyprland`), `Quickshell 0.3.2-1`, `Qt 6.12.1-2` |
-| Bootloader | **Limine `12.12.0-1`** (`Boot0003* UrsaOS Limine`, `timeout: 10`, Taiga-Farben, `/Snapshots` via `ursaos-limine-sync.path` + `ursaos-btrfs-overlayfs`); GRUB (`Boot0001* UrsaOS`) noch als Fallback vorhanden |
+| Bootloader | **Limine `12.12.0-1`** (`Boot0003* UrsaOS Limine`, `timeout: 10`, Taiga-Farben, `/Snapshots` via `ursaos-limine-sync.path` + `ursaos-btrfs-overlayfs`). Ein älterer GRUB-Firmwareeintrag `Boot0001` ist auf diesem bereits installierten MacBook historisch vorhanden; er gehört nicht zum Taiga-Installer oder zur neuen Installation. |
 | Hinweis EDID | Internes Panel `eDP-1` meldet per EDID nur **einen** Modus: `1440x900@59.84Hz` |
 
 ---
@@ -152,7 +160,7 @@ Hyprland `0.57.2` nutzt **ausschließlich Lua** (`~/.config/hypr/hyprland.lua`, 
 
 ## 8. Offene Punkte / Nächste sinnvolle Schritte
 
-- [x] **Snapshot-Boot:** Snapshot `#82` über Limine gestartet; während dieses Boots ist `/` als `overlay` mit `lowerdir=/lower` und `upperdir=/overlay/upper` eingebunden. Ein Neustart erreichte wieder das normale `@`-System und den Login-Bildschirm (2026-12-27). GRUB-Entfernung bleibt eine spätere Entscheidung.
+- [x] **Snapshot-Boot:** Snapshot `#82` über Limine gestartet; während dieses Boots ist `/` als `overlay` mit `lowerdir=/lower` und `upperdir=/overlay/upper` eingebunden. Ein Neustart erreichte wieder das normale `@`-System und den Login-Bildschirm (2026-12-27). Der historische GRUB-Firmwareeintrag ist keine Voraussetzung für Taiga.
 - [ ] **Interaktiv testen (Nutzer):** `Super+L` PAM-Entsperrung, `pkexec`-Passwortdialog (`hyprpolkitagent`), OpenVPN-`.ovpn`-Import, Bluetooth-Pairing, Live-OAuth-Quotas nach Login in `claude`/`codex`.
 - [ ] **Optional aufräumen:** Ältere `ursaos-desktop-hyprland`-Revisionen in `packages/repo/` ausmisten.
 - [ ] **Nächste Taiga-App-Ideen:** Bildbetrachter (`ursaos-viewer`), Text-/Notiz-Editor (`ursaos-notes`), Archiv-Manager (`ursaos-archive`), PDF-Viewer (`ursaos-docs`).

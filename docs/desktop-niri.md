@@ -176,12 +176,11 @@ gsettings set org.gnome.desktop.interface icon-theme BeautySolar
 gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
 ```
 
-## Rebuild
+## Historical build note
 
-```bash
-./scripts/build-package.sh all
-sudo ./scripts/build-iso.sh
-```
+This edition is retired and is no longer a target of the current package or
+ISO build scripts. The no-argument ISO command now builds the unverified Taiga
+installer image.
 
 ## Minimal install (advanced)
 

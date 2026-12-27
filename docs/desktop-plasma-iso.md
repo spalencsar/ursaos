@@ -41,7 +41,7 @@ Build packages as the normal user, then build the ISO with root privileges:
 ```bash
 ./scripts/build-package.sh all
 ./scripts/validate-profile.sh
-sudo ./scripts/build-iso.sh
+sudo ./scripts/build-iso.sh plasma
 ```
 
 Build legacy Plasma explicitly with `sudo ./scripts/build-iso.sh plasma`.

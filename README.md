@@ -56,11 +56,13 @@ a complete, preconfigured desktop:
 - Last public Beta 3 uses **Plasma** and the fixed **UrsaOS Aurora** look
 - Taiga is the sole active desktop development line and is intended to replace Plasma
 - No later Beta will ship KDE Plasma; Taiga has no public ISO yet
-- a planned direct Taiga installer with German and English setup screens
+- a direct Taiga console installer prototype with German and English prompts
 - an offline-capable ISO payload; Plasma Beta 3 uses Calamares live-copy
   connection
 - **Btrfs** with an optimized subvolume layout and optional snapshots
-- **BearHub** and **BearWave** as source-built UrsaOS packages
+- **BearHub** and **BearWave** as source-built UrsaOS packages for the legacy
+  Plasma stack; neither is part of Taiga automatic installation
+- Paru/AUR enabled by default on Taiga; AUR packages remain user initiated
 - signed UrsaOS package updates through `repo.ursaos.dev`
 - carefully selected defaults without hiding the underlying Arch system
 
@@ -266,7 +268,7 @@ sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
 ./scripts/validate-profile.sh
 ./scripts/build-package.sh all
 sudo rm -rf /var/tmp/ursaos-iso-work
-sudo ./scripts/build-iso.sh plasma
+sudo ./scripts/build-iso.sh taiga
 ```
 
 The ISO is written below `out/` together with its `.sha256` file. The
@@ -289,9 +291,9 @@ installation have not yet passed. The existing Plasma Beta 3 package stack is
 maintained for current users. See [docs/roadmap.md](docs/roadmap.md).
 
 Every release candidate must pass the complete
-[release checklist](RELEASE_CHECKLIST.md) as one coherent artifact: live boot,
-clean Calamares installation, reboot, login, desktop startup and package
-update.
+[release checklist](RELEASE_CHECKLIST.md) as one coherent artifact: ISO boot,
+the matching edition's installation, reboot, login, desktop startup and
+package update. Taiga's direct installation remains untested.
 
 Known scope boundaries:
 

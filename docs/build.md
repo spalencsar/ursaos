@@ -67,7 +67,7 @@ The supported custom package set includes:
 |---------|------|
 | `ursaos-keyring` | Repository trust |
 | `ursaos-base` | Identity, Pacman, CLI defaults |
-| `ursaos-paru` | Optional AUR helper |
+| `ursaos-paru` | Default on Taiga; optional on legacy Plasma |
 | `ursaos-bearhub` | Graphical package hub (GitHub source; e.g. **0.10.8**) |
 | `ursaos-bearwave` | Internet radio (GitHub source; e.g. **1.3.2**) |
 | `ursaos-icons-beautysolar` | Icon theme used by the legacy Plasma stack |
@@ -91,9 +91,11 @@ Built archives and the local repository database are written below
 ./scripts/validate-profile.sh
 ```
 
-Validation checks the UEFI-only profile, package ownership boundaries,
-Calamares configuration, login/session chain and selected package archives.
-The ISO build additionally rejects Calamares when a runtime library cannot be
+Validation checks the UEFI-only profiles, package ownership boundaries,
+Taiga console installer wiring, legacy Plasma Calamares configuration,
+login/session chains and selected package archives. It is not an ISO boot or
+installation test.
+The legacy Plasma ISO build additionally rejects Calamares when a runtime library cannot be
 resolved or when a configured native module such as `partition` is absent.
 The archive check deliberately accepts `libcalamares*`: those libraries are
 provided by Arch's separate `calamares` runtime package when pacman creates the
@@ -101,7 +103,26 @@ live root.
 `kpmcore` is required both at build time and runtime; without it Calamares can
 compile but omits its partition module.
 
-## Build the ISO
+## Build and test the Taiga installer ISO
+
+Build the active Taiga image as root after package and profile validation:
+
+```bash
+./scripts/build-package.sh all
+./scripts/validate-profile.sh
+sudo ./scripts/build-iso.sh taiga
+```
+
+As of 2026-12-27 the packages and profile checks passed, but the ISO build is
+still pending: this agent's root execution is blocked by the environment's
+`no new privileges` flag. The maintainer installed `archiso`, QEMU and OVMF;
+no GRUB installation is needed for Taiga. The next agent should inspect the
+maintainer's build output or artifact, then test UEFI boot and separate whole
+disk installs without encryption and with LUKS2 in isolated VMs. Follow
+[`install-taiga.md`](install-taiga.md); do not infer installer success from the
+MacBook's already installed Limine and snapshot tests.
+
+## Build the legacy Plasma ISO
 
 **Legacy Plasma maintenance build:**
 
@@ -164,7 +185,7 @@ GPU, for example `virtio-vga-gl` with virgl:
 run_archiso -u -i out/ursaos-*.iso
 ```
 
-Required core path (**Plasma**):
+Required core path (**legacy Plasma maintenance only**):
 
 ```text
 UEFI GRUB → choose Deutsch or English → live user `ursa`
@@ -176,7 +197,7 @@ UEFI GRUB → choose Deutsch or English → live user `ursa`
 Also test **Advanced options → Safe console** (`ursaos_console=1`). Legacy
 BIOS/CSM is intentionally not supported.
 
-When installer code affecting `/boot` changes, verify the installed Btrfs
+For legacy Plasma installer code affecting `/boot`, verify the installed Btrfs
 kernel with `grub-fstest`. Its size and checksum must match
 `/boot/vmlinuz-linux`; both the regular and optional LTS kernels must remain
 non-sparse.

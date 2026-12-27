@@ -23,6 +23,9 @@ Beta release. The legacy Plasma build is for maintenance only.
 - [ ] Taiga session, shell, native apps and recovery path work on VM and hardware.
 - [ ] The direct Taiga installer uses the tested ISO payload offline and cleans installer-only state.
 - [ ] Whole-disk installation works both without encryption and with LUKS2.
+- [ ] Destructive confirmation shows stable disk identity, size and model;
+  keyboard can be selected independently of language; installed EFI payload is
+  checked before reboot.
 - [ ] Installed bootloader, kernel, snapshots and Taiga login work after reboot.
 - [ ] Package ownership and service logs are checked on the packaged install.
 - [ ] Known limitations and untested paths are recorded in `Memory.md` and notes.

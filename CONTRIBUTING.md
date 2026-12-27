@@ -7,7 +7,8 @@ make an ISO or installed target unbootable.
 ## Before starting
 
 1. Read [`README.md`](README.md), [`docs/build.md`](docs/build.md) and
-   [`docs/install.md`](docs/install.md).
+   [`docs/install-taiga.md`](docs/install-taiga.md). For Plasma maintenance,
+   also read [`docs/install.md`](docs/install.md).
 2. Check [`docs/roadmap.md`](docs/roadmap.md) and existing issues.
 3. Open an issue before large architectural changes, new desktop editions or
    changes that add a full package repository to the ISO.
@@ -24,7 +25,7 @@ make an ISO or installed target unbootable.
 ```bash
 ./scripts/validate-profile.sh
 ./scripts/build-package.sh all
-sudo ./scripts/build-iso.sh
+sudo ./scripts/build-iso.sh taiga
 ```
 
 The ISO work directory must be on a local filesystem, not NFS or CIFS. The
@@ -36,11 +37,12 @@ Plasma maintenance.
 
 For installer or boot changes, report which paths were tested:
 
-- UEFI / branded GRUB
-- German and English live entries
-- safe console (`ursaos_console=1`)
-- Calamares Btrfs installation and selected snapshot manager
-- reboot, GRUB, SDDM login and Plasma startup for legacy Plasma maintenance
+- Taiga: UEFI systemd-boot ISO entries in German and English, direct tty1
+  installer, tty2 recovery, whole-disk Btrfs install with and without LUKS2,
+  offline payload copy, Limine boot, SDDM login and snapshot recovery
+- legacy Plasma: branded UEFI GRUB, German and English live entries, safe
+  console (`ursaos_console=1`), Calamares Btrfs installation, reboot, SDDM
+  login and Plasma startup
 - Taiga session startup and app behavior for active Taiga package changes
 
 UrsaOS development images are UEFI-only. Do not report or add a legacy BIOS /

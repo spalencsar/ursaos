@@ -5,9 +5,9 @@ Beta release with KDE Plasma. Taiga is the sole active development line and
 has no ISO yet. This guide describes the existing Plasma image and its
 Calamares install path for maintenance and existing users.
 
-The planned Taiga installer boots directly into a guided console flow. Its
-whole-disk path and optional LUKS2 choice are specified in
-[`install-taiga.md`](install-taiga.md); no Taiga installer ISO exists yet.
+The Taiga installer prototype boots directly into a guided console flow. Its
+whole-disk path and optional LUKS2 choice are described in
+[`install-taiga.md`](install-taiga.md); no Taiga installer ISO has been built yet.
 
 Niri + Dank Material Shell is retired. The old documentation remains in
 [`desktop-niri.md`](desktop-niri.md) as an archive reference only.

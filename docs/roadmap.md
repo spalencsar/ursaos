@@ -5,7 +5,7 @@ Quickshell Pre-Alpha and has no public ISO yet. Taiga is intended to replace
 Plasma. The published Plasma Beta 3 remains the last Plasma Beta. There will
 be no later Beta release with KDE Plasma.
 
-## Completed foundation
+## Completed foundation (legacy Plasma unless marked Taiga)
 
 - [x] Archiso graphical Try & Install image with Calamares live-copy install
 - [x] UrsaOS identity, branding and package naming
@@ -27,6 +27,9 @@ be no later Beta release with KDE Plasma.
 - [x] Boot the existing Taiga system through Limine on the MacBook
 - [x] Boot a Snapper snapshot with the packaged hook, then return to the normal Limine login screen on the MacBook
 - [x] Add source for a Taiga installer ISO and console installer on tty1
+- [x] Set Taiga package defaults: Paru/AUR enabled; BearHub/BearWave omitted
+- [ ] Add separate keyboard selection, stable disk identity in the destructive
+  confirmation and explicit installed EFI payload validation
 - [ ] Build the Taiga installer ISO and verify its boot in a UEFI VM
 - [ ] Install to a selected whole disk with optional LUKS2 using the ISO payload
 - [ ] Test installer boot, disk confirmation, offline install, reboot and Taiga login in a VM and on hardware

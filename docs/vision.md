@@ -36,9 +36,11 @@ Suggested release codenames (optional, constellation / bear-themed):
    Limine for installed Taiga, UEFI systemd-boot for its installer ISO, and
    NetworkManager. Plasma Beta 3 retains its GRUB theme for maintenance.
 5. **Apps:** BearHub and BearWave are source-built UrsaOS packages published
-   on `repo.ursaos.dev`
-6. **Advanced path:** archinstall remains an online expert fallback, not the
-   primary user experience
+   on `repo.ursaos.dev`, but excluded from Taiga automatic installation.
+   Taiga installs Paru and enables AUR by default; AUR packages are installed
+   only when users request them.
+6. **Advanced path (legacy Plasma):** archinstall remains an online expert
+   fallback, not the primary user experience
 7. **Differentiation:** branding, defaults, custom packages and curated
    configs — not a fork of the Arch package tree
 8. **Identity files:** maintain sources under `branding/`, deliver them through
