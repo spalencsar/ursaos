@@ -1,8 +1,8 @@
 # UrsaOS · Plasma
 
-**Standard desktop** for UrsaOS from Beta 3 onward. The permanent product line
-is Plasma-only; Niri + Dank Material Shell was the final Beta 2 edition and is
-no longer the development target.
+Desktop used by the last public Plasma Beta (Beta 3). Taiga is now the sole
+active development line; there will be no later Beta release with KDE Plasma.
+This page documents the existing Plasma stack for maintenance.
 
 Build and ISO delta details live in
 [`desktop-plasma-iso.md`](desktop-plasma-iso.md). Historical Niri notes remain

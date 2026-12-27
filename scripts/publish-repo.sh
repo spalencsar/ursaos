@@ -16,7 +16,7 @@ PACKAGES=(
   ursaos-bearwave
   ursaos-base
   ursaos-update
-  # Plasma standard stack (Beta 3+)
+  # Existing Plasma Beta 3 stack, retained for maintenance
   ursaos-plasma-theme
   ursaos-kara
   ursaos-desktop-plasma

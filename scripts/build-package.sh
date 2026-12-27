@@ -10,27 +10,26 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKGBUILDS="${ROOT}/packages/pkgbuilds"
 REPO_DIR="${ROOT}/packages/repo"
-# Build order matters. Shared branding is built before the Niri desktop;
-# the desktop-independent installer is built last and installed only in live images.
+# Build order matters. Taiga packages are part of the active development set.
+# Plasma remains in the list for Beta 3 maintenance; the installer is built last.
 ALL_PKGS=(
   ursaos-keyring
   ursaos-paru
   ursaos-bearhub
   ursaos-icons-beautysolar
-  ursaos-dms-shell
-  ursaos-dsearch
-  ursaos-dankcalendar
   ursaos-bearwave
   ursaos-base
   ursaos-update
-  ursaos-desktop-niri
-  ursaos-installer
-)
-OPTIONAL_DESKTOP_PKGS=(
+  ursaos-taiga-boot
+  ursaos-taiga-installer
+  ursaos-desktop-hyprland
+  ursaos-files
   ursaos-plasma-theme
   ursaos-kara
   ursaos-desktop-plasma
+  ursaos-installer
 )
+OPTIONAL_DESKTOP_PKGS=()
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -70,24 +69,14 @@ build_one() {
   cp -a "${PKGBUILDS}/${PKG}/." "${BUILD_DIR}/"
   if [[ "${PKG}" == "ursaos-base" ]]; then
     install -Dm644 \
-      "${ROOT}/packages/pkgbuilds/ursaos-desktop-niri/artwork/ursaos-logo.png" \
+      "${ROOT}/packages/pkgbuilds/ursaos-desktop-plasma/ursaos-logo.png" \
       "${BUILD_DIR}/ursaos-logo.png"
     tar -C "${ROOT}/packages/pkgbuilds/ursaos-base" \
       -cf "${BUILD_DIR}/grub-theme.tar" grub-theme
   fi
-  if [[ "${PKG}" == "ursaos-desktop-niri" ]]; then
-    # The public wallpaper originals live in assets/. Stage them into the
-    # isolated makepkg tree while keeping the package artwork directory small.
-    install -Dm644 "${ROOT}/assets/ursaos_greet_one.jpg" \
-      "${BUILD_DIR}/artwork/ursaos_greet_one.jpg"
-    install -Dm644 "${ROOT}/assets/ursaos_greet_two.jpg" \
-      "${BUILD_DIR}/artwork/ursaos_greet_two.jpg"
-    install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
-      "${BUILD_DIR}/artwork/ursaos_greet_three.jpg"
-  fi
   if [[ "${PKG}" == "ursaos-desktop-plasma" ]]; then
     # Keep the public wallpaper original canonical in assets/, but stage it
-    # into makepkg's isolated source tree just like the Niri desktop package.
+    # into makepkg's isolated source tree for the Plasma desktop package.
     install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
       "${BUILD_DIR}/ursaos_greet_three.jpg"
   fi

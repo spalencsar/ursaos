@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Synchronize UrsaOS kernels, Limine EFI binary, and Snapper snapshots to ESP."""
+
+import os
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+ESP = Path("/boot/efi")
+DEST = ESP / "ursaos"
+LIMINE_DIR = ESP / "EFI" / "limine"
+LIMINE_CONF = LIMINE_DIR / "limine.conf"
+LIMINE_SRC = Path("/usr/share/limine/BOOTX64.EFI")
+SNAPSHOTS_DIR = Path("/.snapshots")
+BOOT_ROOT_CONFIG = Path("/etc/ursaos/taiga-boot.conf")
+
+MAX_SNAPSHOTS = 8
+KERNEL_FILES = [
+    "vmlinuz-linux-lts",
+    "initramfs-linux-lts.img",
+    "vmlinuz-linux",
+    "initramfs-linux.img",
+    "intel-ucode.img",
+    "amd-ucode.img",
+]
+
+
+def atomic_copy(src: Path, dst: Path) -> None:
+    tmp = dst.with_name(dst.name + ".tmp")
+    shutil.copy2(src, tmp)
+    os.replace(tmp, dst)
+
+
+def load_snapshots() -> list[tuple[int, str, str]]:
+    items: list[tuple[int, str, str]] = []
+    if not SNAPSHOTS_DIR.is_dir():
+        return items
+
+    for entry in SNAPSHOTS_DIR.iterdir():
+        if not entry.is_dir() or not entry.name.isdigit():
+            continue
+        info = entry / "info.xml"
+        snap_subvol = entry / "snapshot"
+        if not info.is_file() or not snap_subvol.is_dir():
+            continue
+        try:
+            root = ET.parse(info).getroot()
+            num = int(root.findtext("num", entry.name))
+            date = (root.findtext("date", "") or "").strip()
+            desc = (root.findtext("description", "") or "snapshot").strip()
+            # Keep single-line and Limine-safe
+            desc = " ".join(desc.replace("\n", " ").split())[:48]
+            items.append((num, date, desc))
+        except Exception:
+            continue
+
+    items.sort(key=lambda x: x[0], reverse=True)
+    return items[:MAX_SNAPSHOTS]
+
+
+def render_conf(snapshots: list[tuple[int, str, str]], root_spec: str) -> str:
+    lines = [
+        "# UrsaOS Limine Bootloader — Taiga / Bear UX/UI",
+        "# Generated automatically by /usr/bin/ursaos-limine-sync",
+        "timeout: 10",
+        "quiet: no",
+        "default_entry: 1",
+        "hash_mismatch_panic: no",
+        "",
+        "interface_branding: UrsaOS Bootloader",
+        "interface_branding_color: 5db89e",
+        "interface_help_color: 5db89e",
+        "interface_help_color_bright: 72cbb2",
+        "",
+        "term_background: 101514",
+        "term_background_bright: 18201e",
+        "backdrop: 0c100f",
+        "",
+        "# Taiga / Bear ANSI palette (matches colors.toml)",
+        "term_palette: 18201e;cf6a62;6fa882;c9a66b;6492a3;8b7f9e;5db89e;cbd4cf",
+        "term_palette_bright: 475651;db7f77;82ba95;d8b87f;7aa7b8;a196b3;72cbb2;e8ece9",
+        "",
+        "term_foreground: e8ece9",
+        "term_foreground_bright: e8ece9",
+    ]
+
+    kernels = [
+        (name, title, comment)
+        for name, title, comment in (
+            ("linux-lts", "Linux LTS", "Empfohlener LTS-Kernel"),
+            ("linux", "Linux", "Aktueller Arch-Kernel"),
+        )
+        if (Path("/boot") / f"vmlinuz-{name}").is_file()
+        and (Path("/boot") / f"initramfs-{name}.img").is_file()
+    ]
+    if not kernels:
+        raise RuntimeError("No complete kernel and initramfs pair on ESP")
+    microcode = next(
+        (name for name in ("intel-ucode.img", "amd-ucode.img")
+         if (Path("/boot") / name).is_file()), None
+    )
+
+    def kernel_lines(name: str, indent: str, cmdline: str) -> list[str]:
+        result = [
+            f"{indent}protocol: linux",
+            f"{indent}path: boot():/ursaos/vmlinuz-{name}",
+        ]
+        if microcode:
+            result.append(f"{indent}module_path: boot():/ursaos/{microcode}")
+        result.extend([
+            f"{indent}module_path: boot():/ursaos/initramfs-{name}.img",
+            f"{indent}cmdline: {root_spec} {cmdline} noresume loglevel=3",
+        ])
+        return result
+
+    for name, title, comment in kernels:
+        entry = kernel_lines(name, "    ", "rw rootflags=subvol=@")
+        entry.insert(1, "    comment: " + comment)
+        lines.extend(["", f"/UrsaOS ({title})", *entry])
+
+    if snapshots:
+        lines.extend(["", "/Snapshots"])
+        snapshot_kernel = kernels[0][0]
+        for num, date, desc in snapshots:
+            label = f"#{num}  {date}  ({desc})" if date else f"#{num}  ({desc})"
+            entry = kernel_lines(snapshot_kernel, "        ",
+                                 f"ro rootflags=subvol=@/.snapshots/{num}/snapshot")
+            entry.insert(1, "        comment: Btrfs Snapper Snapshot (OverlayFS in RAM)")
+            lines.extend([f"    //{label}", *entry])
+
+    grub_efi = ESP / "EFI" / "UrsaOS" / "grubx64.efi"
+    if grub_efi.is_file():
+        lines.extend([
+            "",
+            "/GRUB Fallback",
+            "    protocol: efi",
+            "    comment: Bisheriger GRUB-Bootloader",
+            "    path: boot():/EFI/UrsaOS/grubx64.efi",
+        ])
+
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    if subprocess.run(["findmnt", "-n", "-M", str(ESP), "-t", "vfat"],
+                      stdout=subprocess.DEVNULL).returncode != 0:
+        raise SystemExit(f"ESP is not mounted at {ESP}; refusing to write")
+    if BOOT_ROOT_CONFIG.is_file():
+        root_spec = BOOT_ROOT_CONFIG.read_text().strip()
+        if not root_spec.startswith("root=") or "\n" in root_spec:
+            raise SystemExit("Invalid Taiga boot root configuration")
+    else:
+        root_uuid = subprocess.check_output(
+            ["findmnt", "-n", "-o", "UUID", "/"], text=True
+        ).strip()
+        if not root_uuid:
+            raise SystemExit("Cannot determine root filesystem UUID")
+        root_spec = f"root=UUID={root_uuid}"
+    DEST.mkdir(parents=True, exist_ok=True)
+    LIMINE_DIR.mkdir(parents=True, exist_ok=True)
+
+    if LIMINE_SRC.is_file():
+        atomic_copy(LIMINE_SRC, LIMINE_DIR / "limine_x64.efi")
+
+    for name in KERNEL_FILES:
+        src = Path("/boot") / name
+        if src.is_file():
+            atomic_copy(src, DEST / name)
+
+    snapshots = load_snapshots()
+    conf_text = render_conf(snapshots, root_spec)
+    tmp_conf = LIMINE_CONF.with_name(LIMINE_CONF.name + ".tmp")
+    tmp_conf.write_text(conf_text, encoding="utf-8")
+    os.replace(tmp_conf, LIMINE_CONF)
+    subprocess.run(["sync"], check=False)
+
+
+if __name__ == "__main__":
+    main()

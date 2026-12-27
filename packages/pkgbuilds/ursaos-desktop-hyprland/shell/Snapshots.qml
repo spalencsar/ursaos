@@ -266,7 +266,7 @@ PanelWindow {
                 return ["pkexec", "snapper", "-c", "root", "rollback", n];
             }
             if (k === "sync") {
-                return ["pkexec", "/usr/local/sbin/ursaos-limine-sync"];
+                return ["pkexec", "/usr/bin/ursaos-limine-sync"];
             }
             return ["true"];
         }

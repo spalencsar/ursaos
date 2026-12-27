@@ -1,89 +1,55 @@
 # UrsaOS Roadmap
 
-**Plasma is the active product line** (Beta 3+). Beta 2 was the final
-**Niri + Dank Material Shell** edition and is not under active feature
-development.
-The project targets x86_64 UEFI systems and deliberately keeps its supported
-surface small enough for a one-maintainer distribution.
+**Taiga is the sole active desktop development line.** It is a Hyprland +
+Quickshell Pre-Alpha and has no public ISO yet. Taiga is intended to replace
+Plasma. The published Plasma Beta 3 remains the last Plasma Beta. There will
+be no later Beta release with KDE Plasma.
 
 ## Completed foundation
 
-- [x] Archiso-based graphical Try & Install image
+- [x] Archiso graphical Try & Install image with Calamares live-copy install
 - [x] UrsaOS identity, branding and package naming
 - [x] German and English live boot choices
-- [x] UEFI-only UrsaOS GRUB theme with Safe console recovery
-- [x] Niri + DMS live desktop and installed session (final Beta 2)
-- [x] Permanent Plasma desktop package and archiso delta (`ursaos-desktop-plasma`, `archiso/plasma/`)
-- [x] Calamares live-copy installer with offline-capable normal installation
+- [x] UEFI-only UrsaOS GRUB theme with safe console recovery
+- [x] Plasma Beta 3 desktop package and installer path, retained for maintenance
 - [x] Btrfs defaults with Snapper, Timeshift or no snapshot manager
 - [x] Regular Linux kernel plus optional Linux LTS
-- [x] SDDM greeter path for Plasma; DankGreeter path for Niri Beta 2
-- [x] Fish, Starship, Fastfetch, Kitty and `pkgfile` command suggestions
-- [x] NetworkManager integration
 - [x] Signed UrsaOS package repository and dedicated keyring
 - [x] Manual full-system updater with notification-only checks
-- [x] Source-built BearHub and BearWave on `repo.ursaos.dev`
-- [x] Plasma standard stack includes BearHub + BearWave as hard depends
-- [x] Plasma look stack (UrsaOS Aurora, Kara pager, BeautySolar icons)
-- [x] Publish script includes Plasma packages (`desktop-plasma`, theme, kara)
-- [x] Legacy BIOS/Syslinux support retired
+- [x] Source-built BearHub and BearWave
+- [x] Taiga Hyprland + Quickshell desktop package and native `ursaos-files`
 
-## Beta 3 — Plasma standard
+## Taiga development
 
-Package and repository work landed in-tree and on `repo.ursaos.dev`:
-- [x] Plasma metapackage, theme, Kara, SDDM greeter fixes, keyboard persistence
-- [x] BearHub **0.10.8** and BearWave **1.3.0** source-built and published
-- [x] Installer and desktop packages staged for Plasma ISO builds
-- [x] Build and archive the Plasma live ISO (`sudo ./scripts/build-iso.sh plasma`)
-- [x] Validate Plasma live boot, Calamares install, reboot and SDDM login
-- [x] Successful E2E validation on bare metal hardware (HP Pavilion Desktop TP01-1xxx)
-- [x] Successful E2E validation on virtual disk (live + install + boot)
+- [x] Taiga desktop shell and native file manager source
+- [ ] Complete interactive desktop, recovery and snapshot boot testing
+- [x] Package the Limine/Snapper/OverlayFS integration from the MacBook source
+- [x] Boot the existing Taiga system through Limine on the MacBook
+- [x] Boot a Snapper snapshot with the packaged hook, then return to the normal Limine login screen on the MacBook
+- [x] Add source for a Taiga installer ISO and console installer on tty1
+- [ ] Build the Taiga installer ISO and verify its boot in a UEFI VM
+- [ ] Install to a selected whole disk with optional LUKS2 using the ISO payload
+- [ ] Test installer boot, disk confirmation, offline install, reboot and Taiga login in a VM and on hardware
+- [ ] Define and publish a Taiga release only after its complete install path passes
 
-## Next product work
+Taiga remains Pre-Alpha until those checks are complete. No Taiga ISO is
+currently available.
 
-- [ ] Expand bare-metal testing across different GPU, Wi-Fi and firmware combinations
-- [ ] Exercise every optional Calamares combination after installer changes
-- [ ] Improve first-run guidance without adding a second setup framework
-- [ ] Document known hardware limitations and recovery procedures
-- [ ] Niri/DMS: maintenance fixes only if a critical Beta 2 regression appears
+## Plasma maintenance
 
-## Infrastructure
+- [x] Beta 3 is the last planned Plasma Beta and the current downloadable public ISO
+- [ ] Fix critical regressions that affect existing Plasma Beta 3 users
+- [ ] Do not prepare or announce a later Beta with KDE Plasma
 
-- [x] Custom-only local package repository
-- [x] Signed public repository at `repo.ursaos.dev`
-- [x] Version-aware repository staging (including Plasma stack packages)
-- [x] GitHub prereleases with ISO checksums
-- [x] SourceForge hosting for ISO files that exceed GitHub's asset limit
-- [ ] Evaluate CI for validation and package metadata
-- [ ] Add mirrors only when project demand justifies their maintenance cost
-
-## Later
-
-- optional Plymouth transition after reliability testing
-- additional hardware-aware cleanup and driver guidance
-- minimal/server image only if it can be maintained without weakening the desktop edition
-
-## Next product work
-
-- [ ] Validate logout/re-login and greeter recovery paths on Plasma
-- [ ] Expand bare-metal testing across different GPU, Wi-Fi and firmware combinations
-- [ ] Exercise every optional Calamares combination after installer changes
-- [ ] Improve first-run guidance without adding a second setup framework
-- [ ] Document known hardware limitations and recovery procedures
-- [ ] Niri/DMS: maintenance fixes only if a critical Beta 2 regression appears
+The legacy Plasma ISO build is retained for maintenance and technical checks.
+It does not represent a new product release.
 
 ## Infrastructure
 
 - [x] Custom-only local package repository
 - [x] Signed public repository at `repo.ursaos.dev`
-- [x] Version-aware repository staging (including Plasma stack packages)
+- [x] Version-aware repository staging
 - [x] GitHub prereleases with ISO checksums
 - [x] SourceForge hosting for ISO files that exceed GitHub's asset limit
 - [ ] Evaluate CI for validation and package metadata
 - [ ] Add mirrors only when project demand justifies their maintenance cost
-
-## Later
-
-- optional Plymouth transition after reliability testing
-- additional hardware-aware cleanup and driver guidance
-- minimal/server image only if it can be maintained without weakening the desktop edition

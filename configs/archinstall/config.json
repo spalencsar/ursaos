@@ -39,8 +39,8 @@
   },
   "profile_config": {
     "profile": {
-      "main": "UrsaOS Niri",
-      "path": "/usr/share/ursaos/archinstall/ursaos_niri_profile.py"
+      "main": "UrsaOS",
+      "path": "/usr/share/ursaos/archinstall/ursaos_profile.py"
     },
     "gfx_driver": null,
     "greeter": null

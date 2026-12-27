@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = linux
+Target = linux-lts
+Target = intel-ucode
+Target = mkinitcpio
+Target = limine
+
+[Action]
+Description = Synchronizing UrsaOS kernels and Limine EFI binary to ESP...
+When = PostTransaction
+Exec = /usr/bin/ursaos-limine-sync

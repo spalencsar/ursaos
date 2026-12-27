@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="packages/pkgbuilds/ursaos-desktop-niri/artwork/ursaos-logo.png" width="160" alt="UrsaOS logo">
+  <img src="packages/pkgbuilds/ursaos-desktop-plasma/ursaos-logo.png" width="160" alt="UrsaOS logo">
 </p>
 
 <h1 align="center">UrsaOS</h1>
 
 <p align="center">
-  An Arch Linux–based rolling distribution — current ISO: <strong>Plasma (Beta 3)</strong> · next-gen desktop in active development: <strong>Hyprland (Taiga · Pre-Alpha)</strong>.
+  An Arch Linux–based rolling distribution — last public Beta: <strong>Plasma (Beta 3)</strong> · active development: <strong>Hyprland (Taiga · Pre-Alpha)</strong>.
 </p>
 
 <p align="center">
   <a href="https://github.com/spalencsar/ursaos/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/spalencsar/ursaos?include_prereleases&sort=semver"></a>
   <a href="LICENSE"><img alt="License GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-663399"></a>
   <img alt="Platform x86-64 UEFI" src="https://img.shields.io/badge/platform-x86__64%20UEFI-1597a5">
-  <img alt="Current ISO Plasma" src="https://img.shields.io/badge/ISO%20(Beta%203)-Plasma-3daee9">
+  <img alt="Last public ISO Plasma Beta 3" src="https://img.shields.io/badge/last%20ISO-Beta%203%20(Plasma)-3daee9">
   <img alt="Pre-Alpha Taiga" src="https://img.shields.io/badge/Pre--Alpha-Hyprland%20Taiga-5db89e">
 </p>
 
@@ -26,37 +26,38 @@
 </p>
 
 > [!IMPORTANT]
-> **v0.1.0-beta.3 (Plasma)** remains the **current downloadable public ISO**
+> **v0.1.0-beta.3 (Plasma)** remains the **last downloadable public Beta ISO**
 > on [SourceForge](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.3/)
-> and `repo.ursaos.dev`.
+> and `repo.ursaos.dev`. There will be no later Beta release with KDE Plasma.
 >
-> In parallel, active development is building **UrsaOS `Taiga` (Hyprland + Quickshell)**
-> as a **Pre-Alpha** edition (no public ISO yet — tested live on bare-metal hardware).
+> Active development is focused on **UrsaOS `Taiga` (Hyprland + Quickshell)**.
+> Taiga is Pre-Alpha with no public ISO yet and is intended to replace Plasma.
 > See [`docs/desktop-hyprland.md`](docs/desktop-hyprland.md) for current details.
 > UrsaOS is not yet a stable production distribution.
 
-UrsaOS combines a graphical Try & Install live system with curated desktop
-defaults, a signed package repository and an offline-capable Calamares
-installation.
+The last public Plasma Beta uses a graphical Try & Install live system and
+Calamares. Taiga is being developed with a direct console installer that
+starts at ISO boot, uses the ISO payload offline and offers optional LUKS2.
 
 ![UrsaOS Taiga Pre-Alpha Desktop](screens/ursaos_taiga_desktop.png)
 
-## Two tracks: Beta 3 (current ISO) & Taiga (Pre-Alpha)
+## Last public Beta and active development
 
 | Track | Status | Desktop | Highlights |
 |-------|--------|---------|------------|
-| **v0.1.0-beta.3** | **Current public ISO** | Plasma (`ursaos-desktop-plasma`) | Stable Wayland DE, SDDM, UrsaOS Aurora look, Dolphin, BearHub, BearWave |
-| **UrsaOS `Taiga`** | **Pre-Alpha (no ISO yet)** | Hyprland + Quickshell (`ursaos-desktop-hyprland`) | Pure-QML shell with strict linear 2-column UX/UI, native `ursaos-files`, `Store` (Pacman/AUR/Flatpak), `Snapshots` (Snapper + Limine OverlayFS), `Agenten` (AI CLIs & Desktop apps), `Super+Tab` cross-workspace overview, borderless `38px` topbar with System Tray |
+| **v0.1.0-beta.3** | **Last public Beta ISO** | Plasma (`ursaos-desktop-plasma`) | SDDM, UrsaOS Aurora, Dolphin, BearHub and BearWave. Maintenance only, no later Plasma Beta |
+| **UrsaOS `Taiga`** | **Pre-Alpha, no ISO yet** | Hyprland + Quickshell (`ursaos-desktop-hyprland`) | Active development and intended successor to Plasma, with native `ursaos-files`, Store, Snapshots, Agenten and cross-workspace overview |
 
 ## Why UrsaOS?
 
 UrsaOS keeps Arch's rolling package base and familiar tooling while providing
 a complete, preconfigured desktop:
 
-- **Plasma** as the permanent Wayland desktop (Beta 3+), with one fixed look
-  (**UrsaOS Aurora**)
-- graphical **Try & Install** ISO with German and English live sessions
-- **Calamares live-copy installation** that does not require a network
+- Last public Beta 3 uses **Plasma** and the fixed **UrsaOS Aurora** look
+- Taiga is the sole active desktop development line and is intended to replace Plasma
+- No later Beta will ship KDE Plasma; Taiga has no public ISO yet
+- a planned direct Taiga installer with German and English setup screens
+- an offline-capable ISO payload; Plasma Beta 3 uses Calamares live-copy
   connection
 - **Btrfs** with an optimized subvolume layout and optional snapshots
 - **BearHub** and **BearWave** as source-built UrsaOS packages
@@ -69,7 +70,7 @@ payload.
 
 ## Desktop at a glance
 
-| Area | UrsaOS default (Plasma) |
+| Area | Last public Beta 3 (Plasma) |
 |------|-------------------------|
 | Base | Arch Linux, rolling release, systemd and Pacman |
 | Desktop | Plasma (`ursaos-desktop-plasma`) |
@@ -86,20 +87,14 @@ Interactive Fish sessions show a branded UrsaOS system overview. The `cat`
 abbreviation expands to `bat --style header,snip,changes` without replacing
 the system's `/usr/bin/cat`.
 
-## Why Plasma?
+## Active development: Taiga
 
-UrsaOS started with Niri + Dank Material Shell (DMS) as its desktop. While
-Niri is an excellent Wayland compositor, DMS as a shell had significant gaps
-in everyday use: no integrated network profile editor, no user account
-management GUI, and limited file-manager integration. These gaps required
-constant patching and workarounds that were fragile across updates.
-
-Plasma provides a complete, mature desktop environment out of the box —
-network management, user settings, Dolphin, Discover, System Settings —
-all maintained by a large community. This lets UrsaOS focus on curation and
-branding instead of filling basic desktop functionality. The Niri + DMS
-combination remains available as the final Beta 2 for historical reference;
-see [docs/desktop-niri.md](docs/desktop-niri.md).
+Taiga is UrsaOS's sole active development line, built around Hyprland and
+Quickshell. It is intended to replace Plasma. Taiga remains Pre-Alpha and has
+no public ISO yet; work continues on its desktop, package set, boot and
+installation path. Plasma Beta 3 remains the last public Plasma Beta, with
+maintenance builds available for existing users. Niri and DMS sources remain
+archival material.
 
 ## Screenshots — UrsaOS `Taiga` (Pre-Alpha)
 
@@ -129,7 +124,7 @@ see [docs/desktop-niri.md](docs/desktop-niri.md).
 </table>
 
 <details>
-<summary><strong>Screenshots — v0.1.0-beta.3 (Plasma, current ISO)</strong></summary>
+<summary><strong>Screenshots — v0.1.0-beta.3 (last public Plasma ISO)</strong></summary>
 
 <br>
 
@@ -166,7 +161,7 @@ Legacy BIOS/CSM installation is intentionally not supported. UrsaOS targets
 modern Wayland-capable systems and keeps one maintainable boot and install
 path.
 
-## Try and install
+## Plasma Beta 3: Try and install
 
 Download the current public image and matching checksum from the
 **[UrsaOS SourceForge files page](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.3/)**.
@@ -195,8 +190,9 @@ desktop first, then start **Install UrsaOS**:
 ursaos-install
 ```
 
-Calamares copies the running live system to disk. The normal installation
-therefore remains available without an internet connection.
+Calamares copies the running Plasma Beta 3 live system to disk, so this
+existing image remains installable without an internet connection. Taiga's
+planned direct installer is described in [docs/install-taiga.md](docs/install-taiga.md).
 
 ### Installer choices
 
@@ -212,26 +208,28 @@ For expert users, `ursaos-install-advanced` keeps Archinstall available as an
 online fallback. It is not the primary or recommended installation path.
 
 Detailed guides: [installation](docs/install.md),
-[Plasma desktop](docs/desktop-plasma.md),
-[Plasma ISO build](docs/desktop-plasma-iso.md) and
+[Taiga desktop](docs/desktop-hyprland.md),
+[legacy Plasma maintenance](docs/desktop-plasma-iso.md) and
 [updates](docs/updates.md).
 
 ## Included UrsaOS components
 
 - `ursaos-base` — identity, Pacman configuration and shared CLI defaults
-- `ursaos-desktop-plasma` — **standard** Plasma stack, SDDM greeter, curated apps
+- `ursaos-desktop-plasma` — last public Beta 3 desktop, maintenance only
 - `ursaos-plasma-theme` — UrsaOS Aurora look (style, decoration, Kvantum, cursors)
 - `ursaos-kara` — workspace pager plasmoid
-- `ursaos-installer` — Calamares configuration and target cleanup
+- `ursaos-installer` — legacy Plasma Calamares configuration and target cleanup
 - `ursaos-keyring` — package-repository trust
 - `ursaos-update` — manual updater and notification-only update checks
-- `ursaos-bearhub` — graphical package manager on Plasma (source-built, e.g. 0.10.8)
+- `ursaos-bearhub` — graphical package manager in the Plasma Beta 3 stack (source-built, e.g. 0.10.8)
 - `ursaos-bearwave` — internet radio (source-built, 1.3.2)
-- `ursaos-desktop-hyprland` — **Taiga Pre-Alpha** Hyprland + Quickshell desktop (`0.1.0-83`)
+- `ursaos-desktop-hyprland` — **Taiga Pre-Alpha** Hyprland + Quickshell desktop (`0.1.0-85`)
+- `ursaos-taiga-boot` — paketierte Limine-, Snapper- und OverlayFS-Integration
+- `ursaos-taiga-installer` — direkter Taiga Konsolen-Installer (ISO- und VM-Test ausstehend)
 - `ursaos-files` — **Taiga Pre-Alpha** native 2-column file manager (`0.2.0-3`, dual-pane + Netzwerk)
-- `ursaos-icons-beautysolar` — icon theme for Plasma
-- `ursaos-paru` — optional AUR helper
-- `ursaos-desktop-niri` / `ursaos-dms-shell` / DMS integrations — final Beta 2 only
+- `ursaos-icons-beautysolar` — icon theme in the Plasma Beta 3 stack
+- `ursaos-paru` — AUR helper installed by default on Taiga; optional on Plasma Beta 3
+- `ursaos-desktop-niri` / `ursaos-dms-shell` / DMS integrations — retired archival sources, not built or shipped
 
 Official UrsaOS packages are distributed through the signed repository at
 `https://repo.ursaos.dev/x86_64`. Package signatures are mandatory. Flatpak is
@@ -249,8 +247,8 @@ ursaos-update
 ```
 
 The update uses one complete `pacman -Syu` transaction and requires normal
-sudo authentication. AUR checks occur only after the separate Paru/AUR opt-in
-during installation or an explicitly requested one-shot check.
+sudo authentication. Taiga enables AUR checks by default; Plasma Beta 3 enables
+them only after Paru/AUR opt-in. A one-shot manual check remains available.
 
 <details>
 <summary><strong>Build from source</strong></summary>
@@ -285,9 +283,10 @@ The current public prerelease ISO is
 (Plasma). Its ISO and matching checksum are hosted in the
 [SourceForge Beta 3 folder](https://sourceforge.net/projects/ursaos/files/v0.1.0-beta.3/).
 
-**In-tree and on `repo.ursaos.dev`**, development continues on the Plasma
-standard stack: SDDM greeter, UrsaOS Aurora look, Kara, BearHub 0.10.8,
-BearWave 1.3.0 and the Plasma metapackage — see [docs/roadmap.md](docs/roadmap.md).
+Taiga is the sole active development line. Its Hyprland + Quickshell desktop,
+direct installer and ISO profile have in-tree sources; the ISO build and full
+installation have not yet passed. The existing Plasma Beta 3 package stack is
+maintained for current users. See [docs/roadmap.md](docs/roadmap.md).
 
 Every release candidate must pass the complete
 [release checklist](RELEASE_CHECKLIST.md) as one coherent artifact: live boot,

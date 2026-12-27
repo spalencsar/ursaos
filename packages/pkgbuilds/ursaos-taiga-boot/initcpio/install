@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+build() {
+  add_module "overlay"
+  add_runscript
+}
+
+help() {
+  cat <<'HELPEOF'
+This hook mounts a writable tmpfs overlayfs over a read-only Btrfs snapshot
+when booting an entry whose kernel command line contains "/.snapshots/".
+Normal system boots are completely unaffected.
+HELPEOF
+}

@@ -1,0 +1,36 @@
+#!/usr/bin/ash
+
+run_latehook() {
+  # Only activate when explicitly booting into a Snapper snapshot.
+  case " $(cat /proc/cmdline) " in
+    *"/.snapshots/"*) ;;
+    *) return 0 ;;
+  esac
+
+  msg ":: UrsaOS: Mounting writable tmpfs overlay over Btrfs snapshot..."
+
+  mkdir -p /lower /overlay
+  if ! mount --move /new_root /lower; then
+    err "ursaos-btrfs-overlayfs: failed to move /new_root to /lower"
+    return 1
+  fi
+
+  if ! mount -t tmpfs -o mode=755 tmpfs /overlay; then
+    err "ursaos-btrfs-overlayfs: failed to mount tmpfs overlay"
+    mount --move /lower /new_root
+    return 1
+  fi
+
+  mkdir -p /overlay/upper /overlay/work
+
+  if ! mount -t overlay overlay \
+    -o lowerdir=/lower,upperdir=/overlay/upper,workdir=/overlay/work \
+    /new_root; then
+    err "ursaos-btrfs-overlayfs: failed to mount overlay on /new_root"
+    umount /overlay
+    mount --move /lower /new_root
+    return 1
+  fi
+
+  msg ":: UrsaOS: Snapshot overlay ready (changes live in RAM only)."
+}

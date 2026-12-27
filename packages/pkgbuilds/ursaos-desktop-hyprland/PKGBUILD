@@ -1,13 +1,15 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=83
+pkgrel=85
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
 license=('GPL-3.0-or-later')
 depends=(
   ursaos-base
+  ursaos-paru
+  ursaos-taiga-boot
   hyprland
   quickshell
   xdg-desktop-portal-hyprland

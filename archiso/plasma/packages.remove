@@ -1,4 +1,4 @@
-# Desktop packages supplied by the Niri/DMS profile. Plasma is exclusive.
+# Remove retired Niri/DMS packages inherited from the archived base profile.
 dms-shell-niri
 ursaos-desktop-niri
 ursaos-dms-shell

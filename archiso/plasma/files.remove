@@ -4,3 +4,4 @@ etc/systemd/system/getty@tty1.service.d/autologin.conf
 etc/systemd/system/getty@tty2.service.d/autologin.conf
 etc/greetd
 usr/local/share/ursaos/greetd-live.toml
+usr/share/ursaos/archinstall/ursaos_niri_profile.py

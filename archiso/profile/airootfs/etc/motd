@@ -1,12 +1,12 @@
 Welcome to the UrsaOS live system
 
-  Desktop:                Niri + DMS
+  Desktop:                Plasma
   Live user:              ursa
   Install graphically:    ursaos-install
   Advanced online path:   ursaos-install-advanced
   Custom packages:       /srv/ursaos/repo  (ursaos-* only)
   Branding check:         cat /etc/os-release
 
-  Edition: UrsaOS · Niri  (Niri + Dank Material Shell)
+  Edition: UrsaOS Plasma
 
-  Network: NetworkManager; Wi-Fi: DMS settings or nmcli
+  Network: NetworkManager and Plasma network settings

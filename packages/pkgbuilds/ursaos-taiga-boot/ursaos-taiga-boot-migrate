@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Adopt the exact unowned Taiga prototype files from the original MacBook.
+set -euo pipefail
+
+[[ ${EUID} -eq 0 ]] || { echo 'Run as root' >&2; exit 1; }
+findmnt -n -M /boot/efi -t vfat >/dev/null || {
+  echo 'ESP is not mounted at /boot/efi' >&2; exit 1;
+}
+
+legacy=(
+  '9a40cadcf42daf3174a77a137977c7b8a9ad4466810bf8004cb64bb76f21535c  /usr/local/sbin/ursaos-limine-sync'
+  '5859405e88c9c134637538ec57393023ff787e086344775b0fe46a6256d4d272  /etc/initcpio/install/ursaos-btrfs-overlayfs'
+  '40db72e922d959babb2f1772a40b7818004620a88afc162f366009d0d82e41e7  /etc/initcpio/hooks/ursaos-btrfs-overlayfs'
+  '39af5cec2bb197cdda79d3f62f4d83deda0fb320070ae4903d3a05438b05b8cb  /etc/pacman.d/hooks/95-ursaos-limine-sync.hook'
+  'e0f10015b69dd3e45f1db89330c2a71f1b06ee2d828fc1d21c01bc0e47fe7c98  /etc/systemd/system/ursaos-limine-sync.service'
+  'cfb786bfbae0ba9a6897b70216880c8477e48e7f8e84bc5e9cf7e8d103d874b1  /etc/systemd/system/ursaos-limine-sync.path'
+)
+
+for entry in "${legacy[@]}"; do
+  printf '%s\n' "${entry}" | sha256sum --check --status || {
+    echo "Legacy file changed or missing: ${entry#*  }" >&2
+    exit 1
+  }
+done
+
+# The old initcpio hooks are identical to the packaged hooks. Prove a bootable
+# image can be created before removing the old paths or changing Limine.
+mkinitcpio -P
+systemctl disable --now ursaos-limine-sync.path
+for entry in "${legacy[@]}"; do
+  path=${entry#*  }
+  rm -- "${path}"
+done
+systemctl daemon-reload
+mkinitcpio -P
+/usr/bin/ursaos-limine-sync
+systemctl enable --now ursaos-limine-sync.path
+echo 'Taiga boot files are now package-owned; GRUB fallback remains available.'

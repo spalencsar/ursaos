@@ -1,0 +1,6 @@
+[Unit]
+Description=Update UrsaOS Limine boot configuration and ESP payload
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/ursaos-limine-sync

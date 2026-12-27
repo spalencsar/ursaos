@@ -28,7 +28,9 @@ sudo ./scripts/build-iso.sh
 ```
 
 The ISO work directory must be on a local filesystem, not NFS or CIFS. The
-default `/var/tmp/ursaos-iso-work` is intentional.
+default `/var/tmp/ursaos-iso-work` is intentional. The no-argument build now
+selects the unverified Taiga installer ISO; use `plasma` explicitly for legacy
+Plasma maintenance.
 
 ## Required testing
 
@@ -38,7 +40,8 @@ For installer or boot changes, report which paths were tested:
 - German and English live entries
 - safe console (`ursaos_console=1`)
 - Calamares Btrfs installation and selected snapshot manager
-- reboot, GRUB, SDDM login and Plasma startup (or Niri+DMS only for Beta 2 maintenance)
+- reboot, GRUB, SDDM login and Plasma startup for legacy Plasma maintenance
+- Taiga session startup and app behavior for active Taiga package changes
 
 UrsaOS development images are UEFI-only. Do not report or add a legacy BIOS /
 Syslinux path as supported behavior.

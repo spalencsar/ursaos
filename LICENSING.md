@@ -34,7 +34,8 @@ retain their own copyright and license terms:
   `ursaos-dsearch` and `ursaos-dankcalendar` package
   pinned Avenge Media releases under the MIT license, retain their upstream
   copyright notices and install those notices below `/usr/share/licenses/`.
-  They belong to the final Niri Beta 2 line, not the Plasma standard stack.
+  They belong to the retired Niri archive and are not part of active Taiga
+  development or the legacy Plasma Beta 3 payload.
 - A package's `PKGBUILD` license metadata describes the installed package
   payload and may differ when third-party material uses another license.
 

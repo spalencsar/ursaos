@@ -1,0 +1,9 @@
+[Unit]
+Description=Synchronize UrsaOS Limine menu when Snapper snapshots change
+
+[Path]
+PathModified=/.snapshots
+PathChanged=/.snapshots
+
+[Install]
+WantedBy=multi-user.target

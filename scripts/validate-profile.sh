@@ -1,14 +1,39 @@
 #!/usr/bin/env bash
-# Sanity-check the archiso profile without building.
+# Compose and sanity-check the legacy Plasma Beta 3 maintenance profile.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROFILE="${ROOT}/archiso/profile"
+BASE_PROFILE="${ROOT}/archiso/profile"
+PLASMA_PROFILE="${ROOT}/archiso/plasma"
+PROFILE="$(mktemp -d /tmp/ursaos-validate.XXXXXX)"
+trap 'rm -rf "${PROFILE}"' EXIT
 err=0
 ok() { echo "  OK  $*"; }
 bad() { echo "  ERR $*"; err=1; }
 
-echo "==> Validating ${PROFILE}"
+echo "==> Validating composed Plasma profile"
+
+cp -a "${BASE_PROFILE}/." "${PROFILE}/"
+while IFS= read -r package; do
+  [[ -z "${package}" || "${package}" == \#* ]] && continue
+  sed -i "/^${package}$/d" "${PROFILE}/packages.x86_64"
+done < "${PLASMA_PROFILE}/packages.remove"
+cat "${PLASMA_PROFILE}/packages.add" >> "${PROFILE}/packages.x86_64"
+sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
+while IFS= read -r path; do
+  [[ -z "${path}" || "${path}" == \#* ]] && continue
+  rm -rf "${PROFILE}/airootfs/${path}"
+done < "${PLASMA_PROFILE}/files.remove"
+cp -a "${PLASMA_PROFILE}/airootfs/." "${PROFILE}/airootfs/"
+ln -sfn /usr/lib/systemd/system/sddm.service \
+  "${PROFILE}/airootfs/etc/systemd/system/display-manager.service"
+# shellcheck disable=SC1091
+source "${PLASMA_PROFILE}/profiledef.sh"
+apply_ursaos_plasma_profile
+sed -i \
+  -e 's/^iso_name="ursaos"$/iso_name="ursaos-plasma"/' \
+  -e 's/^iso_application="UrsaOS Try & Install Live ISO"$/iso_application="UrsaOS Plasma Try & Install Live ISO"/' \
+  "${PROFILE}/profiledef.sh"
 
 for f in profiledef.sh packages.x86_64 pacman.conf \
          grub/grub.cfg \
@@ -20,10 +45,9 @@ for f in profiledef.sh packages.x86_64 pacman.conf \
          airootfs/etc/mkinitcpio.d/linux.preset \
          airootfs/etc/sudoers.d/10-ursaos-live \
          airootfs/etc/systemd/system/ursaos-live-setup.service \
-         airootfs/etc/systemd/system/greetd.service.d/10-ursaos-live.conf \
+         airootfs/etc/sddm.conf.d/90-ursaos-live-autologin.conf \
          airootfs/usr/local/bin/ursaos-install-base \
          airootfs/usr/local/lib/ursaos/prepare-live-user \
-         airootfs/usr/local/share/ursaos/greetd-live.toml \
          airootfs/usr/share/ursaos/archinstall/config.json \
          airootfs/usr/share/ursaos/archinstall/ursaos_profile.py \
          packages/pkgbuilds/ursaos-base/os-release; do
@@ -38,7 +62,7 @@ done
 iso_name="$(grep -E '^iso_name=' "${PROFILE}/profiledef.sh" | head -1 | cut -d= -f2- | tr -d '"')"
 install_dir="$(grep -E '^install_dir=' "${PROFILE}/profiledef.sh" | head -1 | cut -d= -f2- | tr -d '"')"
 
-[[ "${iso_name}" == "ursaos" ]] && ok "iso_name=ursaos" || bad "iso_name=${iso_name:-unset}"
+[[ "${iso_name}" == "ursaos-plasma" ]] && ok "iso_name=ursaos-plasma" || bad "iso_name=${iso_name:-unset}"
 [[ "${install_dir}" == "ursaos" ]] && ok "install_dir=ursaos" || bad "install_dir=${install_dir:-unset}"
 
 if grep -q "bootmodes=('uefi.grub')" "${PROFILE}/profiledef.sh" \
@@ -125,7 +149,7 @@ if grep -qxF 'ursaos-bearhub' "${PROFILE}/packages.x86_64" \
   && grep -q '^provides=("bearhub=' "${bearhub_dir}/PKGBUILD" \
   && grep -q 'usr/share/licenses/${pkgname}/LICENSE' "${bearhub_dir}/PKGBUILD" \
   && grep -q 'QT_QPA_PLATFORM=xcb' "${bearhub_dir}/PKGBUILD"; then
-  ok "source-built BearHub package has pinned source, license and Niri launch integration"
+  ok "source-built BearHub package has pinned source, license and desktop launch integration"
 else
   bad "UrsaOS BearHub package wiring is incomplete"
 fi
@@ -142,151 +166,49 @@ else
   bad "BeautySolar package wiring or license preservation is incomplete"
 fi
 
-dms_shell_dir="${ROOT}/packages/pkgbuilds/ursaos-dms-shell"
-dsearch_dir="${ROOT}/packages/pkgbuilds/ursaos-dsearch"
-dankcalendar_dir="${ROOT}/packages/pkgbuilds/ursaos-dankcalendar"
-desktop_dir="${ROOT}/packages/pkgbuilds/ursaos-desktop-niri"
-if grep -qxF 'ursaos-dms-shell' "${PROFILE}/packages.x86_64" \
-  && grep -qxF 'ursaos-dsearch' "${PROFILE}/packages.x86_64" \
-  && grep -qxF 'ursaos-dankcalendar' "${PROFILE}/packages.x86_64" \
-  && grep -q 'Register("ursaos"' \
-    "${dms_shell_dir}/0001-support-ursaos-as-arch-family.patch" \
-  && grep -q 'DMS_GREET_SESSION_ALLOWLIST' \
-    "${dms_shell_dir}/0002-greeter-session-allowlist.patch" \
-  && grep -q '0002-greeter-session-allowlist.patch' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'Modules/Greetd/assets/dms-greeter' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'sysusers-dms-greeter.conf' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'tmpfiles-dms-greeter.conf' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'systemd-sysusers' \
-    "${dms_shell_dir}/ursaos-dms-shell.install" \
-  && grep -q 's#/usr/local/bin/dsearch#/usr/bin/dsearch#' \
-    "${dsearch_dir}/PKGBUILD" \
-  && grep -q 'default.target.wants/dsearch.service' \
-    "${dsearch_dir}/PKGBUILD" \
-  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
-    "${dsearch_dir}/PKGBUILD" \
-  && grep -q 'usr/share/licenses/${pkgname}/LICENSE' \
-    "${dankcalendar_dir}/PKGBUILD"; then
-  ok "DMS UrsaOS support and optional search/calendar integrations are packaged"
+desktop_dir="${ROOT}/packages/pkgbuilds/ursaos-desktop-plasma"
+if grep -qxF 'ursaos-desktop-plasma' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-plasma-theme' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-kara' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-bearhub' "${PROFILE}/packages.x86_64" \
+  && grep -qxF 'ursaos-bearwave' "${PROFILE}/packages.x86_64" \
+  && ! grep -Eq '^(niri|dms-shell-niri|ursaos-desktop-niri|ursaos-dms-shell|ursaos-dsearch|ursaos-dankcalendar)$' \
+    "${PROFILE}/packages.x86_64"; then
+  ok "Legacy Plasma profile contains no retired Niri/DMS desktop packages"
 else
-  bad "DMS UrsaOS support or optional integration packaging is incomplete"
+  bad "Plasma package set is incomplete or contains retired Niri/DMS packages"
 fi
 
-if grep -q '^  pavucontrol$' "${desktop_dir}/PKGBUILD" \
-  && grep -q '^  blueman$' "${desktop_dir}/PKGBUILD" \
-  && grep -q '0004-advanced-audio-bluetooth-tools.patch' \
-    "${dms_shell_dir}/PKGBUILD" \
-  && grep -q 'Quickshell.execDetached(\["pavucontrol"\])' \
-    "${dms_shell_dir}/0004-advanced-audio-bluetooth-tools.patch" \
-  && grep -q 'Quickshell.execDetached(\["blueman-manager"\])' \
-    "${dms_shell_dir}/0004-advanced-audio-bluetooth-tools.patch" \
-  && [[ -f "${dms_shell_dir}/translations/de-system-tools.json" ]]; then
-  ok "advanced audio and Bluetooth tools are packaged and linked from DMS"
+if grep -q '^  plasma-meta$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  firefox$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  ursaos-bearhub$' "${desktop_dir}/PKGBUILD" \
+  && grep -q '^  ursaos-bearwave$' "${desktop_dir}/PKGBUILD" \
+  && grep -q 'QtVersion=6' "${desktop_dir}/sddm/ursaos/metadata.desktop" \
+  && grep -q 'CompositorCommand=kwin_wayland' "${desktop_dir}/sddm/ursaos.conf"; then
+  ok "Plasma package contains the curated desktop, Bear apps and Qt 6 SDDM setup"
 else
-  bad "advanced audio or Bluetooth integration is incomplete"
+  bad "Plasma package or SDDM integration is incomplete"
 fi
 
-if grep -q 'dms-greeter --command niri -p /usr/share/quickshell/dms' \
-    "${desktop_dir}/ursaos-greeter" \
-  && grep -q 'DMS_GREET_SESSION_ALLOWLIST=ursaos-niri.desktop' \
-    "${desktop_dir}/ursaos-greeter" \
-  && ! grep -q -- '--sessions' "${desktop_dir}/ursaos-greeter" \
-  && ! grep -q -- '--remember-user-session' "${desktop_dir}/ursaos-greeter" \
-  && grep -q 'command -v tuigreet' "${desktop_dir}/ursaos-greeter" \
-  && grep -q 'exec agreety' "${desktop_dir}/ursaos-greeter" \
-  && grep -q '^  acl$' "${desktop_dir}/PKGBUILD" \
-  && grep -q 'dms-greeter/session.json' \
-    "${desktop_dir}/ursaos-desktop-niri.install"; then
-  ok "DankGreeter is restricted to UrsaOS Niri with text recovery"
-else
-  bad "DankGreeter session restriction or text recovery is incomplete"
-fi
-
-if [[ -f "${ROOT}/assets/ursaos_greet_one.jpg" ]] \
-  && [[ -f "${ROOT}/assets/ursaos_greet_two.jpg" ]] \
-  && [[ -f "${ROOT}/assets/ursaos_greet_three.jpg" ]] \
-  && grep -q 'ursaos_greet_one.jpg' "${desktop_dir}/PKGBUILD" \
-  && grep -q 'ursaos_greet_two.jpg' "${desktop_dir}/PKGBUILD" \
+if [[ -f "${ROOT}/assets/ursaos_greet_three.jpg" ]] \
   && grep -q 'ursaos_greet_three.jpg' "${desktop_dir}/PKGBUILD" \
-  && grep -q 'ursaos-greet-one.jpg' \
-    "${desktop_dir}/skel/.local/state/DankMaterialShell/session.json" \
-  && grep -q 'assets/ursaos_greet_one.jpg' \
-    "${ROOT}/scripts/build-package.sh"; then
-  ok "UrsaOS wallpaper set is staged and the first variant is the new default"
+  && grep -q 'assets/ursaos_greet_three.jpg' "${ROOT}/scripts/build-package.sh" \
+  && [[ -f "${desktop_dir}/skel/.config/kitty/kitty.conf" ]] \
+  && grep -q 'kitty-direct' "${ROOT}/packages/pkgbuilds/ursaos-base/fastfetch.jsonc"; then
+  ok "Plasma wallpaper and Kitty/Fastfetch defaults are staged"
 else
-  bad "UrsaOS wallpaper packaging or default selection is incomplete"
-fi
-
-if grep -qxF 'ursaos-desktop-niri' "${PROFILE}/packages.x86_64"; then
-  ok "pkg ursaos-desktop-niri in live image"
-else
-  bad "pkg ursaos-desktop-niri missing from live image"
+  bad "Plasma wallpaper or terminal defaults are incomplete"
 fi
 
 if grep -q '^  ursaos-bearwave$' "${ROOT}/scripts/publish-repo.sh" \
-  && grep -q '^  ursaos-base$' \
-    "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
-  && ! sed -n '/^depends=(/,/^)/p' \
-    "${ROOT}/packages/pkgbuilds/ursaos-installer/PKGBUILD" \
-    | grep -q 'ursaos-desktop-niri' \
-  && grep -q 'if \[\[ -x /usr/bin/ursaos-apply-dms-branding \]\]' \
-    "${ROOT}/packages/pkgbuilds/ursaos-installer/finalize-target"; then
-  ok "public repository and Calamares follow the active Niri+DMS product line"
+  && grep -q '^  ursaos-desktop-plasma$' "${ROOT}/scripts/publish-repo.sh" \
+  && grep -q '^  ursaos-plasma-theme$' "${ROOT}/scripts/publish-repo.sh" \
+  && grep -q '^  ursaos-kara$' "${ROOT}/scripts/publish-repo.sh" \
+  && ! grep -q 'ursaos-desktop-niri' "${ROOT}/scripts/publish-repo.sh"; then
+  ok "public repository package selection follows Plasma"
 else
-  bad "public repository or Calamares wiring does not match the active Niri+DMS product line"
-fi
-
-if grep -qxF 'dms-shell-niri' "${PROFILE}/packages.x86_64" \
-  && grep -q '^  dms-shell-niri$' "${desktop_dir}/PKGBUILD"; then
-  ok "Niri is the explicit DMS compositor provider"
-else
-  bad "DMS compositor provider is not pinned to Niri"
-fi
-
-if grep -q '^  python-typing_extensions$' "${desktop_dir}/PKGBUILD" \
-  && grep -q '^  kitty$' "${desktop_dir}/PKGBUILD" \
-  && grep -q '^  papirus-icon-theme$' "${desktop_dir}/PKGBUILD" \
-  && grep -q "icon-theme='Papirus-Dark'" \
-    "${desktop_dir}/90_ursaos-icons.gschema.override" \
-  && grep -q '^gtk-icon-theme-name=Papirus-Dark$' \
-    "${desktop_dir}/gtk-settings.ini" \
-  && grep -q 'QT_QPA_PLATFORMTHEME "gtk3"' \
-    "${desktop_dir}/skel/.config/niri/config.kdl" \
-  && ! grep -q '^  alacritty$' "${desktop_dir}/PKGBUILD" \
-  && [[ -f "${desktop_dir}/skel/.config/kitty/kitty.conf" ]] \
-  && grep -q 'TERMINAL "kitty"' \
-    "${desktop_dir}/skel/.config/niri/config.kdl" \
-  && grep -q 'exec kitty' "${desktop_dir}/skel/.config/niri/config.kdl" \
-  && grep -q 'spawn "kitty"' \
-    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
-  && grep -q '"terminalOverride": "kitty"' \
-    "${desktop_dir}/skel/.local/state/DankMaterialShell/session.json" \
-  && grep -q "'kitty'" "${ROOT}/configs/archinstall/ursaos_niri_profile.py" \
-  && ! grep -q "'alacritty'" \
-    "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
-  ok "Kitty and Papirus-Dark are consistent desktop defaults"
-else
-  bad "Kitty, Papirus-Dark or desktop integration is incomplete"
-fi
-
-if [[ -f "${desktop_dir}/90-ursaos-keyboard-backlight.rules" ]] \
-  && grep -q 'KERNEL=="\*kbd_backlight\*"' \
-    "${desktop_dir}/90-ursaos-keyboard-backlight.rules" \
-  && grep -q 'XF86KbdBrightnessUp' \
-    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
-  && grep -q 'XF86KbdBrightnessDown' \
-    "${desktop_dir}/skel/.config/niri/dms/binds.kdl" \
-  && grep -q '90-ursaos-keyboard-backlight.rules' \
-    "${desktop_dir}/PKGBUILD"; then
-  ok "keyboard-backlight permissions and Niri bindings are packaged"
-else
-  bad "keyboard-backlight permissions or Niri bindings are incomplete"
+  bad "public repository package selection is stale"
 fi
 
 base_dir="${ROOT}/packages/pkgbuilds/ursaos-base"
@@ -304,7 +226,6 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
   && grep -q '/usr/share/doc/pkgfile/command-not-found.fish' \
     "${base_dir}/config.fish" \
   && grep -q 'starship init fish' "${base_dir}/config.fish" \
-  && grep -q '^    fastfetch$' "${base_dir}/config.fish" \
   && grep -q "abbr --add cat 'bat --style header,snip,changes'" \
     "${base_dir}/config.fish" \
   && grep -q '^palette = "ursaos"' "${base_dir}/starship.toml" \
@@ -325,10 +246,11 @@ if grep -q '^  fish$' "${base_dir}/PKGBUILD" \
     "${ROOT}/packages/pkgbuilds/ursaos-installer/config/modules/users.conf" \
   && grep -q -- '--shell /usr/bin/fish' \
     "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
-  && cmp -s "${ROOT}/configs/archinstall/ursaos_niri_profile.py" \
-    "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_niri_profile.py" \
-  && grep -q 'usermod --shell /usr/bin/fish' \
-    "${ROOT}/configs/archinstall/ursaos_niri_profile.py"; then
+  && cmp -s "${ROOT}/configs/archinstall/ursaos_profile.py" \
+    "${PROFILE}/airootfs/usr/share/ursaos/archinstall/ursaos_profile.py" \
+  && grep -q '"main": "UrsaOS"' "${ROOT}/configs/archinstall/config.json" \
+  && grep -q '"path": "/usr/share/ursaos/archinstall/ursaos_profile.py"' \
+    "${ROOT}/configs/archinstall/config.json"; then
   ok "Fish, Starship, Flatpak, Multilib and optional Paru are consistent across the base image"
 else
   bad "Fish, Starship, Flatpak, Multilib or AUR-helper wiring is incomplete"
@@ -367,6 +289,16 @@ if grep -q '^  python$' \
   ok "ISO build rejects stale or ABI-incomplete Calamares packages"
 else
   bad "ISO build does not protect the Calamares runtime ABI"
+fi
+
+if grep -q 'EDITION="${1:-taiga}"' "${ROOT}/scripts/build-iso.sh" \
+  && grep -q 'usage: $0 \[taiga|plasma\]' "${ROOT}/scripts/build-iso.sh" \
+  && grep -q 'ursaos-desktop-plasma' "${ROOT}/scripts/build-package.sh" \
+  && ! grep -q 'ursaos-desktop-niri' "${ROOT}/scripts/build-package.sh" \
+  && ! grep -q 'ursaos-desktop-niri' "${ROOT}/scripts/build-iso.sh"; then
+  ok "legacy ISO workflow excludes retired Niri packages"
+else
+  bad "a build workflow still exposes the retired Niri edition"
 fi
 
 calamares_dir="${ROOT}/packages/pkgbuilds/ursaos-installer"
@@ -533,19 +465,13 @@ else
   bad "legacy airootfs installer launcher still present"
 fi
 
-if grep -q '^\[initial_session\]$' "${PROFILE}/airootfs/usr/local/share/ursaos/greetd-live.toml" \
-  && grep -q '^user = "ursa"$' "${PROFILE}/airootfs/usr/local/share/ursaos/greetd-live.toml" \
-  && grep -q '^command = "ursaos-niri-session"$' "${PROFILE}/airootfs/usr/local/share/ursaos/greetd-live.toml"; then
-  ok "live greetd initial_session starts ursaos-niri-session as ursa"
+if [[ -L "${PROFILE}/airootfs/etc/systemd/system/display-manager.service" ]] \
+  && [[ -f "${PROFILE}/airootfs/etc/sddm.conf.d/90-ursaos-live-autologin.conf" ]] \
+  && [[ ! -e "${PROFILE}/airootfs/etc/systemd/system/multi-user.target.wants/greetd.service" ]] \
+  && [[ ! -e "${PROFILE}/airootfs/usr/local/share/ursaos/greetd-live.toml" ]]; then
+  ok "live Plasma session uses SDDM and excludes the retired greetd session"
 else
-  bad "live greetd session is not configured for user ursa"
-fi
-
-if grep -q "spawn-sh-at-startup .*dms\\\\.service.*kitty/d" \
-  "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user"; then
-  ok "live setup suppresses the timed Kitty fallback"
-else
-  bad "live setup does not suppress the timed Kitty fallback"
+  bad "composed Plasma session contains greetd or lacks SDDM autologin"
 fi
 
 if grep -q 'ursaos_lang=de' "${PROFILE}/grub/grub.cfg" \
@@ -558,11 +484,15 @@ fi
 if grep -q 'ursaos_lang=de' "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
   && grep -q 'de_DE.UTF-8' "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
   && grep -q 'en_US.UTF-8' "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
-  && grep -q 'EnvironmentFile=-/run/ursaos-live-locale' \
-    "${PROFILE}/airootfs/etc/systemd/system/greetd.service.d/10-ursaos-live.conf"; then
-  ok "live language is applied before greetd"
+  && grep -q 'LANGUAGE=${live_language_fallback}' \
+    "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
+  && grep -q 'LANG=${live_locale}' \
+    "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user" \
+  && grep -q 'XKB_DEFAULT_LAYOUT=${live_xkb_layout}' \
+    "${PROFILE}/airootfs/usr/local/lib/ursaos/prepare-live-user"; then
+  ok "live locale and keyboard are applied before the SDDM session"
 else
-  bad "live locale handoff to greetd is incomplete"
+  bad "live locale handoff to SDDM is incomplete"
 fi
 
 if grep -q "submenu 'Erweiterte Optionen'" "${PROFILE}/grub/grub.cfg"; then
@@ -588,7 +518,6 @@ fi
 
 for unit_link in \
   multi-user.target.wants/NetworkManager.service \
-  multi-user.target.wants/greetd.service \
   multi-user.target.wants/ursaos-live-setup.service; do
   if [[ -L "${PROFILE}/airootfs/etc/systemd/system/${unit_link}" ]]; then
     ok "enabled ${unit_link##*/}"
@@ -623,7 +552,7 @@ fi
 pkg_count="$(grep -cve '^\s*$' -e '^\s*#' "${PROFILE}/packages.x86_64" || true)"
 [[ "${pkg_count}" -gt 50 ]] && ok "packages.x86_64 (${pkg_count} entries)" || bad "packages.x86_64 too small (${pkg_count})"
 
-for p in linux linux-lts base mkinitcpio-archiso archinstall ursaos-keyring ursaos-installer ursaos-update ursaos-paru ursaos-bearhub ursaos-icons-beautysolar ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar; do
+for p in linux linux-lts base mkinitcpio-archiso archinstall ursaos-keyring ursaos-installer ursaos-update ursaos-paru ursaos-bearhub ursaos-bearwave ursaos-icons-beautysolar ursaos-plasma-theme ursaos-kara ursaos-desktop-plasma; do
   grep -qxF "$p" "${PROFILE}/packages.x86_64" && ok "pkg $p" || bad "pkg missing: $p"
 done
 
@@ -633,9 +562,53 @@ else
   bad "systemd multi-user wants missing"
 fi
 
+# The active Taiga profile boots a console installer directly. Compose the
+# checked-in delta separately so legacy Plasma assertions above stay intact.
+taiga_profile="$(mktemp -d /tmp/ursaos-taiga-validate.XXXXXX)"
+cp -a "${BASE_PROFILE}/." "${taiga_profile}/"
+while IFS= read -r package; do
+  [[ -z "${package}" || "${package}" == \#* ]] && continue
+  sed -i "/^${package}$/d" "${taiga_profile}/packages.x86_64"
+done < "${ROOT}/archiso/taiga/packages.remove"
+cat "${ROOT}/archiso/taiga/packages.add" >> "${taiga_profile}/packages.x86_64"
+sort -u -o "${taiga_profile}/packages.x86_64" "${taiga_profile}/packages.x86_64"
+while IFS= read -r path; do
+  [[ -z "${path}" || "${path}" == \#* ]] && continue
+  rm -rf "${taiga_profile}/airootfs/${path}"
+done < "${ROOT}/archiso/taiga/files.remove"
+cp -a "${ROOT}/archiso/taiga/airootfs/." "${taiga_profile}/airootfs/"
+sed -i \
+  -e 's/^iso_name="ursaos"$/iso_name="ursaos-taiga"/' \
+  -e "s/^bootmodes=('uefi.grub')\$/bootmodes=('uefi.systemd-boot')/" \
+  "${taiga_profile}/profiledef.sh"
+install -d "${taiga_profile}/efiboot/loader"
+cp -a "${ROOT}/archiso/taiga/efiboot/." "${taiga_profile}/efiboot/"
+for p in ursaos-desktop-hyprland ursaos-files ursaos-taiga-boot ursaos-taiga-installer ursaos-paru base-devel limine; do
+  grep -qxF "${p}" "${taiga_profile}/packages.x86_64" \
+    && ok "Taiga pkg ${p}" || bad "Taiga pkg missing: ${p}"
+done
+for p in ursaos-installer ursaos-desktop-niri dms-shell-niri grub archinstall ursaos-bearhub ursaos-bearwave; do
+  if grep -qxF "${p}" "${taiga_profile}/packages.x86_64"; then
+    bad "Taiga contains legacy installer/desktop package ${p}"
+  fi
+done
+[[ -L "${taiga_profile}/airootfs/etc/systemd/system/multi-user.target.wants/ursaos-taiga-installer.service" ]] \
+  && ok "Taiga installer starts on tty1" || bad "Taiga installer service not enabled"
+[[ ! -e "${taiga_profile}/airootfs/etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service" ]] \
+  && ok "Taiga skips graphical live setup" || bad "Taiga still starts live setup"
+if grep -qxF "bootmodes=('uefi.systemd-boot')" "${taiga_profile}/profiledef.sh" \
+  && [[ -f "${taiga_profile}/efiboot/loader/entries/01-ursaos-taiga-de.conf" ]] \
+  && [[ -f "${taiga_profile}/efiboot/loader/entries/02-ursaos-taiga-en.conf" ]] \
+  && [[ -f "${taiga_profile}/efiboot/loader/entries/03-ursaos-taiga-console.conf" ]]; then
+  ok "Taiga installer ISO uses UEFI systemd-boot with DE/EN/console entries"
+else
+  bad "Taiga installer ISO UEFI boot configuration is incomplete"
+fi
+rm -rf "${taiga_profile}"
+
 echo
 if [[ "${err}" -eq 0 ]]; then
-  echo "Profiles look good. Build with: sudo ./scripts/build-iso.sh"
+  echo "Profiles look good. Build Taiga with: sudo ./scripts/build-iso.sh taiga"
   echo "  (clean work dir if a previous build failed: sudo rm -rf /var/tmp/ursaos-iso-work)"
   exit 0
 else

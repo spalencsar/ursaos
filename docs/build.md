@@ -14,28 +14,29 @@ sudo pacman -Syu --needed archiso git base-devel pacman-contrib cargo go \
   kcoreaddons kcrash kpmcore libpwquality qt6-declarative qt6-svg yaml-cpp
 ```
 
+The legacy Plasma UEFI-GRUB ISO additionally requires `grub` on the build
+host. Taiga's installer ISO uses Archiso's UEFI systemd-boot mode; the
+installed Taiga system uses Limine.
+
 ## Build model
 
-**Plasma is the permanent product line** (Beta 3+). Arch packages are installed
-into the live squashfs at ISO build time; Calamares later copies that tested
-filesystem to disk and removes live-only state.
+**Taiga is the sole active development line.** Plasma Beta 3 is the last
+published Plasma Beta, and there will be no later Beta release with KDE
+Plasma. The existing Plasma ISO build remains available for maintenance and
+technical checks. The Taiga installer profile is checked in but has not yet
+passed an ISO build or VM install.
 
 ```bash
-sudo ./scripts/build-iso.sh plasma
+sudo ./scripts/build-iso.sh taiga
 ```
 
-The checked-in `archiso/plasma/` directory is the permanent Plasma edition
-delta. The build composes it with the shared profile in a local temporary
-working copy; it does not change the Niri source profile. Design and test
-details are documented in [`desktop-plasma-iso.md`](desktop-plasma-iso.md) and
-the product desktop page [`desktop-plasma.md`](desktop-plasma.md).
+The checked-in `archiso/taiga/` delta boots directly into the console installer.
+The checked-in `archiso/plasma/` directory is the legacy Plasma edition delta.
+The build composes it with the base profile in a local temporary working copy.
+Details are documented in [`desktop-plasma-iso.md`](desktop-plasma-iso.md).
 
-The no-argument command still builds the **final Beta 2 Niri+DMS** ISO for
-maintenance and historical comparison:
-
-```bash
-sudo ./scripts/build-iso.sh
-```
+The no-argument command selects Taiga. Use `sudo ./scripts/build-iso.sh plasma`
+for the legacy Plasma maintenance ISO. Retired Niri/DMS sources are not build targets.
 
 The Plasma live desktop includes a visible **Install UrsaOS** launcher. It is
 provided by the Plasma archiso overlay only, so it is not carried onto the
@@ -57,7 +58,7 @@ Or a single package, for example:
 
 ```bash
 ./scripts/build-package.sh ursaos-bearwave
-./scripts/build-package.sh ursaos-desktop-plasma
+./scripts/build-package.sh ursaos-desktop-hyprland
 ```
 
 The supported custom package set includes:
@@ -68,16 +69,17 @@ The supported custom package set includes:
 | `ursaos-base` | Identity, Pacman, CLI defaults |
 | `ursaos-paru` | Optional AUR helper |
 | `ursaos-bearhub` | Graphical package hub (GitHub source; e.g. **0.10.8**) |
-| `ursaos-bearwave` | Internet radio (GitHub source; e.g. **1.3.0**) |
-| `ursaos-icons-beautysolar` | Icon theme used on Plasma |
-| `ursaos-plasma-theme` | UrsaOS Aurora look (style, deco, Kvantum, cursors) |
-| `ursaos-kara` | Workspace pager plasmoid |
-| `ursaos-desktop-plasma` | **Standard** Plasma metapackage |
+| `ursaos-bearwave` | Internet radio (GitHub source; e.g. **1.3.2**) |
+| `ursaos-icons-beautysolar` | Icon theme used by the legacy Plasma stack |
+| `ursaos-plasma-theme` | UrsaOS Aurora look for the legacy Plasma stack |
+| `ursaos-kara` | Workspace pager plasmoid for legacy Plasma |
+| `ursaos-desktop-plasma` | Last public Beta desktop, maintenance only |
 | `ursaos-installer` | Calamares config and target scripts |
 | `ursaos-update` | Manual updater |
-| `ursaos-dms-shell` | DMS (Niri Beta 2 only) |
-| `ursaos-dsearch` / `ursaos-dankcalendar` | DMS integrations (Niri) |
-| `ursaos-desktop-niri` | Final Niri metapackage |
+| `ursaos-desktop-hyprland` | Active Taiga Hyprland + Quickshell desktop |
+| `ursaos-files` | Native Taiga file manager |
+| `ursaos-taiga-boot` | Limine, Snapper and Btrfs snapshot boot integration |
+| `ursaos-taiga-installer` | Direct console installer on Taiga media |
 
 Built archives and the local repository database are written below
 `packages/repo/`. Version sorting is significant: a two-digit `pkgrel` such as
@@ -101,20 +103,14 @@ compile but omits its partition module.
 
 ## Build the ISO
 
-**Plasma (standard product):**
+**Legacy Plasma maintenance build:**
 
 ```bash
 ./scripts/build-package.sh ursaos-plasma-theme ursaos-kara ursaos-desktop-plasma
 sudo ./scripts/build-iso.sh plasma
 ```
 
-**Niri (final Beta 2 maintenance):**
-
-```bash
-sudo ./scripts/build-iso.sh
-```
-
-The `plasma` command derives a local profile under `/var/tmp`, removes the
+The build derives a local profile under `/var/tmp`, removes the retired
 Niri/DMS payload, adds SDDM autologin for the ephemeral live user, and stages
 the Plasma UrsaOS packages (including BearWave and BearHub). The temporary
 directory is build state, not the product definition.
@@ -132,10 +128,9 @@ Force all custom packages to be rebuilt before Archiso starts:
 sudo URSAOS_REBUILD_PKG=1 ./scripts/build-iso.sh plasma
 ```
 
-Output is written as `out/ursaos-YYYY.MM.DD-x86_64.iso` (or the plasma-named
-variant when the build script emits one). The build script also creates the
-matching `.iso.sha256` file and replaces an older checksum beside the same
-filename.
+Output is written as `out/ursaos-plasma-YYYY.MM.DD-x86_64.iso`. The build
+script creates the matching `.iso.sha256` file and replaces an older checksum
+beside the same filename.
 
 ## Publish the signed package repository
 
@@ -186,8 +181,9 @@ kernel with `grub-fstest`. Its size and checksum must match
 `/boot/vmlinuz-linux`; both the regular and optional LTS kernels must remain
 non-sparse.
 
-The Beta 1 Niri candidate `ursaos-2026.08.02-x86_64.iso` completed its core
-path on 2026-08-03. Its verified SHA-256 is:
+The historical Beta 1 Niri candidate `ursaos-2026.08.02-x86_64.iso` completed
+its core path on 2026-08-03. It is not a supported product image. Its recorded
+SHA-256 is:
 
 ```text
 491df40ea01cd2a3933e8af026a7e524c8bd9c777529099a16e87433f93bad5f
@@ -209,5 +205,5 @@ and a new end-to-end test.
 | GRUB reports an unexpected kernel EOF | Preserve the block-wise `dd` kernel write in `prepare-target` |
 | Blank cursor after Plasma install | SDDM greeter needs `QtVersion=6` and `kwin_wayland`; rebuild `ursaos-desktop-plasma` / ISO |
 | Plasma keyboard layout wrong after install | `finalize-target` must write `kxkbrc` / SDDM keyboard config for the target user |
-| Live desktop stays black | Use Safe console and inspect SDDM/Plasma (or greetd/Niri on Beta 2) and the virtual GPU model |
+| Live desktop stays black | Use Safe console and inspect SDDM/Plasma and the virtual GPU model |
 | Installed Broadcom device is missing | Ensure Calamares removed the live-only Broadcom override before initramfs generation |

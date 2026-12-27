@@ -10,21 +10,24 @@ Customizations for UrsaOS:
 - Branding: **only** via package `ursaos-base` (do not put
   `usr/share/ursaos/branding/` or `etc/os-release` / `issue` / `lsb-release`
   in the airootfs overlay — pacstrap conflicts)
-- UEFI-only boot through GRUB's lightweight UrsaOS graphical theme with native
-  console fallback; no Syslinux or legacy BIOS payload
+- UEFI-only boot. Legacy Plasma uses its graphical GRUB theme with console
+  fallback; the Taiga installer ISO uses systemd-boot and installs Limine.
+  Neither edition supports Syslinux or legacy BIOS.
 - Primary boot choices select German or English (`ursaos_lang=de|en`)
 - GRUB presents them with the staged UrsaOS background, bundled Unicode font
   and a minimal centered menu
 - Live setup applies the selected locale and keyboard before the greeter starts
 - Recovery, speech and hardware tools are grouped under advanced options
-- **Standard product ISO (Plasma):** build with
+- **Legacy Plasma Beta 3 maintenance ISO:** build with
   `sudo ./scripts/build-iso.sh plasma`
   - Delta: `archiso/plasma/`
   - Packages: `ursaos-desktop-plasma` (pulls theme, Kara, BearHub, BearWave),
     SDDM autologin for ephemeral live user `ursa`
-- **Final Beta 2 ISO (Niri + DMS):** `sudo ./scripts/build-iso.sh`
-  - Packages: `ursaos-base` + `ursaos-desktop-niri` + DMS integrations
-  - greetd `initial_session` autostarts `ursaos-niri-session`
+- **Legacy Plasma ISO build:** `sudo ./scripts/build-iso.sh plasma`
+  - The build applies `archiso/plasma/` to the archived base profile.
+  - Niri + DMS packages and live session files are removed from the composed image.
+- Taiga is the sole active development line. `archiso/taiga/` contains the
+  unverified direct installer profile; there will be no later KDE Plasma Beta.
 - The build always composes a local working copy and never mutates either
   checked-in profile permanently
 - Ephemeral user `ursa`, created by `ursaos-live-setup.service`

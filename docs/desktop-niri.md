@@ -1,10 +1,9 @@
-# UrsaOS · Niri (Niri + DMS)
+# Archive · Retired UrsaOS Niri + DMS
 
-> **Historical / final Beta 2.** Niri + Dank Material Shell was the last
-> pre-Plasma product line. Active development and the standard desktop are
-> **Plasma** — see [`desktop-plasma.md`](desktop-plasma.md). This page remains
-> for maintenance of the Beta 2 ISO path (`sudo ./scripts/build-iso.sh` without
-> arguments) and for operators who still run that stack.
+> **Retired source archive.** Niri + Dank Material Shell is not a supported
+> UrsaOS edition, is not built by the project workflow and is not shipped.
+> Taiga is now the sole active development line. Plasma Beta 3 remains the
+> last Plasma Beta; see [`desktop-hyprland.md`](desktop-hyprland.md).
 
 ## Stack
 
@@ -142,8 +141,8 @@ are delivered through the signed UrsaOS repository; they are not silently
 replaced by an AUR package.
 
 BearWave (`ursaos-bearwave`, upstream **1.3.0**) is available from the same
-repository. On Niri it remains an optional package; on the Plasma standard
-stack it is a hard dependency of `ursaos-desktop-plasma`.
+repository. On the archived Niri edition it remained optional; it is a hard
+dependency of the last Plasma Beta 3 package `ursaos-desktop-plasma`.
 
 UrsaOS also packages the optional DMS integrations as part of the standard
 desktop. `kimageformats` adds AVIF/HEIF/JXL support, `khal` supplies the simple

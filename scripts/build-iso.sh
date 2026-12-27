@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build the UrsaOS live ISO with archiso (mkarchiso).
-# Calamares copies the tested live squashfs to the target. The staged repository
-# still contains only custom ursaos-* packages, never a full Arch mirror.
+# Build UrsaOS media with archiso. Taiga starts its direct installer on tty1;
+# the legacy Plasma image keeps its Calamares live-copy path.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE_PROFILE="${ROOT}/archiso/profile"
 PLASMA_PROFILE="${ROOT}/archiso/plasma"
+TAIGA_PROFILE="${ROOT}/archiso/taiga"
 PROFILE=""
 OUT_DIR="${ROOT}/out"
 HOST_REPO="${ROOT}/packages/repo"
@@ -22,16 +22,20 @@ if [[ "${EUID}" -ne 0 ]]; then
   die "building an ISO requires root. Re-run:  sudo $0"
 fi
 
-EDITION="${1:-niri}"
-[[ $# -le 1 ]] || die "usage: $0 [niri|plasma]"
-case "${EDITION}" in
-  niri|plasma) ;;
-  *) die "unknown edition '${EDITION}'; choose niri or plasma" ;;
-esac
+EDITION="${1:-taiga}"
+[[ $# -le 1 ]] || die "usage: $0 [taiga|plasma]"
+[[ "${EDITION}" == taiga || "${EDITION}" == plasma ]] || die "usage: $0 [taiga|plasma]"
+if [[ "${EDITION}" == taiga ]]; then
+  EDITION_PACKAGES=(ursaos-keyring ursaos-base ursaos-update ursaos-paru
+    ursaos-taiga-boot ursaos-taiga-installer ursaos-desktop-hyprland ursaos-files)
+else
+  EDITION_PACKAGES=(ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
+    ursaos-icons-beautysolar ursaos-plasma-theme ursaos-kara
+    ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma)
+fi
 
-# Never mutate the checked-in profiles.  The selected edition is composed in
-# a local temporary copy, so a failed build cannot leave either source tree in
-# a half-applied state.
+# Never mutate the checked-in profiles. Compose Plasma in a local temporary
+# copy so a failed build cannot leave the source profile partly applied.
 PROFILE="$(mktemp -d /var/tmp/ursaos-profile.XXXXXX)"
 cp -a "${BASE_PROFILE}/." "${PROFILE}/"
 
@@ -40,7 +44,6 @@ PACMAN_CONF="${PROFILE}/pacman.conf"
 GRUB_THEME_DIR="${PROFILE}/grub/themes/ursaos"
 
 apply_plasma_delta() {
-  [[ "${EDITION}" == plasma ]] || return 0
   [[ -d "${PLASMA_PROFILE}" ]] || die "missing Plasma profile: ${PLASMA_PROFILE}"
   echo "==> Applying checked-in Plasma profile: ${PLASMA_PROFILE}"
 
@@ -67,6 +70,36 @@ apply_plasma_delta() {
   # shellcheck disable=SC1091
   source "${PLASMA_PROFILE}/profiledef.sh"
   apply_ursaos_plasma_profile
+  sed -i \
+    -e 's/^iso_name="ursaos"$/iso_name="ursaos-plasma"/' \
+    -e 's/^iso_application="UrsaOS Try & Install Live ISO"$/iso_application="UrsaOS Plasma Try & Install Live ISO"/' \
+    "${PROFILE}/profiledef.sh"
+}
+
+apply_taiga_delta() {
+  [[ -d "${TAIGA_PROFILE}" ]] || die "missing Taiga profile: ${TAIGA_PROFILE}"
+  local path
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    sed -i "/^${path}$/d" "${PROFILE}/packages.x86_64"
+  done < "${TAIGA_PROFILE}/packages.remove"
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    printf '%s\n' "${path}" >> "${PROFILE}/packages.x86_64"
+  done < "${TAIGA_PROFILE}/packages.add"
+  sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
+  while IFS= read -r path; do
+    [[ -z "${path}" || "${path}" == \#* ]] && continue
+    rm -rf "${PROFILE}/airootfs/${path}"
+  done < "${TAIGA_PROFILE}/files.remove"
+  cp -a "${TAIGA_PROFILE}/airootfs/." "${PROFILE}/airootfs/"
+  sed -i \
+    -e 's/^iso_name="ursaos"$/iso_name="ursaos-taiga"/' \
+    -e 's/^iso_application="UrsaOS Try & Install Live ISO"$/iso_application="UrsaOS Taiga Installer ISO"/' \
+    -e "s/^bootmodes=('uefi.grub')\$/bootmodes=('uefi.systemd-boot')/" \
+    "${PROFILE}/profiledef.sh"
+  install -d "${PROFILE}/efiboot/loader"
+  cp -a "${TAIGA_PROFILE}/efiboot/." "${PROFILE}/efiboot/"
 }
 
 if [[ -n "${URSAOS_WORK_DIR:-}" ]]; then
@@ -127,20 +160,7 @@ ensure_ursaos_packages() {
 
   local need=0
   local p
-  local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-    ursaos-icons-beautysolar
-    ursaos-base ursaos-update ursaos-installer
-    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
-  )
-  if [[ "${EDITION}" == plasma ]]; then
-    packages=(
-      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-      ursaos-icons-beautysolar
-      ursaos-plasma-theme ursaos-kara
-      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
-    )
-  fi
+  local packages=("${EDITION_PACKAGES[@]}")
 
   for p in "${packages[@]}"; do
     local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
@@ -158,11 +178,9 @@ ensure_ursaos_packages() {
       break
     fi
   done
-  if [[ "${EDITION}" == plasma ]] && ! compgen -G "${HOST_REPO}/ursaos-desktop-plasma-*.pkg.tar.*" >/dev/null; then
-    need=1
-  fi
-  if [[ "${EDITION}" == plasma ]] && ! compgen -G "${HOST_REPO}/ursaos-plasma-theme-*.pkg.tar.*" >/dev/null; then
-    need=1
+  if [[ "${EDITION}" == plasma ]]; then
+    compgen -G "${HOST_REPO}/ursaos-desktop-plasma-*.pkg.tar.*" >/dev/null || need=1
+    compgen -G "${HOST_REPO}/ursaos-plasma-theme-*.pkg.tar.*" >/dev/null || need=1
   fi
 
   if [[ "${need}" -eq 1 || "${URSAOS_REBUILD_PKG:-0}" == "1" ]]; then
@@ -173,16 +191,16 @@ ensure_ursaos_packages() {
       die "missing metapackages. Run:  ./scripts/build-package.sh all"
     fi
     plasma_pkg_missing=0
-    if [[ "${EDITION}" == plasma ]] && \
+    if \
       ! compgen -G "${HOST_REPO}/ursaos-desktop-plasma-*.pkg.tar.*" >/dev/null; then
       plasma_pkg_missing=1
     fi
-    if [[ "${EDITION}" == plasma ]] && \
+    if \
       ! compgen -G "${HOST_REPO}/ursaos-plasma-theme-*.pkg.tar.*" >/dev/null; then
       plasma_pkg_missing=1
     fi
-    if [[ "${EDITION}" == plasma && ( "${URSAOS_REBUILD_PKG:-0}" == "1" || \
-      "${plasma_pkg_missing}" == "1" ) ]]; then
+    if [[ "${EDITION}" == plasma ]] && \
+      [[ "${URSAOS_REBUILD_PKG:-0}" == "1" || "${plasma_pkg_missing}" == "1" ]]; then
       if [[ -n "${SUDO_USER:-}" && "${SUDO_USER}" != "root" ]]; then
         sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" ursaos-plasma-theme
         sudo -u "${SUDO_USER}" -H bash "${ROOT}/scripts/build-package.sh" ursaos-desktop-plasma
@@ -202,9 +220,9 @@ ensure_ursaos_packages() {
     local all_repo_packages=(
       ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
       ursaos-icons-beautysolar
-      ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar
-      ursaos-base ursaos-update ursaos-desktop-niri
-      ursaos-installer ursaos-plasma-theme ursaos-kara ursaos-desktop-plasma
+      ursaos-base ursaos-update ursaos-installer
+      ursaos-plasma-theme ursaos-kara ursaos-desktop-plasma
+      ursaos-desktop-hyprland ursaos-files ursaos-taiga-boot ursaos-taiga-installer
     )
     for package in "${all_repo_packages[@]}"; do
       matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
@@ -306,20 +324,7 @@ stage_live_repo() {
   mkdir -p "${LIVE_REPO}"
   shopt -s nullglob
 
-  local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-    ursaos-icons-beautysolar
-    ursaos-base ursaos-update ursaos-installer
-    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
-  )
-  if [[ "${EDITION}" == plasma ]]; then
-    packages=(
-      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-      ursaos-icons-beautysolar
-      ursaos-plasma-theme ursaos-kara
-      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
-    )
-  fi
+  local packages=("${EDITION_PACKAGES[@]}")
 
   local package
   for package in "${packages[@]}"; do
@@ -355,20 +360,7 @@ stage_grub_theme() {
 }
 
 ensure_package_list() {
-  local packages=(
-    ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-    ursaos-icons-beautysolar
-    ursaos-base ursaos-update ursaos-installer
-    ursaos-dms-shell ursaos-dsearch ursaos-dankcalendar ursaos-desktop-niri
-  )
-  if [[ "${EDITION}" == plasma ]]; then
-    packages=(
-      ursaos-keyring ursaos-paru ursaos-bearhub ursaos-bearwave
-      ursaos-icons-beautysolar
-      ursaos-plasma-theme ursaos-kara
-      ursaos-base ursaos-update ursaos-installer ursaos-desktop-plasma
-    )
-  fi
+  local packages=("${EDITION_PACKAGES[@]}")
 
   local package
   for package in "${packages[@]}"; do
@@ -380,13 +372,21 @@ ensure_package_list() {
   sort -u -o "${PROFILE}/packages.x86_64" "${PROFILE}/packages.x86_64"
 }
 
-apply_plasma_delta
+if [[ "${EDITION}" == taiga ]]; then
+  apply_taiga_delta
+else
+  apply_plasma_delta
+fi
 ensure_ursaos_packages
-validate_installer_runtime
+if [[ "${EDITION}" == plasma ]]; then
+  validate_installer_runtime
+fi
 inject_build_repo
 stage_live_repo
 ensure_package_list
-stage_grub_theme
+if [[ "${EDITION}" == plasma ]]; then
+  stage_grub_theme
+fi
 
 mkdir -p "${WORK_DIR}" "${OUT_DIR}"
 
@@ -397,7 +397,7 @@ case "${FSTYPE}" in
     ;;
 esac
 
-echo "==> UrsaOS ISO build (Calamares live-copy install model)"
+echo "==> UrsaOS ${EDITION} ISO build"
 echo "    edition: ${EDITION}"
 echo "    profile: ${PROFILE}"
 echo "    work:    ${WORK_DIR} (fstype=${FSTYPE:-unknown})"
@@ -428,7 +428,9 @@ echo
 echo "==> Done. Images in: ${OUT_DIR}"
 ls -lh "${OUT_DIR}"/*.iso 2>/dev/null || ls -lh "${OUT_DIR}"
 echo
-echo "    Live: ${EDITION} as user 'ursa'; installer in the app launcher"
+if [[ "${EDITION}" == taiga ]]; then
+  echo "    Installer: ursaos-taiga-install on tty1"
+else
+  echo "    Live: Plasma as user 'ursa'; Calamares in the app launcher"
+fi
 echo "    Repo: custom UrsaOS packages in /${LIVE_REPO_REL}/"
-echo "    Install: ursaos-install  (graphical, works without an Arch mirror)"
-echo "    Advanced fallback: ursaos-install-advanced  (archinstall, online)"

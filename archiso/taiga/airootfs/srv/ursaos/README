@@ -1,0 +1,3 @@
+UrsaOS Taiga installer ISO. The console installer starts on tty1 and copies
+the tested ISO filesystem to a selected whole disk after explicit confirmation.
+No graphical live desktop or Calamares is used on this edition.

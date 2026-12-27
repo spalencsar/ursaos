@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""UrsaOS Taiga's direct, offline whole-disk installer."""
+
+import getpass
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+TARGET = Path("/mnt/ursaos-target")
+IMAGE_CANDIDATES = (
+    Path("/run/archiso/copytoram/airootfs.sfs"),
+    Path("/run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs"),
+)
+
+
+def run(*args, input_text=None):
+    subprocess.run(args, input=input_text, text=True, check=True)
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def ask(label, default=None):
+    suffix = f" [{default}]" if default else ""
+    value = input(f"{label}{suffix}: ").strip()
+    return value or default or ""
+
+
+def select_disk():
+    data = json.loads(output("lsblk", "-J", "-d", "-o", "PATH,SIZE,MODEL,TYPE,RM"))
+    disks = [d for d in data["blockdevices"] if d["type"] == "disk"]
+    if not disks:
+        raise RuntimeError("Keine Festplatte gefunden / No disk found")
+    print("\nZielfestplatte / Target disk:")
+    for index, disk in enumerate(disks, 1):
+        print(f"  {index}. {disk['path']}  {disk['size']}  {disk.get('model') or ''}")
+    while True:
+        choice = ask("Nummer / Number")
+        if choice.isdigit() and 1 <= int(choice) <= len(disks):
+            return disks[int(choice) - 1]["path"]
+
+
+def ensure_safe_target(disk):
+    if not re.fullmatch(r"/dev/[a-zA-Z0-9/_-]+", disk):
+        raise RuntimeError("Invalid disk path")
+    if output("lsblk", "-dn", "-o", "TYPE", disk) != "disk":
+        raise RuntimeError("Target is not a whole disk")
+    source = output("findmnt", "-n", "-o", "SOURCE", "/run/archiso/bootmnt") if Path("/run/archiso/bootmnt").is_mount() else ""
+    if not source:
+        for token in Path("/proc/cmdline").read_text().split():
+            if token.startswith(("archisosearchuuid=", "img_dev=UUID=")):
+                iso_uuid = token.split("=", 1)[1].removeprefix("UUID=")
+                result = subprocess.run(("blkid", "-U", iso_uuid), capture_output=True, text=True)
+                if result.returncode == 0:
+                    source = result.stdout.strip()
+                    break
+    if not source:
+        raise RuntimeError("Installer boot medium cannot be identified; refusing disk changes")
+    if source.startswith("/dev/"):
+        parent = output("lsblk", "-n", "-s", "-o", "PATH", source).splitlines()[-1]
+        if os.path.realpath(parent) == os.path.realpath(disk):
+            raise RuntimeError("Refusing to erase the installer medium")
+    mounts = output("lsblk", "-n", "-o", "MOUNTPOINTS", disk)
+    if mounts.strip():
+        raise RuntimeError("Target disk has mounted filesystems; unmount them first")
+
+
+def partition_path(disk, number):
+    suffix = "p" if disk[-1].isdigit() else ""
+    return f"{disk}{suffix}{number}"
+
+
+def chroot(*args, input_text=None):
+    run("arch-chroot", str(TARGET), *args, input_text=input_text)
+
+
+def write_target(path, content):
+    destination = TARGET / path.lstrip("/")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(content)
+
+
+def restore_kernels():
+    """Archiso omits /boot kernels from airootfs.sfs; restore package copies."""
+    boot = TARGET / "boot"
+    boot.mkdir(exist_ok=True)
+    for package in ("linux", "linux-lts"):
+        paths = output("arch-chroot", str(TARGET), "pacman", "-Qlq", package).splitlines()
+        sources = [p for p in paths if re.fullmatch(r"/usr/lib/modules/[^/]+/vmlinuz", p)]
+        if len(sources) != 1:
+            raise RuntimeError(f"Kernel image for {package} is missing")
+        source = TARGET / sources[0].lstrip("/")
+        temporary = boot / f".vmlinuz-{package}.ursaos-new"
+        with source.open("rb") as reader, temporary.open("wb") as writer:
+            while block := reader.read(1024 * 1024):
+                writer.write(block)
+            writer.flush()
+            os.fsync(writer.fileno())
+        temporary.chmod(0o644)
+        temporary.replace(boot / f"vmlinuz-{package}")
+        write_target(f"/etc/mkinitcpio.d/{package}.preset",
+                     f'ALL_config="/etc/mkinitcpio.conf"\n'
+                     f'ALL_kver="/boot/vmlinuz-{package}"\n'
+                     "PRESETS=('default')\n"
+                     f'default_image="/boot/initramfs-{package}.img"\n')
+
+
+def install(disk, encrypted, luks_password, username, user_password,
+            locale, keymap, timezone, hostname, image):
+    if TARGET.is_mount():
+        raise RuntimeError(f"Target mount already exists at {TARGET}")
+    print("\nPartitioniere / Partitioning...")
+    run("sgdisk", "--zap-all", disk)
+    run("sgdisk", "-n", "1:0:+1G", "-t", "1:ef00", "-c", "1:UrsaOS EFI", disk)
+    run("sgdisk", "-n", "2:0:0", "-t", "2:8300", "-c", "2:UrsaOS Root", disk)
+    run("partprobe", disk)
+    run("udevadm", "settle")
+    efi, root_part = partition_path(disk, 1), partition_path(disk, 2)
+    run("mkfs.fat", "-F", "32", "-n", "URSAOS_EFI", efi)
+    root_device = root_part
+    crypt_uuid = ""
+    if encrypted:
+        run("cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode",
+            "--key-file", "-", root_part, input_text=luks_password)
+        crypt_uuid = output("blkid", "-s", "UUID", "-o", "value", root_part)
+        run("cryptsetup", "open", "--key-file", "-", root_part, "ursaos-root",
+            input_text=luks_password)
+        root_device = "/dev/mapper/ursaos-root"
+    run("mkfs.btrfs", "-f", "-L", "UrsaOS", root_device)
+    TARGET.mkdir(parents=True, exist_ok=True)
+    run("mount", root_device, str(TARGET))
+    for name in ("@", "@home", "@cache", "@log"):
+        run("btrfs", "subvolume", "create", str(TARGET / name))
+    run("umount", str(TARGET))
+    options = "noatime,compress=zstd:3,discard=async"
+    run("mount", "-o", f"{options},subvol=@", root_device, str(TARGET))
+    for name, mountpoint in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
+        path = TARGET / mountpoint
+        path.mkdir(parents=True, exist_ok=True)
+        run("mount", "-o", f"{options},subvol={name}", root_device, str(path))
+    print("\nKopiere Taiga / Copying Taiga...")
+    run("unsquashfs", "-f", "-d", str(TARGET), str(image))
+    restore_kernels()
+    esp = TARGET / "boot/efi"
+    esp.mkdir(parents=True, exist_ok=True)
+    run("mount", efi, str(esp))
+    fstab = output("genfstab", "-U", str(TARGET))
+    write_target("/etc/fstab", fstab + "\n")
+    write_target("/etc/hostname", hostname + "\n")
+    write_target("/etc/ursaos/aur-enabled", "")
+    write_target("/etc/locale.conf", f"LANG={locale}\n")
+    write_target("/etc/vconsole.conf", f"KEYMAP={keymap}\n")
+    locale_gen = TARGET / "etc/locale.gen"
+    existing = locale_gen.read_text()
+    locale_gen.write_text(existing.replace(f"#{locale} UTF-8", f"{locale} UTF-8"))
+    chroot("ln", "-sfn", f"/usr/share/zoneinfo/{timezone}", "/etc/localtime")
+    chroot("locale-gen")
+    chroot("useradd", "-m", "-G", "wheel", "-s", "/usr/bin/fish", username)
+    chroot("chpasswd", input_text=f"{username}:{user_password}\n")
+    chroot("passwd", "-l", "root")
+    write_target("/etc/sudoers.d/10-ursaos-wheel", "%wheel ALL=(ALL:ALL) ALL\n")
+    os.chmod(TARGET / "etc/sudoers.d/10-ursaos-wheel", 0o440)
+
+    # Remove the ISO's boot/session state before generating installed images.
+    for path in (
+        "etc/mkinitcpio.conf.d/archiso.conf",
+        "etc/systemd/system/ursaos-live-setup.service",
+        "etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service",
+        "etc/systemd/system/display-manager.service",
+        "etc/sudoers.d/10-ursaos-live",
+        "etc/systemd/system/multi-user.target.wants/ursaos-taiga-installer.service",
+        "etc/systemd/system/ursaos-taiga-installer.service",
+        "etc/systemd/system/getty@tty1.service",
+        "etc/systemd/system/getty@tty2.service.d/autologin.conf",
+        "etc/ssh/sshd_config.d/10-archiso.conf",
+        "etc/systemd/system/multi-user.target.wants/greetd.service",
+        "etc/systemd/system/multi-user.target.wants/choose-mirror.service",
+        "etc/systemd/system/multi-user.target.wants/pacman-init.service",
+        "etc/systemd/system/multi-user.target.wants/sshd.service",
+        "etc/systemd/system/multi-user.target.wants/systemd-resolved.service",
+        "etc/systemd/system/multi-user.target.wants/livecd-talk.service",
+        "etc/systemd/system/etc-pacman.d-gnupg.mount",
+        "etc/systemd/system/multi-user.target.wants/ModemManager.service",
+        "usr/local/lib/ursaos/prepare-live-user",
+        "usr/local/bin/ursaos-install-base",
+        "usr/local/bin/Installation_guide",
+        "usr/local/bin/choose-mirror",
+        "root/.automated_script.sh",
+        "root/.zlogin",
+    ):
+        (TARGET / path).unlink(missing_ok=True)
+    (TARGET / "etc/resolv.conf").unlink(missing_ok=True)
+    (TARGET / "etc/resolv.conf").symlink_to("/run/NetworkManager/resolv.conf")
+    chroot("rm", "-rf", "/etc/pacman.d/gnupg")
+    chroot("pacman-key", "--init")
+    chroot("pacman-key", "--populate", "archlinux", "ursaos")
+    write_target("/etc/mkinitcpio.conf",
+                 "MODULES=()\nBINARIES=()\nFILES=()\n"
+                 "HOOKS=(base udev autodetect microcode kms modconf block keyboard keymap consolefont "
+                 + ("encrypt " if encrypted else "")
+                 + "filesystems ursaos-btrfs-overlayfs)\n")
+    root_uuid = output("blkid", "-s", "UUID", "-o", "value", root_device)
+    if encrypted:
+        boot_root = f"root=/dev/mapper/ursaos-root cryptdevice=UUID={crypt_uuid}:ursaos-root"
+    else:
+        boot_root = f"root=UUID={root_uuid}"
+    write_target("/etc/ursaos/taiga-boot.conf", boot_root + "\n")
+    chroot("systemctl", "enable", "NetworkManager.service", "sddm.service",
+           "ursaos-limine-sync.path")
+    chroot("systemctl", "set-default", "graphical.target")
+    remove_candidates = ("ursaos-taiga-installer", "archinstall",
+                         "arch-install-scripts", "mkinitcpio-archiso")
+    installed = [p for p in remove_candidates if subprocess.run(
+        ("arch-chroot", str(TARGET), "pacman", "-Qq", p),
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0]
+    if installed:
+        chroot("pacman", "-Rdd", "--noconfirm", *installed)
+    chroot("snapper", "-c", "root", "create-config", "/")
+    chroot("systemctl", "enable", "snapper-timeline.timer", "snapper-cleanup.timer")
+    chroot("mkinitcpio", "-P")
+    chroot("ursaos-limine-sync")
+    chroot("rm", "-rf", "/srv/ursaos/repo", "/usr/share/ursaos/archinstall")
+    run("efibootmgr", "-c", "-d", disk, "-p", "1", "-L", "UrsaOS Taiga",
+        "-l", r"\EFI\limine\limine_x64.efi")
+    run("sync")
+    run("umount", "-R", str(TARGET))
+    if encrypted:
+        run("cryptsetup", "close", "ursaos-root")
+
+
+def main():
+    if os.geteuid() != 0 or not Path("/run/archiso").is_dir():
+        raise RuntimeError("Run only as root from UrsaOS installer media")
+    if not Path("/sys/firmware/efi").is_dir():
+        raise RuntimeError("UEFI firmware is required")
+    image = next((p for p in IMAGE_CANDIDATES if p.is_file()), None)
+    if image is None:
+        raise RuntimeError("airootfs.sfs was not found on installer media")
+    print("\n● UrsaOS Taiga · Installation\n")
+    boot_language = "en" if "ursaos_lang=en" in Path("/proc/cmdline").read_text().split() else "de"
+    language = ask("Sprache / Language (de/en)", boot_language)
+    if language not in ("de", "en"):
+        raise RuntimeError("Choose de or en")
+    locale, keymap, timezone = (("de_DE.UTF-8", "de-latin1", "Europe/Berlin")
+                                if language == "de" else
+                                ("en_US.UTF-8", "us", "UTC"))
+    run("loadkeys", keymap)
+    timezone = ask("Zeitzone / Timezone", timezone)
+    if not (Path("/usr/share/zoneinfo") / timezone).is_file():
+        raise RuntimeError("Unknown timezone")
+    username = ask("Benutzername / Username")
+    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
+        raise RuntimeError("Invalid username")
+    hostname = ask("Rechnername / Hostname", "ursaos")
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
+        raise RuntimeError("Invalid hostname")
+    user_password = getpass.getpass("Benutzerpasswort / User password: ")
+    if len(user_password) < 8:
+        raise RuntimeError("Password must contain at least 8 characters")
+    if user_password != getpass.getpass("Passwort wiederholen / Repeat password: "):
+        raise RuntimeError("Passwords differ")
+    disk = select_disk()
+    ensure_safe_target(disk)
+    encryption = ask("LUKS2-Verschlüsselung / Encryption (y/N)", "n").lower() in ("y", "j", "yes", "ja")
+    luks_password = ""
+    if encryption:
+        luks_password = getpass.getpass("LUKS2-Passwort / LUKS2 password: ")
+        if len(luks_password) < 8 or luks_password != getpass.getpass("Wiederholen / Repeat: "):
+            raise RuntimeError("LUKS2 passwords differ or are too short")
+    print(f"\nALLE DATEN AUF {disk} WERDEN GELÖSCHT / ALL DATA WILL BE ERASED")
+    print(f"Btrfs · Limine · Taiga · LUKS2: {'yes' if encryption else 'no'}")
+    if ask(f"Zur Bestätigung {disk} eingeben / Type {disk} to confirm") != disk:
+        print("Abgebrochen / Cancelled")
+        return
+    install(disk, encryption, luks_password, username, user_password,
+            locale, keymap, timezone, hostname, image)
+    print("\nInstallation abgeschlossen. USB-Stick entfernen und neu starten.")
+    print("Installation complete. Remove the USB drive and reboot.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (subprocess.CalledProcessError, RuntimeError) as error:
+        print(f"\nInstallation gestoppt / Installation stopped: {error}", file=sys.stderr)
+        sys.exit(1)

@@ -4,10 +4,11 @@
 > Hyprland + Quickshell Desktop mit strikt einheitlicher **§3.14-UX/UI-Linie**.
 >
 > **Aktuelle Paketstände auf `macbook` (`2026-12-26`):**
-> - `ursaos-desktop-hyprland` **`0.1.0-83`**
+> - `ursaos-desktop-hyprland` **`0.1.0-84`**
 > - `ursaos-files` **`0.2.0-3`** (natives Taiga-§3.14-Frontend, ersetzt `omarchy-files-git`)
 > - `ursaos-bearwave` **`1.3.2-1`** (GitHub-Release-Tag `v1.3.2`)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
+> - `ursaos-taiga-boot` **`0.1.0-4`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
 > - KDE/Plasma (`240` Pakete) und `ursaos-bearhub` (`14` Pakete, `papirus-icon-theme` explizit geschützt) sind auf `macbook` entfernt; SDDM läuft KDE-frei über `DisplayServer=x11` + `ursaos-taiga`.
 
 ---
@@ -151,8 +152,8 @@ Hyprland `0.57.2` nutzt **ausschließlich Lua** (`~/.config/hypr/hyprland.lua`, 
 
 ## 8. Offene Punkte / Nächste sinnvolle Schritte
 
-- [ ] **Snapshot-Boot testen:** Einmal einen Eintrag aus Limine `/Snapshots` booten; danach optional GRUB (`Boot0001` / `/boot/grub` / `/boot/efi/EFI/UrsaOS`) entfernen.
+- [x] **Snapshot-Boot:** Snapshot `#82` über Limine gestartet; während dieses Boots ist `/` als `overlay` mit `lowerdir=/lower` und `upperdir=/overlay/upper` eingebunden. Ein Neustart erreichte wieder das normale `@`-System und den Login-Bildschirm (2026-12-27). GRUB-Entfernung bleibt eine spätere Entscheidung.
 - [ ] **Interaktiv testen (Nutzer):** `Super+L` PAM-Entsperrung, `pkexec`-Passwortdialog (`hyprpolkitagent`), OpenVPN-`.ovpn`-Import, Bluetooth-Pairing, Live-OAuth-Quotas nach Login in `claude`/`codex`.
 - [ ] **Optional aufräumen:** Ältere `ursaos-desktop-hyprland`-Revisionen in `packages/repo/` ausmisten.
 - [ ] **Nächste Taiga-App-Ideen:** Bildbetrachter (`ursaos-viewer`), Text-/Notiz-Editor (`ursaos-notes`), Archiv-Manager (`ursaos-archive`), PDF-Viewer (`ursaos-docs`).
-- [ ] **ISO-Profil:** Noch kein `archiso/hyprland/`-Delta vorhanden (Plasma bleibt Beta-3-Standard-ISO).
+- [ ] **Installer-ISO:** `archiso/taiga/` und das direkte Konsolen-Installerpaket sind im Quellbaum. ISO-Build und Installation in einer UEFI-VM sind noch nicht verifiziert. Taiga ist die aktive Entwicklungslinie; Plasma Beta 3 bleibt die letzte Plasma-Beta.

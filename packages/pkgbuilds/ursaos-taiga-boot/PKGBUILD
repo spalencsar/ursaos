@@ -1,0 +1,21 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-taiga-boot
+pkgver=0.1.0
+pkgrel=5
+pkgdesc='UrsaOS Taiga Limine, Snapper and Btrfs snapshot boot integration'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=('limine' 'mkinitcpio' 'btrfs-progs' 'snapper' 'snap-pac' 'python' 'util-linux')
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-limine-sync" "${pkgdir}/usr/bin/ursaos-limine-sync"
+  install -Dm755 "${startdir}/ursaos-taiga-boot-migrate" "${pkgdir}/usr/bin/ursaos-taiga-boot-migrate"
+  install -Dm644 "${startdir}/initcpio/install" "${pkgdir}/usr/lib/initcpio/install/ursaos-btrfs-overlayfs"
+  install -Dm644 "${startdir}/initcpio/hook" "${pkgdir}/usr/lib/initcpio/hooks/ursaos-btrfs-overlayfs"
+  install -Dm644 "${startdir}/systemd/ursaos-limine-sync.service" "${pkgdir}/usr/lib/systemd/system/ursaos-limine-sync.service"
+  install -Dm644 "${startdir}/systemd/ursaos-limine-sync.path" "${pkgdir}/usr/lib/systemd/system/ursaos-limine-sync.path"
+  install -Dm644 "${startdir}/pacman/95-ursaos-limine-sync.hook" "${pkgdir}/usr/share/libalpm/hooks/95-ursaos-limine-sync.hook"
+}

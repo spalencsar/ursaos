@@ -26,16 +26,17 @@ Suggested release codenames (optional, constellation / bear-themed):
 ## Technical direction
 
 1. **Base:** Arch Linux (pacman, rolling, AUR-compatible mindset)
-2. **Desktop:** **Plasma** as the permanent standard from Beta 3; curated
-   everyday apps, one fixed look (**UrsaOS Aurora**), SDDM greeter
-3. **Delivery:** graphical archiso **Try & Install** image; Calamares copies
-   the tested live system to disk (Plasma ISO:
-   `sudo ./scripts/build-iso.sh plasma`)
+2. **Desktop direction:** **Taiga** (Hyprland + Quickshell) is the sole active
+   desktop development line and is intended to replace Plasma. Taiga is
+   Pre-Alpha and has no public ISO yet.
+3. **Current delivery:** the published Plasma Beta 3 remains the last Plasma
+   Beta. No later Beta will ship KDE Plasma. Its existing installer and build
+   sources remain available for maintenance.
 4. **Install defaults:** Btrfs, an explicit Snapper / Timeshift / none choice,
-   a package-owned UrsaOS GRUB theme with text fallback, NetworkManager and
-   SDDM (Plasma) — Niri Beta 2 used greetd + DankGreeter
-5. **Apps:** BearHub and BearWave ship as source-built UrsaOS packages on the
-   Plasma stack and on `repo.ursaos.dev`
+   Limine for installed Taiga, UEFI systemd-boot for its installer ISO, and
+   NetworkManager. Plasma Beta 3 retains its GRUB theme for maintenance.
+5. **Apps:** BearHub and BearWave are source-built UrsaOS packages published
+   on `repo.ursaos.dev`
 6. **Advanced path:** archinstall remains an online expert fallback, not the
    primary user experience
 7. **Differentiation:** branding, defaults, custom packages and curated
@@ -47,8 +48,9 @@ Suggested release codenames (optional, constellation / bear-themed):
 
 | Edition | Desktop | Status |
 |---------|---------|--------|
-| Beta 1 / 2 | Niri + Dank Material Shell | Final Niri line; maintenance only |
-| Beta 3+ | Plasma | **Active product line** |
+| Beta 1 / 2 | Niri + Dank Material Shell | Retired historical editions |
+| Beta 3 | Plasma | Last Plasma Beta; current public ISO, maintenance only |
+| Taiga | Hyprland + Quickshell | Active Pre-Alpha development; ISO and release work remain |
 
 ## Non-goals (for now)
 
@@ -56,4 +58,5 @@ Suggested release codenames (optional, constellation / bear-themed):
 - A full offline Arch package mirror on the ISO; the live squashfs is the normal installation payload
 - Non-systemd init
 - Supporting every hardware niche out of the box
-- Parallel active development of Niri/DMS or COSMIC as equal product lines
+- Shipping the retired Niri/DMS desktop or the stopped COSMIC experiment
+- Publishing a new Beta with KDE Plasma

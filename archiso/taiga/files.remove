@@ -1,0 +1,9 @@
+etc/systemd/system/multi-user.target.wants/greetd.service
+etc/systemd/system/greetd.service.d
+etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service
+etc/systemd/system/ursaos-live-setup.service
+etc/systemd/system/getty@tty1.service.d
+etc/systemd/system/multi-user.target.wants/livecd-talk.service
+etc/greetd
+usr/local/share/ursaos/greetd-live.toml
+usr/share/ursaos/archinstall

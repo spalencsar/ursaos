@@ -80,12 +80,6 @@ if command -v localectl >/dev/null 2>&1; then
   localectl set-x11-keymap "${live_xkb_layout}" pc105 "" "" >/dev/null 2>&1 || true
 fi
 
-# /etc/greetd/config.toml is owned by the greetd package. Plasma live media
-# uses SDDM instead, so only activate the greetd variant for the Niri edition.
-if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
-  install -Dm0644 /usr/local/share/ursaos/greetd-live.toml /etc/greetd/config.toml
-fi
-
 if ! id -u "${live_user}" >/dev/null 2>&1; then
   useradd --create-home --user-group --groups wheel \
     --shell /usr/bin/fish --comment 'UrsaOS Live User' "${live_user}"
@@ -97,65 +91,36 @@ for live_group in audio input render video; do
   fi
 done
 
-# An empty password is intentional on ephemeral media: after logout, tuigreet
-# can start the session again by submitting an empty password.
+# An empty password is intentional for the ephemeral user. Live SDDM autologin
+# starts the Plasma session again after logout.
 passwd --delete "${live_user}" >/dev/null
 install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}"
-
-# useradd normally copies /etc/skel. Keep this fallback for rebuilt/persistent
-# live overlays where the home directory may already exist but be incomplete.
-if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ ! -f "${live_home}/.config/niri/config.kdl" ]]; then
-  cp -r /etc/skel/. "${live_home}/"
-fi
 
 # Plasma treats non-executable desktop launchers as untrusted. The installer
 # shortcut belongs to the live medium, so mark only this ephemeral copy as
 # executable rather than requiring the user to confirm it on every boot.
-if pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1; then
-  live_installer_launcher="${live_home}/Desktop/UrsaOS installieren.desktop"
-  if [[ -f "${live_installer_launcher}" ]]; then
-    chmod 0755 "${live_installer_launcher}"
+live_installer_launcher="${live_home}/Desktop/UrsaOS installieren.desktop"
+if [[ -f "${live_installer_launcher}" ]]; then
+  chmod 0755 "${live_installer_launcher}"
+fi
+
+# SDDM greeter uses kwin --locale1; inject XKB into GreeterEnvironment.
+# The session user also needs kxkbrc or Plasma stays on US English.
+for sddm_conf in /etc/sddm.conf.d/10-ursaos.conf /usr/share/ursaos/sddm/ursaos.conf; do
+  [[ -f "${sddm_conf}" ]] || continue
+  if grep -q '^GreeterEnvironment=' "${sddm_conf}"; then
+    greeter_env="$(sed -n 's/^GreeterEnvironment=//p' "${sddm_conf}" | head -n1)"
+    greeter_env="$(
+      printf '%s\n' "${greeter_env}" | tr ',' '\n' \
+        | sed -E '/^(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_VARIANT|LANG|LANGUAGE|LC_MESSAGES)=/d' \
+        | paste -sd, -
+    )"
+    greeter_env="${greeter_env:+${greeter_env},}LANG=${live_locale},LANGUAGE=${live_language_fallback},XKB_DEFAULT_LAYOUT=${live_xkb_layout},XKB_DEFAULT_VARIANT="
+    sed -i "s|^GreeterEnvironment=.*|GreeterEnvironment=${greeter_env}|" "${sddm_conf}"
   fi
-
-  # SDDM greeter uses kwin --locale1; inject XKB into GreeterEnvironment.
-  # The session user also needs kxkbrc or Plasma stays on US English.
-  for sddm_conf in /etc/sddm.conf.d/10-ursaos.conf /usr/share/ursaos/sddm/ursaos.conf; do
-    [[ -f "${sddm_conf}" ]] || continue
-    if grep -q '^GreeterEnvironment=' "${sddm_conf}"; then
-      greeter_env="$(sed -n 's/^GreeterEnvironment=//p' "${sddm_conf}" | head -n1)"
-      greeter_env="$(
-        printf '%s\n' "${greeter_env}" | tr ',' '\n' \
-          | sed -E '/^(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_VARIANT|LANG|LANGUAGE|LC_MESSAGES)=/d' \
-          | paste -sd, -
-      )"
-      greeter_env="${greeter_env:+${greeter_env},}LANG=${live_locale},LANGUAGE=${live_language_fallback},XKB_DEFAULT_LAYOUT=${live_xkb_layout},XKB_DEFAULT_VARIANT="
-      sed -i "s|^GreeterEnvironment=.*|GreeterEnvironment=${greeter_env}|" "${sddm_conf}"
-    fi
-  done
-  install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}/.config"
-  install -m 0644 -o "${live_user}" -g "${live_user}" \
-    /etc/xdg/kxkbrc "${live_home}/.config/kxkbrc"
-fi
-# A live medium can take longer than an installed system to initialize DMS.
-# Do not let the package's timed emergency fallback open Kitty during a
-# healthy live boot. Super+T remains available for manual recovery.
-live_niri_config="${live_home}/.config/niri/config.kdl"
-if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ -f "${live_niri_config}" ]]; then
-  sed -i '/spawn-sh-at-startup .*dms\.service.*kitty/d' "${live_niri_config}"
-
-  # Niri otherwise obtains the layout from the host locale service. Set the
-  # first xkb block only in the ephemeral user's copy of the configuration.
-  sed -i "0,/^[[:space:]]*xkb {[[:space:]]*$/s//&\\n            layout \\\"${live_xkb_layout}\\\"/" \
-    "${live_niri_config}"
-fi
-
-# Make the installer discoverable in both DMS dock implementations on live media.
-live_session="${live_home}/.local/state/DankMaterialShell/session.json"
-if ! pacman -Qq ursaos-desktop-plasma >/dev/null 2>&1 && [[ -f "${live_session}" ]]; then
-  sed -i \
-    -e 's/"pinnedApps": \[\]/"pinnedApps": ["ursaos-install"]/' \
-    -e 's/"barPinnedApps": \[\]/"barPinnedApps": ["ursaos-install"]/' \
-    "${live_session}"
-fi
+done
+install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}/.config"
+install -m 0644 -o "${live_user}" -g "${live_user}" \
+  /etc/xdg/kxkbrc "${live_home}/.config/kxkbrc"
 
 chown -R "${live_user}:${live_user}" "${live_home}"

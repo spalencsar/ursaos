@@ -1,12 +1,16 @@
 # Installing UrsaOS
 
-UrsaOS provides a graphical **Try & Install** image. The **standard product
-line is Plasma** (Beta 3 onward). The primary installer is Calamares: it copies
-the tested live squashfs, removes live-only state and configures the installed
-system without requiring an Arch mirror during installation.
+The last public UrsaOS Beta image uses Plasma (Beta 3). There will be no later
+Beta release with KDE Plasma. Taiga is the sole active development line and
+has no ISO yet. This guide describes the existing Plasma image and its
+Calamares install path for maintenance and existing users.
 
-The last Niri + Dank Material Shell image is Beta 2 only; see
-[`desktop-niri.md`](desktop-niri.md) for that historical stack.
+The planned Taiga installer boots directly into a guided console flow. Its
+whole-disk path and optional LUKS2 choice are specified in
+[`install-taiga.md`](install-taiga.md); no Taiga installer ISO exists yet.
+
+Niri + Dank Material Shell is retired. The old documentation remains in
+[`desktop-niri.md`](desktop-niri.md) as an archive reference only.
 
 ## Requirements
 
@@ -19,7 +23,7 @@ The last Niri + Dank Material Shell image is Beta 2 only; see
 
 Legacy BIOS/CSM and MBR installation are intentionally unsupported.
 
-## Live system (Plasma)
+## Live system (last public Plasma Beta)
 
 Choose **UrsaOS starten — Deutsch** or **Start UrsaOS — English** in the
 UrsaOS GRUB menu. The choice applies the live locale and keyboard layout before
@@ -33,7 +37,7 @@ For recovery, choose **Advanced options → Safe console**. The boot parameter
 `ursaos_console=1` deliberately skips the graphical greeter and keeps a root
 console path.
 
-## Guided installation
+## Guided installation (last public Plasma Beta)
 
 Open **UrsaOS installieren** / **Install UrsaOS** on the live desktop or run:
 
@@ -134,10 +138,10 @@ sudo pacman -Syu
 
 Signed UrsaOS packages come from `https://repo.ursaos.dev/$arch`.
 
-## Public Beta 1 artifact (Niri)
+## Historical Beta 1 artifact
 
-The published candidate `ursaos-2026.08.02-x86_64.iso` is still the Niri+DMS
-Beta 1 image (`ursaos-installer 0.1.0-24` on that media). It successfully
+The recorded candidate `ursaos-2026.08.02-x86_64.iso` was a Niri+DMS Beta 1
+image (`ursaos-installer 0.1.0-24` on that media). It successfully
 completed live boot, Calamares installation, reboot, DankGreeter login and the
 Niri+DMS session on 2026-08-03.
 
