@@ -24,8 +24,8 @@ sudo pacman -Syu --needed \
 | `ursaos-paru` | Source-built AUR helper (`AUR` enabled by default on Taiga; packages remain user-invoked) |
 | `ursaos-taiga-boot` | Limine sync (`ursaos-limine-sync`), `ursaos-btrfs-overlayfs` mkinitcpio hook, Pacman hook & systemd path |
 | `ursaos-taiga-installer` | Direct offline `gum` TUI installer on `tty1` (`ursaos-taiga-install`) |
-| `ursaos-desktop-hyprland` | Hyprland (`0.57+` Lua) + Quickshell Taiga shell, SDDM theme, `/etc/skel/.config/hypr/hyprland.lua` |
-| `ursaos-files` | Native dual-pane Taiga file manager with GVfs/network support |
+| `ursaos-desktop-hyprland` | Hyprland (`0.57+` Lua) + Quickshell Taiga shell (incl. animated screensaver + idle lock), SDDM theme, `/etc/skel/.config/hypr/hyprland.lua` |
+| `ursaos-files` | Native dual-pane Taiga file manager with GVfs/network support, context menu, multi-select, drag & drop, properties, open-with and trash management |
 | `ursaos-bearwave` | Source-built BearWave internet radio player (not auto-installed on Taiga) |
 
 ## Build workflow

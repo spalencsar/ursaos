@@ -5,13 +5,13 @@
 >
 > **Aktuelle Paketstände (`v0.2.0-alpha.1`, `2026-12-27`):**
 > - `ursaos-desktop-hyprland` **`0.1.0-94`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Screensaver + Leerlauf-Sperre)
-> - `ursaos-files` **`0.3.0-6`** (natives Taiga-§3.14-Frontend, Kontextmenü + Datei-Aktionen)
+> - `ursaos-files` **`0.3.0-6`** (natives Taiga-§3.14-Frontend, Kontextmenü, Mehrfachauswahl, Drag & Drop, Eigenschaften, „Öffnen mit …“, Papierkorb-Verwaltung)
 > - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
 > - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM bestanden)
 > - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
 > - KDE/Plasma und `ursaos-bearhub` sind entfernt (`archive/plasma-beta3` auf GitHub); SDDM läuft über `DisplayServer=x11` + `ursaos-taiga`.
-> - Auf `macbook` (`10.10.10.160`) wurde zuletzt Stand `2026-12-26` (`desktop 0.1.0-84`, `taiga-boot 0.1.0-4`, Snapshot-Boot `#82` bestanden) betrieben.
+> - Auf `macbook` (`10.10.10.160`) läuft Stand `2026-12-27` (`desktop 0.1.0-94`, `files 0.3.0-6`, `taiga-boot 0.1.0-5`, Snapshot-Boot `#82` bestanden); die Pakete sind auch auf `repo.ursaos.dev` veröffentlicht.
 
 ---
 
@@ -167,4 +167,4 @@ Hyprland `0.57.2` nutzt **ausschließlich Lua** (`~/.config/hypr/hyprland.lua`, 
 - [ ] **Interaktiv testen (Nutzer):** `Super+L` PAM-Entsperrung, `pkexec`-Passwortdialog (`hyprpolkitagent`), OpenVPN-`.ovpn`-Import, Bluetooth-Pairing, Live-OAuth-Quotas nach Login in `claude`/`codex`.
 - [ ] **Optional aufräumen:** Ältere `ursaos-desktop-hyprland`-Revisionen in `packages/repo/` ausmisten.
 - [ ] **Nächste Taiga-App-Ideen:** Bildbetrachter (`ursaos-viewer`), Text-/Notiz-Editor (`ursaos-notes`), Archiv-Manager (`ursaos-archive`), PDF-Viewer (`ursaos-docs`).
-- [ ] **Installer-ISO:** `archiso/taiga/` und das direkte Konsolen-Installerpaket sind im Quellbaum. ISO-Build und Installation in einer UEFI-VM sind noch nicht verifiziert. Taiga ist die aktive Entwicklungslinie; Plasma Beta 3 bleibt die letzte Plasma-Beta.
+- [x] **Installer-ISO:** `ursaos-taiga-2026.12.27-x86_64.iso` gebaut und offline in UEFI-VM (Btrfs & LUKS2) installiert; Paket-Stack am 2026-12-27 auf `repo.ursaos.dev` aktualisiert. Offen bleibt die Bare-Metal-USB-Installation.

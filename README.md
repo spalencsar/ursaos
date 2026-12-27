@@ -17,10 +17,12 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 
 - **Desktop:** Hyprland (`0.57+` Lua config) + pure-QML **Quickshell** shell
   with the unified UrsaOS **Taiga** design language (`#101514`, `#5db89e`,
-  `#c9a66b`, `Inter` / `Fira Code`).
-- **Native Apps:** `ursaos-files` (dual-pane, GVfs/network shares), System
-  Settings, Task Manager, Snapshots manager, Packages/Store (`pacman` / `AUR` /
-  `Flatpak`), Agents usage/install center, Launcher, Overview switcher (`Super+Tab`).
+  `#c9a66b`, `Inter` / `Fira Code`), animated screensaver with idle lock.
+- **Native Apps:** `ursaos-files 0.3.0-6` (dual-pane, GVfs/network shares,
+  context menu, multi-select, drag & drop, properties, open-with, trash
+  restore/delete/empty), System Settings, Task Manager, Snapshots manager,
+  Packages/Store (`pacman` / `AUR` / `Flatpak`), Agents usage/install center,
+  Launcher, Overview switcher (`Super+Tab`).
 - **Shell:** Fish with Starship prompt, `bat` abbreviation, and `pkgfile`
   command-not-found hook.
 - **Boot & Recovery:** UEFI-only **Limine** bootloader (`ursaos-taiga-boot`)
@@ -31,6 +33,9 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 - **Updates:** Manual, user-initiated `ursaos-update` (`pacman -Syu`) with
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
+- **Package Repository:** Signed custom packages at
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-94`,
+  `ursaos-files 0.3.0-6`).
 
 ---
 

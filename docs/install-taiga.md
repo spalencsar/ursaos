@@ -59,4 +59,10 @@ The installer never writes to its own boot medium.
   SDDM → full Taiga desktop
 - [x] Limine `/Snapshots` OverlayFS boot and return to normal boot on
   `MacBookAir7,2` (snapshot `#82`)
+- [x] Later package updates published to `repo.ursaos.dev` (2026-12-27:
+  `ursaos-desktop-hyprland 0.1.0-94`, `ursaos-files 0.3.0-6`) — installed
+  systems receive them via `pacman -Syu`
 - [ ] Fresh bare-metal ISO installation test
+
+> The `v0.2.0-alpha.1` ISO itself ships `ursaos-desktop-hyprland 0.1.0-86` and
+> `ursaos-files 0.2.0-3`; the current signed packages come from `repo.ursaos.dev`.
