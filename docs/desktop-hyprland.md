@@ -3,21 +3,15 @@
 > Aktiver Entwicklungszweig für einen eigenständigen, ruhigen
 > Hyprland + Quickshell Desktop mit strikt einheitlicher **§3.14-UX/UI-Linie**.
 >
-> **Aktuelle Paketstände auf `macbook` (`2026-12-26`):**
-> - `ursaos-desktop-hyprland` **`0.1.0-84`**
-> - `ursaos-files` **`0.2.0-3`** (natives Taiga-§3.14-Frontend, ersetzt `omarchy-files-git`)
-> - `ursaos-bearwave` **`1.3.2-1`** (GitHub-Release-Tag `v1.3.2`)
+> **Aktuelle Paketstände (`v0.2.0-alpha.1`, `2026-12-27`):**
+> - `ursaos-desktop-hyprland` **`0.1.0-86`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`)
+> - `ursaos-files` **`0.2.0-3`** (natives Taiga-§3.14-Frontend)
+> - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
+> - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM bestanden)
+> - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
-> - `ursaos-taiga-boot` **`0.1.0-4`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
-> - KDE/Plasma (`240` Pakete) und `ursaos-bearhub` (`14` Pakete, `papirus-icon-theme` explizit geschützt) sind auf `macbook` entfernt; SDDM läuft KDE-frei über `DisplayServer=x11` + `ursaos-taiga`.
->
-> Diese Liste beschreibt den installierten MacBook-Stand vom 26.12., nicht den
-> aktuellen Paket- oder ISO-Quellstand. Lokal gebaut sind inzwischen
-> `ursaos-desktop-hyprland 0.1.0-85`, `ursaos-taiga-boot 0.1.0-5` und
-> `ursaos-taiga-installer 0.1.0-4`. Diese Versionen wurden nicht als frischer
-> Taiga-ISO-Installationspfad auf dem MacBook oder in einer VM geprüft.
-> BearWave auf diesem bereits vorhandenen Testsystem ist historisch; die neue
-> Taiga-Autoinstallation enthält weder BearWave noch BearHub.
+> - KDE/Plasma und `ursaos-bearhub` sind entfernt (`archive/plasma-beta3` auf GitHub); SDDM läuft über `DisplayServer=x11` + `ursaos-taiga`.
+> - Auf `macbook` (`10.10.10.160`) wurde zuletzt Stand `2026-12-26` (`desktop 0.1.0-84`, `taiga-boot 0.1.0-4`, Snapshot-Boot `#82` bestanden) betrieben.
 
 ---
 

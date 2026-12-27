@@ -1,61 +1,35 @@
-# Contributing to UrsaOS
+# Contributing to UrsaOS Taiga
 
-UrsaOS is in early development. Contributions are welcome, but changes to the
-installer, boot path and login stack require careful testing because they can
-make an ISO or installed target unbootable.
+Thanks for helping improve **UrsaOS Taiga**.
 
-## Before starting
+## Before you open a PR
 
-1. Read [`README.md`](README.md), [`docs/build.md`](docs/build.md) and
-   [`docs/install-taiga.md`](docs/install-taiga.md). For Plasma maintenance,
-   also read [`docs/install.md`](docs/install.md).
-2. Check [`docs/roadmap.md`](docs/roadmap.md) and existing issues.
-3. Open an issue before large architectural changes, new desktop editions or
-   changes that add a full package repository to the ISO.
+1. Read [`README.md`](README.md), [`docs/build.md`](docs/build.md), and
+   [`docs/install-taiga.md`](docs/install-taiga.md).
+2. Keep changes small, focused, and Arch-compatible.
+3. Preserve upstream licenses and notices. Original UrsaOS material uses
+   `GPL-3.0-or-later`.
+4. Never commit credentials, private keys, ISOs, or package archives.
 
-## Development workflow
+## Validation
 
-1. Create a focused branch.
-2. Keep changes small and avoid unrelated formatting or refactors.
-3. Update package versions when package payloads change.
-4. Update the public architecture, installer and changelog documentation when
-   behavior changes.
-5. Run the relevant validation:
+Run locally before submitting changes:
 
 ```bash
+bash -n scripts/*.sh
+python3 -m py_compile packages/pkgbuilds/ursaos-taiga-installer/ursaos-taiga-install
 ./scripts/validate-profile.sh
-./scripts/build-package.sh all
-sudo ./scripts/build-iso.sh taiga
+git diff --check
 ```
 
-The ISO work directory must be on a local filesystem, not NFS or CIFS. The
-default `/var/tmp/ursaos-iso-work` is intentional. The no-argument build now
-selects the unverified Taiga installer ISO; use `plasma` explicitly for legacy
-Plasma maintenance.
+For installer or ISO changes, build and test offline in a disposable UEFI VM:
 
-## Required testing
+```bash
+./scripts/build-package.sh all
+sudo ./scripts/build-iso.sh
+./scripts/test-taiga-vm.sh        # unencrypted Btrfs and LUKS2
+./scripts/test-taiga-vm.sh boot   # Limine -> SDDM -> Taiga desktop
+```
 
-For installer or boot changes, report which paths were tested:
-
-- Taiga: UEFI systemd-boot ISO entries in German and English, direct tty1
-  installer, tty2 recovery, whole-disk Btrfs install with and without LUKS2,
-  offline payload copy, Limine boot, SDDM login and snapshot recovery
-- legacy Plasma: branded UEFI GRUB, German and English live entries, safe
-  console (`ursaos_console=1`), Calamares Btrfs installation, reboot, SDDM
-  login and Plasma startup
-- Taiga session startup and app behavior for active Taiga package changes
-
-UrsaOS development images are UEFI-only. Do not report or add a legacy BIOS /
-Syslinux path as supported behavior.
-
-Do not commit `out/*.iso`, package archives, build logs, local command history
-or secrets.
-
-## Pull or merge requests
-
-Describe the problem, the chosen solution, validation commands and remaining
-risks. Screenshots are useful for boot, installer and desktop changes. By
-submitting a contribution, you agree that it may be distributed under the
-applicable licenses described in [`LICENSING.md`](LICENSING.md).
-
-Be respectful and follow the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+For visual changes to Taiga QML apps, verify the rendered layout with a real
+screenshot (`grim`) and follow the 2-column Taiga design tokens (`Theme.*`).

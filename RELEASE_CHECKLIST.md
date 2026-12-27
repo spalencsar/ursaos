@@ -1,46 +1,30 @@
-# Release Checklist
+# Release Checklist — UrsaOS Taiga
 
-Taiga is the sole active development line. It remains Pre-Alpha until its
-desktop, live image, installer and installed boot path are tested end to end.
-Plasma Beta 3 is the last public Plasma Beta; do not prepare a later KDE Plasma
-Beta release. The legacy Plasma build is for maintenance only.
+## 1. Sources & Validation
 
-## Repository
+- [ ] Bump `pkgver`/`pkgrel` for every modified `ursaos-*` package.
+- [ ] Run `bash -n scripts/*.sh`, `python3 -m py_compile packages/pkgbuilds/ursaos-taiga-installer/ursaos-taiga-install`, `./scripts/validate-profile.sh`, and `git diff --check`.
+- [ ] Verify no secrets, private keys, ISOs, or package archives are staged.
 
-- [ ] Working tree contains only intentional source changes.
-- [ ] `CHANGELOG.md`, `README.md` and roadmap status are current.
-- [ ] Docs describe Taiga as active and Plasma Beta 3 as the last Plasma Beta.
-- [ ] No credentials, command histories, local paths or private data are staged.
-- [ ] Package versions were bumped for changed payloads.
-- [ ] The local repo database selects the newest package versions.
+## 2. Packages & ISO Build
 
-## Taiga release readiness
+- [ ] Build affected packages: `./scripts/build-package.sh all`.
+- [ ] Confirm `packages/repo/ursaos.db.tar.zst` selects the latest versions.
+- [ ] Build the UEFI Taiga ISO locally: `sudo ./scripts/build-iso.sh`.
+- [ ] Verify `.iso` and `.iso.sha256` exist in `out/`.
 
-- [ ] `./scripts/validate-profile.sh` passes for the Taiga profile.
-- [ ] `./scripts/build-package.sh all` builds the active Taiga packages.
-- [ ] Taiga installer ISO builds from its checked-in profile.
-- [ ] UEFI boot, safe console and German/English live choices work.
-- [ ] Taiga session, shell, native apps and recovery path work on VM and hardware.
-- [ ] The direct Taiga installer uses the tested ISO payload offline and cleans installer-only state.
-- [ ] Whole-disk installation works both without encryption and with LUKS2.
-- [ ] Destructive confirmation shows stable disk identity, size and model;
-  keyboard can be selected independently of language; installed EFI payload is
-  checked before reboot.
-- [ ] Installed bootloader, kernel, snapshots and Taiga login work after reboot.
-- [ ] Package ownership and service logs are checked on the packaged install.
-- [ ] Known limitations and untested paths are recorded in `Memory.md` and notes.
+## 3. End-to-End Verification
 
-## Legacy Plasma maintenance
+- [ ] Offline UEFI VM install (**unencrypted Btrfs**) → Limine → SDDM → Taiga desktop (`./scripts/test-taiga-vm.sh`).
+- [ ] Offline UEFI VM install (**LUKS2 + Btrfs**) → Limine → unlock → SDDM → Taiga desktop.
+- [ ] Snapshot boot via Limine `/Snapshots` (OverlayFS `/`) and return to normal boot.
+- [ ] Check `/var/log/ursaos-taiga-install.log` and `quickshell` runtime logs for errors.
+- [ ] (When hardware is available) Verify fresh bare-metal USB install.
 
-- [ ] Run `./scripts/validate-profile.sh` for changes to the legacy profile.
-- [ ] Use `sudo ./scripts/build-iso.sh plasma` only for requested maintenance.
-- [ ] Confirm Plasma packages and the existing SDDM/Calamares path when affected.
-- [ ] Do not label or publish a maintenance image as a new Beta release.
+## 4. Publish
 
-## Publication
-
-- [ ] Tag matches the documented Taiga milestone and release readiness evidence.
-- [ ] Release notes describe known limitations and untested paths.
-- [ ] License, source revision and checksum files are included or linked.
-- [ ] Publish only the package set intended for the release.
-- [ ] Security and support policies are visible from the repository front page.
+- [ ] Publish signed custom packages: `./scripts/publish-repo.sh` (`repo.ursaos.dev`).
+- [ ] Upload `ursaos-taiga-*.iso` and `.sha256` to SourceForge (`ursas@frs.sourceforge.net:/home/frs/project/ursaos/<tag>/`).
+- [ ] Update `CHANGELOG.md`, `README.md`, and push `main` + release tag.
+- [ ] Create/update the GitHub release with notes, SourceForge download link, and attached `.sha256`.
+- [ ] Update `ursaos.dev` (`config/app.php`, DE/EN content, screenshots, `data/CHANGELOG.md`), run `npm run build`, and deploy via `./scripts/deploy.sh`.

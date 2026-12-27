@@ -1,69 +1,62 @@
-# Taiga installer direction
+# Taiga installer
 
-**Status: prototype sources implemented; ISO build and VM installation pending.**
-Taiga boots its ISO directly into a guided text installer. It does not start a graphical live
-desktop or Calamares. The [Omarchy installer](https://github.com/omacom/omarchy-iso#how-the-install-works)
-is a workflow reference: present the setup questions first, then perform the
-disk operation and prepare the installed system before reboot.
+**Status: offline UEFI VM end-to-end passed (unencrypted Btrfs & LUKS2).**
+Taiga boots its ISO directly into a guided **`gum` TUI installer** on `tty1`
+(`ursaos-taiga-installer 0.3.6-1`). It does not start a graphical live desktop
+and does not use GRUB or Calamares.
 
-## First supported installation path
+## Installation flow
 
-1. Boot the UEFI ISO through systemd-boot into a German or English console
-   installer. The installed target uses Limine. No GRUB package is required
-   for either Taiga stage.
-2. Select language, keyboard layout, timezone, account and target disk using
-   the `gum`-based TUI (`ursaos-taiga-installer 0.2.0-1`). The keyboard layout
-   is chosen separately via a searchable list (`localectl list-keymaps`),
-   preselected from the chosen language (`de-latin1` or `us`), applied live
-   with `loadkeys` and persisted in `/etc/vconsole.conf`.
-3. Offer LUKS2 encryption as a choice. The default installation uses the
-   selected whole disk. Existing data on that disk will be erased.
-   Paru and AUR are enabled by default; BearHub and BearWave are omitted from
-   the automatic installation. AUR packages are never installed automatically.
-4. Show the selected disk path, size, model, transport and stable identifier
-   (`/dev/disk/by-id/...`, falling back to `MODEL-SERIAL`/`WWN`/`by-path`), and
-   require an explicit confirmation (`Ja, installieren` / `Abbrechen`,
-   defaulting to cancel) before changing partitions. The stable identifier is
-   also re-verified internally immediately before partitioning.
-5. Create a GPT, EFI system partition and Btrfs root with the UrsaOS
-   subvolumes. If selected, put Btrfs inside LUKS2.
-6. Copy the tested Taiga system payload from the ISO. Keep installation
-   possible without internet and without a full Arch package mirror on the
-   medium.
-7. Remove live-only services, user, sudo rules, Archiso hooks and installer
-   files. Create the chosen user with Fish, persist locale and keyboard,
-   configure SDDM and generate installed initramfs images.
-8. Install and configure Limine, `ursaos-taiga-boot` and Snapper. Kernel
-   command lines must use the installed root and, when selected, the LUKS2
-   mapping. Before unmounting or offering a reboot, explicitly validate
-   `/boot/efi/EFI/limine/limine_x64.efi`, `limine.conf`, at least one complete
-   kernel/initramfs pair under `/boot/efi/ursaos/` and the `UrsaOS Taiga` UEFI
-   boot entry.
+1. Boot the UEFI ISO via `systemd-boot` (`timeout 0`,
+   `quiet systemd.show_status=false`). Hold `Space` during boot if you need
+   the menu or the verbose `Safe Console` entry (`ursaos_console=1`).
+   A recovery console is always available on `tty2` (`Ctrl+Alt+F2`).
+2. Select **language** (`Deutsch` / `English`).
+3. Select **keyboard layout** separately via a searchable `gum filter`
+   (`localectl list-keymaps`, pre-ordered from language without pre-filtering),
+   applied live with `loadkeys` and persisted in `/etc/vconsole.conf`.
+4. Select **timezone** via searchable `gum filter` (`timedatectl list-timezones`).
+5. Configure **username**, **hostname**, and masked **user password** (min. 8 chars).
+6. Select a **whole target disk** (with internal boot-medium refusal, mounted
+   filesystem refusal, and persistent `/dev/disk/by-id` / `by-path` symlink check).
+7. Choose optional **LUKS2** encryption.
+8. Review the compact **`Field | Value`** summary table and confirm with the
+   native aligned two-button toggle (`←`/`→`, `Tab`, `Enter`; defaults safely to
+   **Cancel**).
+9. During installation an animated screen displays the **URSAOS** block-art logo
+   with a shimmer wave, progress bar, elapsed timer, and live stage checklist:
+   - GPT partitioning (`1G` EFI + Btrfs root), optional LUKS2
+   - Btrfs subvolumes (`@`, `@home`, `@cache`, `@log`) with explicit `mount -t btrfs`
+   - Offline copy of `airootfs.sfs` (`unsquashfs` streamed directly to
+     `/var/log/ursaos-taiga-install.log`) and kernel restoration
+   - Target user (`fish`, `wheel`), locale, timezone, keymap, AUR marker
+     (`/etc/ursaos/aur-enabled`)
+   - Removal of live/installer state, including `systemd-time-wait-sync.service`
+   - Pacman keyring initialization, `mkinitcpio -P`, `snapper --no-dbus -c root create-config /`
+   - Limine + `ursaos-taiga-boot` sync and `efibootmgr` entry (`UrsaOS Taiga`)
+   - **Explicit EFI payload verification (`verify_efi_payload`)** checking
+     `limine_x64.efi`, `limine.conf`, at least one kernel/initramfs pair under
+     `/boot/efi/ursaos/`, and the `UrsaOS Taiga` UEFI boot entry
+10. Remove installation media and reboot via the final toggle.
 
-The first version supports only installation to an entire selected disk.
-Existing partition layouts and dual boot need a separate design and tests.
-The installer must never write to its own boot medium.
+The first version supports installation to an entire selected disk only.
+Existing partition layouts and dual boot require separate design and tests.
+The installer never writes to its own boot medium.
 
-## Build and verification gates
+## Verification status
 
-- [x] Checked-in `archiso/taiga/` profile with an installer start path on tty1.
-- [x] Separate Taiga installer sources and package, without changing the legacy
-  Plasma Calamares payload.
-- [x] Omarchy-style `gum` TUI (`ursaos-taiga-installer 0.2.0-1`) with separate
-  keyboard selection, stable disk identifier confirmation, installation log
-  (`/var/log/ursaos-taiga-install.log`) and explicit EFI payload verification.
-- [x] Non-destructive profile, package-content and syntax checks.
-- [x] Build the Taiga ISO (`out/ursaos-taiga-2026.12.27-x86_64.iso`, 2.8 GiB,
-  SHA-256 `672b14b7f4d6b7d755977cd58b1c2dde1640d7835ffa2a4ed681587d5151ddd5`).
-- [x] Verify the UEFI installer (`ursaos-taiga-installer 0.3.6-1`), offline
-  unencrypted Btrfs and LUKS2 installs, Limine boot without ISO, SDDM login and
-  full UrsaOS Taiga desktop (`ursaos-desktop-hyprland 0.1.0-86`,
-  `/etc/skel/.config/hypr/hyprland.lua`, Quickshell) in a VM.
-- [x] Verify Limine `/Snapshots` boot (OverlayFS root) and return to normal
-  boot on existing Taiga hardware (`MacBookAir7,2`, snapshot `#82`).
-- [ ] Fresh ISO installation test on real hardware.
-
-The first Taiga installer ISO has been built locally, but its UEFI boot,
-`gum` TUI, disk, LUKS2, offline copy, cleanup, Snapper, Limine and EFI
-verification paths have not yet passed a real VM run. The current public
-Beta 3 Plasma image still uses Calamares.
+- [x] `archiso/taiga/` profile (`uefi.systemd-boot`, `timeout 0`, no GRUB)
+- [x] `ursaos-taiga-installer 0.3.6-1` (Omarchy-style `URSAOS` `gum` TUI,
+  separate keyboard selection, searchable timezones, native unbuffered
+  arrow-key toggle, animated install screen, `snapper --no-dbus`,
+  `verify_efi_payload`, visible error pause on `tty1`, `setterm --blank 0`)
+- [x] First Taiga ISO built (`ursaos-taiga-2026.12.27-x86_64.iso`, 2.8 GiB,
+  SHA-256 `357800d9801e11511eccfd3dd009d3c53a30e80eacfdc4f2fbccdf7f0f10b403`)
+  and uploaded to SourceForge (`v0.2.0-alpha.1`)
+- [x] Offline UEFI VM end-to-end install — **unencrypted Btrfs** → Limine →
+  SDDM → full Taiga desktop (`ursaos-desktop-hyprland 0.1.0-86`)
+- [x] Offline UEFI VM end-to-end install — **LUKS2 + Btrfs** → Limine → unlock →
+  SDDM → full Taiga desktop
+- [x] Limine `/Snapshots` OverlayFS boot and return to normal boot on
+  `MacBookAir7,2` (snapshot `#82`)
+- [ ] Fresh bare-metal ISO installation test
