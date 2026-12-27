@@ -1,60 +1,626 @@
 #!/usr/bin/env python3
-"""UrsaOS Taiga's direct, offline whole-disk installer."""
+"""UrsaOS Taiga's direct, offline whole-disk installer (Omarchy-style gum TUI)."""
 
-import getpass
 import json
 import os
 import re
+import select
+import shutil
 import subprocess
 import sys
+import termios
+import threading
+import time
+import tty
 from pathlib import Path
 
 TARGET = Path("/mnt/ursaos-target")
+LOG_FILE = Path("/var/log/ursaos-taiga-install.log")
 IMAGE_CANDIDATES = (
     Path("/run/archiso/copytoram/airootfs.sfs"),
     Path("/run/archiso/bootmnt/ursaos/x86_64/airootfs.sfs"),
 )
 
+# Linux fbcon (TERM=linux) supports exactly 16 colors; remap them via OSC P
+# to the UrsaOS Taiga palette so tty1 matches the desktop & Limine theme.
+LINUX_TTY_PALETTE = {
+    0: "101514",   # bg
+    1: "cf6a62",   # danger / red
+    2: "6fa882",   # green
+    3: "c9a66b",   # warning / yellow
+    4: "6492a3",   # blue
+    5: "8b7f9e",   # magenta
+    6: "5db89e",   # Taiga accent / cyan
+    7: "cbd4cf",   # light gray
+    8: "475651",   # muted / bright black
+    9: "db7f77",   # bright red
+    10: "82ba95",  # bright green
+    11: "d8b87f",  # bright yellow
+    12: "7aa7b8",  # bright blue
+    13: "a196b3",  # bright magenta
+    14: "72cbb2",  # Taiga accent bright
+    15: "e8ece9",  # Taiga foreground
+}
 
-def run(*args, input_text=None):
-    subprocess.run(args, input=input_text, text=True, check=True)
+IS_LINUX_TTY = os.environ.get("TERM", "") == "linux"
+
+# Color tokens for gum (ANSI index on Linux fbcon, hex on modern terminals)
+C_BG = "0" if IS_LINUX_TTY else "#101514"
+C_DANGER = "1" if IS_LINUX_TTY else "#cf6a62"
+C_ACCENT = "6" if IS_LINUX_TTY else "#5db89e"
+C_MUTED = "8" if IS_LINUX_TTY else "#7b8a85"
+C_ACCENT_HI = "14" if IS_LINUX_TTY else "#72cbb2"
+C_FG = "15" if IS_LINUX_TTY else "#e8ece9"
+
+# Raw ANSI escapes
+RST = "\033[0m"
+BOLD = "\033[1m"
+FG_ACCENT = "\033[36m" if IS_LINUX_TTY else "\033[38;2;93;184;158m"
+FG_ACCENT_HI = "\033[96m" if IS_LINUX_TTY else "\033[38;2;114;203;178m"
+FG_FG = "\033[97m" if IS_LINUX_TTY else "\033[38;2;232;236;233m"
+FG_MUTED = "\033[90m" if IS_LINUX_TTY else "\033[38;2;123;138;133m"
+FG_DANGER = "\033[91m" if IS_LINUX_TTY else "\033[38;2;207;106;98m"
+FG_WARN = "\033[93m" if IS_LINUX_TTY else "\033[38;2;201;166;107m"
+FG_OK = "\033[92m" if IS_LINUX_TTY else "\033[38;2;130;186;149m"
+
+# Solid block-art URSAOS logo (pure CP437/fbcon-safe block glyphs)
+LOGO_LINES = [
+    "██   ██ ██████  ███████  █████   ██████  ███████",
+    "██   ██ ██   ██ ██      ██   ██ ██    ██ ██     ",
+    "██   ██ ██████  ███████ ███████ ██    ██ ███████",
+    "██   ██ ██   ██      ██ ██   ██ ██    ██      ██",
+    " █████  ██   ██ ███████ ██   ██  ██████  ███████",
+]
+LOGO_WIDTH = max(len(line) for line in LOGO_LINES)
+BLOCK_FULL = "█"
+BLOCK_EMPTY = "░"
+DIV_CHAR = "─" if not IS_LINUX_TTY else "-"
+TABLE_W = LOGO_WIDTH
+
+STRINGS = {
+    "de": {
+        "subtitle": "Taiga · Direkte Offline-Installation",
+        "step_keyboard": "Tastaturlayout wählen",
+        "step_timezone": "Zeitzone wählen",
+        "step_account": "Benutzerkonto einrichten",
+        "step_disk": "Zielfestplatte wählen",
+        "step_encryption": "Verschlüsselung wählen",
+        "step_confirm": "Stimmt alles?",
+        "filter_keymap": "Layout suchen...",
+        "filter_tz": "Zeitzone suchen...",
+        "prompt_user": "Benutzername",
+        "prompt_host": "Rechnername",
+        "prompt_pass": "Passwort (mind. 8 Zeichen)",
+        "prompt_pass2": "Passwort wiederholen",
+        "prompt_luks": "LUKS2-Passwort (mind. 8 Zeichen)",
+        "prompt_luks2": "LUKS2-Passwort wiederholen",
+        "enc_yes": "LUKS2-Verschlüsselung aktivieren (empfohlen)",
+        "enc_no": "Ohne Verschlüsselung (Btrfs)",
+        "err_user": "Ungültiger Benutzername (a-z, 0-9, _, -).",
+        "err_host": "Ungültiger Rechnername.",
+        "err_pass_len": "Mindestens 8 Zeichen erforderlich.",
+        "err_pass_match": "Passwörter stimmen nicht überein.",
+        "err_no_disk": "Keine geeignete Festplatte gefunden.",
+        "err_tz": "Unbekannte Zeitzone.",
+        "err_keymap": "Unbekanntes Tastaturlayout.",
+        "field": "Feld",
+        "value": "Wert",
+        "sum_disk": "Festplatte",
+        "sum_id": "Kennung",
+        "sum_size": "Größe",
+        "sum_keymap": "Tastatur",
+        "sum_locale": "Sprache",
+        "sum_tz": "Zeitzone",
+        "sum_user": "Benutzer",
+        "sum_host": "Rechnername",
+        "sum_enc": "Verschlüsselung",
+        "enc_on": "LUKS2 (Btrfs)",
+        "enc_off": "Keine (Btrfs)",
+        "warn_line": "Alle Daten auf der gewählten Festplatte werden gelöscht.",
+        "confirm_q": "Installation starten und Festplatte löschen?",
+        "confirm_yes": "Ja, installieren",
+        "confirm_no": "Abbrechen",
+        "cancelled": "Installation abgebrochen. Es wurden keine Daten verändert.",
+        "installing": "Installiere UrsaOS Taiga...",
+        "stages": [
+            "Partitioniere Festplatte (GPT / EFI / Btrfs)",
+            "LUKS2-Verschlüsselung einrichten",
+            "Kopiere Taiga-System (offline)",
+            "Konfiguriere Benutzer, Sprache & Dienste",
+            "Initialisiere Pacman-Schlüsselbund",
+            "Entferne Live-Reste & Installer-Pakete",
+            "Richte Snapper-Snapshots ein",
+            "Erzeuge Initramfs (linux & linux-lts)",
+            "Installiere Limine & EFI-Eintrag",
+            "Prüfe EFI-Nutzlast",
+        ],
+        "done_title": "Installation abgeschlossen",
+        "done_body": "EFI-Nutzlast und Limine-Eintrag wurden geprüft.\nBitte das Installationsmedium vor dem Neustart entfernen.",
+        "reboot_q": "Jetzt neu starten?",
+        "reboot_yes": "Neu starten",
+        "reboot_no": "In Konsole bleiben",
+    },
+    "en": {
+        "subtitle": "Taiga · Direct offline installation",
+        "step_keyboard": "Select keyboard layout",
+        "step_timezone": "Select timezone",
+        "step_account": "Set up user account",
+        "step_disk": "Select target disk",
+        "step_encryption": "Select encryption",
+        "step_confirm": "Does this look right?",
+        "filter_keymap": "Search layout...",
+        "filter_tz": "Search timezone...",
+        "prompt_user": "Username",
+        "prompt_host": "Hostname",
+        "prompt_pass": "Password (min. 8 characters)",
+        "prompt_pass2": "Repeat password",
+        "prompt_luks": "LUKS2 password (min. 8 characters)",
+        "prompt_luks2": "Repeat LUKS2 password",
+        "enc_yes": "Enable LUKS2 encryption (recommended)",
+        "enc_no": "Unencrypted (Btrfs)",
+        "err_user": "Invalid username (a-z, 0-9, _, -).",
+        "err_host": "Invalid hostname.",
+        "err_pass_len": "At least 8 characters required.",
+        "err_pass_match": "Passwords do not match.",
+        "err_no_disk": "No suitable disk found.",
+        "err_tz": "Unknown timezone.",
+        "err_keymap": "Unknown keyboard layout.",
+        "field": "Field",
+        "value": "Value",
+        "sum_disk": "Disk",
+        "sum_id": "Identifier",
+        "sum_size": "Size",
+        "sum_keymap": "Keyboard",
+        "sum_locale": "Language",
+        "sum_tz": "Timezone",
+        "sum_user": "User",
+        "sum_host": "Hostname",
+        "sum_enc": "Encryption",
+        "enc_on": "LUKS2 (Btrfs)",
+        "enc_off": "None (Btrfs)",
+        "warn_line": "All data on the selected disk will be permanently erased.",
+        "confirm_q": "Erase disk and start installation?",
+        "confirm_yes": "Yes, install",
+        "confirm_no": "Cancel",
+        "cancelled": "Installation cancelled. No disks were modified.",
+        "installing": "Installing UrsaOS Taiga...",
+        "stages": [
+            "Partitioning disk (GPT / EFI / Btrfs)",
+            "Setting up LUKS2 encryption",
+            "Copying Taiga system (offline)",
+            "Configuring user, locale & services",
+            "Initializing pacman keyring",
+            "Removing live state & installer packages",
+            "Configuring Snapper snapshots",
+            "Generating initramfs (linux & linux-lts)",
+            "Installing Limine & EFI entry",
+            "Verifying EFI payload",
+        ],
+        "done_title": "Installation complete",
+        "done_body": "EFI payload and Limine entry were verified.\nRemove the installation media before rebooting.",
+        "reboot_q": "Reboot now?",
+        "reboot_yes": "Reboot",
+        "reboot_no": "Stay in console",
+    },
+}
 
 
-def output(*args):
-    return subprocess.check_output(args, text=True).strip()
+class CancelledError(Exception):
+    """Raised when the user presses Esc/Ctrl+C in a gum prompt."""
 
 
-def ask(label, default=None):
-    suffix = f" [{default}]" if default else ""
-    value = input(f"{label}{suffix}: ").strip()
-    return value or default or ""
+def apply_console_palette() -> None:
+    """Apply the Taiga 16-color palette on Linux virtual consoles (tty1)."""
+    if not IS_LINUX_TTY or not sys.stdout.isatty():
+        return
+    seq = "".join(f"\033]P{idx:x}{hexval}" for idx, hexval in LINUX_TTY_PALETTE.items())
+    sys.stdout.write(seq + "\033[40m\033[37m\033[2J\033[H")
+    sys.stdout.flush()
 
 
-def select_disk():
-    data = json.loads(output("lsblk", "-J", "-d", "-o", "PATH,SIZE,MODEL,TYPE,RM"))
-    disks = [d for d in data["blockdevices"] if d["type"] == "disk"]
+def term_size() -> tuple[int, int]:
+    try:
+        sz = shutil.get_terminal_size((80, 24))
+        return sz.columns, sz.lines
+    except OSError:
+        return 80, 24
+
+
+def pad_left(block_width: int = LOGO_WIDTH) -> str:
+    cols, _ = term_size()
+    return " " * max(2, (cols - block_width) // 2)
+
+
+def top_padding(content_height: int) -> int:
+    _, rows = term_size()
+    # Keep header anchored near the upper third so tall steps never push the
+    # logo off the top edge of the console.
+    return min(4, max(1, (rows - content_height) // 4))
+
+
+def log(message: str) -> None:
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as handle:
+            handle.write(message.rstrip() + "\n")
+    except OSError:
+        pass
+
+
+def run(*args, input_text=None, check=True):
+    log(f"$ {' '.join(str(a) for a in args)}")
+    # For non-text commands that write large output (like unsquashfs), stream
+    # directly into LOG_FILE so RAM isn't wasted and the log stays live.
+    if input_text is None and args and args[0] == "unsquashfs":
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as log_fh:
+            result = subprocess.run(
+                args, stdout=log_fh, stderr=subprocess.STDOUT, check=False
+            )
+        if check and result.returncode != 0:
+            raise RuntimeError(f"{args[0]} failed (exit {result.returncode})")
+        return result
+    result = subprocess.run(
+        args,
+        input=input_text,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.stdout:
+        log(result.stdout)
+    if result.stderr:
+        log(result.stderr)
+    if check and result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()
+        last_line = detail.splitlines()[-1] if detail else f"exit {result.returncode}"
+        raise RuntimeError(f"{args[0]}: {last_line}")
+    return result
+
+
+def output(*args) -> str:
+    return run(*args).stdout.strip()
+
+
+def render_logo(indent: str, shimmer_pos: int | None = None) -> None:
+    """Render the solid block-art URSAOS logo, optionally with a horizontal shimmer."""
+    for line in LOGO_LINES:
+        if shimmer_pos is None:
+            print(f"{indent}{FG_ACCENT_HI}{BOLD}{line}{RST}")
+        else:
+            out = []
+            for idx, ch in enumerate(line):
+                if ch == " ":
+                    out.append(" ")
+                elif abs(idx - shimmer_pos) <= 4:
+                    out.append(f"{FG_FG}{BOLD}{ch}")
+                elif abs(idx - shimmer_pos) <= 9:
+                    out.append(f"{FG_ACCENT_HI}{BOLD}{ch}")
+                else:
+                    out.append(f"{FG_ACCENT}{BOLD}{ch}")
+            print(f"{indent}{''.join(out)}{RST}")
+
+
+def render_screen(step_num: int | None, step_title: str, subtitle: str,
+                  content_height: int = 16) -> str:
+    """Clear screen and render centered Omarchy-style URSAOS Taiga header."""
+    indent = pad_left(LOGO_WIDTH)
+    sys.stdout.write("\033[2J\033[H")
+    sys.stdout.flush()
+    print("\n" * top_padding(content_height), end="")
+    render_logo(indent)
+    print()
+    step_tag = f"{step_num:02d} / 07" if step_num else ""
+    gap = max(2, LOGO_WIDTH - len(subtitle) - len(step_tag))
+    print(f"{indent}{FG_MUTED}{subtitle}{' ' * gap}{step_tag}{RST}")
+    print(f"{indent}{FG_MUTED}{DIV_CHAR * LOGO_WIDTH}{RST}")
+    print()
+    if step_title:
+        print(f"{indent}{FG_ACCENT_HI}{BOLD}{step_title}{RST}")
+        print()
+    return indent
+
+
+def print_table(indent: str, header_field: str, header_val: str,
+                rows: list[tuple[str, str]]) -> None:
+    """Clean Omarchy-style two-column Field | Value table."""
+    col1 = max(len(header_field), *(len(k) for k, _ in rows)) + 2
+    col2 = max(len(header_val), *(len(v) for _, v in rows)) + 2
+    if col1 + col2 + 3 < LOGO_WIDTH:
+        col2 = LOGO_WIDTH - col1 - 3
+
+    tl, tr, bl, br = ("┌", "┐", "└", "┘") if not IS_LINUX_TTY else ("+", "+", "+", "+")
+    h, v = ("─", "│") if not IS_LINUX_TTY else ("-", "|")
+    tm, bm, ml, mr, cr = ("┬", "┴", "├", "┤", "┼") if not IS_LINUX_TTY else ("+", "+", "+", "+", "+")
+
+    def border(l: str, m: str, r: str) -> str:
+        return f"{indent}{FG_MUTED}{l}{h * col1}{m}{h * col2}{r}{RST}"
+
+    print(border(tl, tm, tr))
+    print(f"{indent}{FG_MUTED}{v}{RST} {FG_ACCENT_HI}{BOLD}{header_field:<{col1 - 2}}{RST} {FG_MUTED}{v}{RST} {FG_ACCENT_HI}{BOLD}{header_val:<{col2 - 2}}{RST} {FG_MUTED}{v}{RST}")
+    print(border(ml, cr, mr))
+    for key, val in rows:
+        shown = val if len(val) <= col2 - 2 else val[: col2 - 5] + "..."
+        print(f"{indent}{FG_MUTED}{v}{RST} {FG_MUTED}{key:<{col1 - 2}}{RST} {FG_MUTED}{v}{RST} {FG_FG}{shown:<{col2 - 2}}{RST} {FG_MUTED}{v}{RST}")
+    print(border(bl, bm, br))
+
+
+def gum_prompt(cmd: list[str]) -> str:
+    proc = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, check=False)
+    if proc.returncode != 0:
+        raise CancelledError()
+    return proc.stdout.strip()
+
+
+def gum_choose(options: list[str], default: str | None = None, indent: str = "  ") -> str:
+    cmd = [
+        "gum", "choose",
+        "--header", "",
+        "--show-help=false",
+        "--cursor", f"{indent}> ",
+        "--cursor.foreground", C_ACCENT_HI,
+        "--selected.foreground", C_ACCENT_HI,
+        "--item.foreground", C_FG,
+        "--height", str(min(max(len(options) + 1, 4), 12)),
+    ]
+    if default and default in options:
+        cmd.extend(["--selected", default])
+    cmd.extend(options)
+    return gum_prompt(cmd)
+
+
+def gum_filter(options: list[str], placeholder: str,
+               default: str | None = None, indent: str = "  ") -> str:
+    ordered = list(options)
+    if default and default in ordered:
+        ordered.remove(default)
+        ordered.insert(0, default)
+    cmd = [
+        "gum", "filter",
+        "--header", "",
+        "--show-help=false",
+        "--placeholder", placeholder,
+        "--prompt", f"{indent}> ",
+        "--prompt.foreground", C_ACCENT_HI,
+        "--indicator", f"{indent}>",
+        "--indicator.foreground", C_ACCENT_HI,
+        "--match.foreground", C_ACCENT_HI,
+        "--text.foreground", C_FG,
+        "--height", "12",
+        "--limit", "1",
+    ]
+    proc = subprocess.run(
+        cmd,
+        input="\n".join(ordered) + "\n",
+        text=True,
+        stdout=subprocess.PIPE,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise CancelledError()
+    return proc.stdout.strip()
+
+
+def gum_input(label: str, placeholder: str = "", default: str = "",
+              password: bool = False, indent: str = "  ") -> str:
+    cmd = [
+        "gum", "input",
+        "--show-help=false",
+        "--header", f"{indent}{label}",
+        "--header.foreground", C_MUTED,
+        "--placeholder", placeholder,
+        "--prompt", f"{indent}> ",
+        "--prompt.foreground", C_ACCENT_HI,
+        "--cursor.foreground", C_ACCENT_HI,
+        "--width", str(max(36, LOGO_WIDTH - 4)),
+    ]
+    if default:
+        cmd.extend(["--value", default])
+    if password:
+        cmd.append("--password")
+    return gum_prompt(cmd)
+
+
+def gum_confirm(prompt: str, yes_label: str, no_label: str,
+                *, default_yes: bool = False, danger: bool = False,
+                indent: str = "  ") -> bool:
+    """Native aligned two-button toggle (avoids gum confirm left-edge buttons)."""
+    if not sys.stdin.isatty():
+        return default_yes
+    selected_yes = default_yes
+    bg_yes = "\033[46m\033[30m" if IS_LINUX_TTY else "\033[48;2;93;184;158m\033[38;2;16;21;20m"
+    bg_no = ("\033[41m\033[30m" if IS_LINUX_TTY else "\033[48;2;207;106;98m\033[38;2;16;21;20m") if danger else bg_yes
+
+    def draw() -> None:
+        yes_btn = f"{bg_yes}{BOLD}  {yes_label}  {RST}" if selected_yes else f"{FG_MUTED}  {yes_label}  {RST}"
+        no_btn = f"{bg_no}{BOLD}  {no_label}  {RST}" if not selected_yes else f"{FG_MUTED}  {no_label}  {RST}"
+        sys.stdout.write(f"\r\033[2K{indent}{yes_btn}    {no_btn}")
+        sys.stdout.flush()
+
+    print(f"{indent}{FG_FG}{BOLD}{prompt}{RST}")
+    print()
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    sys.stdout.write("\033[?25l")
+    sys.stdout.flush()
+    try:
+        tty.setraw(fd)
+        while True:
+            draw()
+            # Use unbuffered os.read(fd, 1) so select() sees trailing escape
+            # sequence bytes (Python's TextIOWrapper buffer would hide them).
+            ch = os.read(fd, 1)
+            if not ch:
+                return False
+            if ch in (b"\r", b"\n"):
+                return selected_yes
+            if ch == b"\x03":  # Ctrl+C
+                raise CancelledError()
+            if ch in (b"y", b"Y", b"j", b"J"):
+                return True
+            if ch in (b"n", b"N"):
+                return False
+            if ch in (b"\t", b"h", b"H", b"l", b"L"):
+                selected_yes = not selected_yes
+            elif ch == b"\x1b":
+                ready, _, _ = select.select([fd], [], [], 0.05)
+                if ready:
+                    nxt = os.read(fd, 1)
+                    if nxt == b"[":
+                        ready2, _, _ = select.select([fd], [], [], 0.05)
+                        if ready2:
+                            arrow = os.read(fd, 1)
+                            if arrow == b"D":  # Left
+                                selected_yes = True
+                            elif arrow == b"C":  # Right
+                                selected_yes = False
+                else:
+                    return False
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        sys.stdout.write("\033[?25h\n")
+        sys.stdout.flush()
+
+
+def list_keymaps() -> list[str]:
+    result = subprocess.run(
+        ("localectl", "list-keymaps"),
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        return sorted(set(line.strip() for line in result.stdout.splitlines() if line.strip()))
+    found = set()
+    kbd_root = Path("/usr/share/kbd/keymaps")
+    if kbd_root.is_dir():
+        for path in kbd_root.rglob("*.map.gz"):
+            found.add(path.name.removesuffix(".map.gz"))
+    return sorted(found) if found else ["de-latin1", "us"]
+
+
+def list_timezones() -> list[str]:
+    result = subprocess.run(
+        ("timedatectl", "list-timezones"),
+        text=True, capture_output=True, check=False,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    zones = []
+    zoneinfo = Path("/usr/share/zoneinfo")
+    if zoneinfo.is_dir():
+        for root, _, files in os.walk(zoneinfo):
+            rel = Path(root).relative_to(zoneinfo)
+            if rel.parts and rel.parts[0] in ("posix", "right"):
+                continue
+            for name in files:
+                if "." in name or name in ("leap-seconds.list", "tzdata.zi", "zone.tab", "zone1970.tab"):
+                    continue
+                zones.append(str(rel / name) if str(rel) != "." else name)
+    return sorted(set(zones)) if zones else ["Europe/Berlin", "UTC"]
+
+
+def resolve_stable_id(disk_path: str, model: str, serial: str, wwn: str) -> tuple[str, str]:
+    real = os.path.realpath(disk_path)
+    by_id_dir = Path("/dev/disk/by-id")
+    preferred: list[str] = []
+    fallback: list[str] = []
+    if by_id_dir.is_dir():
+        for entry in sorted(by_id_dir.iterdir()):
+            name = entry.name
+            if "-part" in name:
+                continue
+            try:
+                if os.path.realpath(entry) != real:
+                    continue
+            except OSError:
+                continue
+            if name.startswith("wwn-") or name.startswith("nvme-eui."):
+                fallback.append(name)
+            else:
+                preferred.append(name)
+    if preferred:
+        return preferred[0], str(by_id_dir / preferred[0])
+    if fallback:
+        return fallback[0], str(by_id_dir / fallback[0])
+    if serial:
+        clean_model = re.sub(r"\s+", "-", model.strip()) if model else ""
+        clean_serial = re.sub(r"\s+", "-", serial.strip())
+        return f"{clean_model}-{clean_serial}".strip("-"), ""
+    if wwn:
+        return wwn.strip(), ""
+    by_path_dir = Path("/dev/disk/by-path")
+    if by_path_dir.is_dir():
+        for entry in sorted(by_path_dir.iterdir()):
+            if "-part" in entry.name:
+                continue
+            try:
+                if os.path.realpath(entry) == real:
+                    return entry.name, str(entry)
+            except OSError:
+                continue
+    return disk_path, ""
+
+
+def list_disks() -> list[dict]:
+    data = json.loads(output(
+        "lsblk", "-J", "-d", "-o", "PATH,SIZE,MODEL,SERIAL,WWN,TRAN,TYPE,RM"
+    ))
+    disks = []
+    for raw in data.get("blockdevices", []):
+        if raw.get("type") != "disk":
+            continue
+        path = raw["path"]
+        model = (raw.get("model") or "").strip()
+        serial = (raw.get("serial") or "").strip()
+        wwn = (raw.get("wwn") or "").strip()
+        tran = (raw.get("tran") or "").strip() or ("usb" if raw.get("rm") else "disk")
+        stable_id, stable_link = resolve_stable_id(path, model, serial, wwn)
+        disks.append({
+            "path": path,
+            "size": raw.get("size") or "?",
+            "model": model or "-",
+            "serial": serial,
+            "tran": tran,
+            "stable_id": stable_id,
+            "stable_link": stable_link,
+        })
+    return disks
+
+
+def select_disk(t: dict, indent: str) -> dict:
+    disks = list_disks()
     if not disks:
-        raise RuntimeError("Keine Festplatte gefunden / No disk found")
-    print("\nZielfestplatte / Target disk:")
-    for index, disk in enumerate(disks, 1):
-        print(f"  {index}. {disk['path']}  {disk['size']}  {disk.get('model') or ''}")
-    while True:
-        choice = ask("Nummer / Number")
-        if choice.isdigit() and 1 <= int(choice) <= len(disks):
-            return disks[int(choice) - 1]["path"]
+        raise RuntimeError(t["err_no_disk"])
+    labels = []
+    mapping = {}
+    for disk in disks:
+        name = disk["model"] if disk["model"] != "-" else disk["tran"]
+        label = f"{disk['path']:<10}  {disk['size']:<6}  {name}"
+        labels.append(label)
+        mapping[label] = disk
+    return mapping[gum_choose(labels, indent=indent)]
 
 
-def ensure_safe_target(disk):
+def ensure_safe_target(disk_info: dict) -> None:
+    disk = disk_info["path"]
+    stable_link = disk_info["stable_link"]
     if not re.fullmatch(r"/dev/[a-zA-Z0-9/_-]+", disk):
         raise RuntimeError("Invalid disk path")
+    if stable_link and os.path.realpath(stable_link) != os.path.realpath(disk):
+        raise RuntimeError("Stable disk identifier no longer matches target device")
     if output("lsblk", "-dn", "-o", "TYPE", disk) != "disk":
         raise RuntimeError("Target is not a whole disk")
-    source = output("findmnt", "-n", "-o", "SOURCE", "/run/archiso/bootmnt") if Path("/run/archiso/bootmnt").is_mount() else ""
+    source = (
+        output("findmnt", "-n", "-o", "SOURCE", "/run/archiso/bootmnt")
+        if Path("/run/archiso/bootmnt").is_mount()
+        else ""
+    )
     if not source:
-        for token in Path("/proc/cmdline").read_text().split():
+        for token in Path("/proc/cmdline").read_text(encoding="utf-8").split():
             if token.startswith(("archisosearchuuid=", "img_dev=UUID=")):
                 iso_uuid = token.split("=", 1)[1].removeprefix("UUID=")
-                result = subprocess.run(("blkid", "-U", iso_uuid), capture_output=True, text=True)
+                result = subprocess.run(
+                    ("blkid", "-U", iso_uuid), capture_output=True, text=True, check=False
+                )
                 if result.returncode == 0:
                     source = result.stdout.strip()
                     break
@@ -69,22 +635,22 @@ def ensure_safe_target(disk):
         raise RuntimeError("Target disk has mounted filesystems; unmount them first")
 
 
-def partition_path(disk, number):
+def partition_path(disk: str, number: int) -> str:
     suffix = "p" if disk[-1].isdigit() else ""
     return f"{disk}{suffix}{number}"
 
 
 def chroot(*args, input_text=None):
-    run("arch-chroot", str(TARGET), *args, input_text=input_text)
+    return run("arch-chroot", str(TARGET), *args, input_text=input_text)
 
 
-def write_target(path, content):
+def write_target(path: str, content: str) -> None:
     destination = TARGET / path.lstrip("/")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(content)
+    destination.write_text(content, encoding="utf-8")
 
 
-def restore_kernels():
+def restore_kernels() -> None:
     """Archiso omits /boot kernels from airootfs.sfs; restore package copies."""
     boot = TARGET / "boot"
     boot.mkdir(exist_ok=True)
@@ -102,189 +668,469 @@ def restore_kernels():
             os.fsync(writer.fileno())
         temporary.chmod(0o644)
         temporary.replace(boot / f"vmlinuz-{package}")
-        write_target(f"/etc/mkinitcpio.d/{package}.preset",
-                     f'ALL_config="/etc/mkinitcpio.conf"\n'
-                     f'ALL_kver="/boot/vmlinuz-{package}"\n'
-                     "PRESETS=('default')\n"
-                     f'default_image="/boot/initramfs-{package}.img"\n')
+        write_target(
+            f"/etc/mkinitcpio.d/{package}.preset",
+            f'ALL_config="/etc/mkinitcpio.conf"\n'
+            f'ALL_kver="/boot/vmlinuz-{package}"\n'
+            "PRESETS=('default')\n"
+            f'default_image="/boot/initramfs-{package}.img"\n',
+        )
 
 
-def install(disk, encrypted, luks_password, username, user_password,
-            locale, keymap, timezone, hostname, image):
-    if TARGET.is_mount():
-        raise RuntimeError(f"Target mount already exists at {TARGET}")
-    print("\nPartitioniere / Partitioning...")
-    run("sgdisk", "--zap-all", disk)
-    run("sgdisk", "-n", "1:0:+1G", "-t", "1:ef00", "-c", "1:UrsaOS EFI", disk)
-    run("sgdisk", "-n", "2:0:0", "-t", "2:8300", "-c", "2:UrsaOS Root", disk)
-    run("partprobe", disk)
-    run("udevadm", "settle")
-    efi, root_part = partition_path(disk, 1), partition_path(disk, 2)
-    run("mkfs.fat", "-F", "32", "-n", "URSAOS_EFI", efi)
-    root_device = root_part
-    crypt_uuid = ""
-    if encrypted:
-        run("cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode",
-            "--key-file", "-", root_part, input_text=luks_password)
-        crypt_uuid = output("blkid", "-s", "UUID", "-o", "value", root_part)
-        run("cryptsetup", "open", "--key-file", "-", root_part, "ursaos-root",
-            input_text=luks_password)
-        root_device = "/dev/mapper/ursaos-root"
-    run("mkfs.btrfs", "-f", "-L", "UrsaOS", root_device)
-    TARGET.mkdir(parents=True, exist_ok=True)
-    run("mount", root_device, str(TARGET))
-    for name in ("@", "@home", "@cache", "@log"):
-        run("btrfs", "subvolume", "create", str(TARGET / name))
-    run("umount", str(TARGET))
-    options = "noatime,compress=zstd:3,discard=async"
-    run("mount", "-o", f"{options},subvol=@", root_device, str(TARGET))
-    for name, mountpoint in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
-        path = TARGET / mountpoint
-        path.mkdir(parents=True, exist_ok=True)
-        run("mount", "-o", f"{options},subvol={name}", root_device, str(path))
-    print("\nKopiere Taiga / Copying Taiga...")
-    run("unsquashfs", "-f", "-d", str(TARGET), str(image))
-    restore_kernels()
+def verify_efi_payload(boot_root: str) -> None:
     esp = TARGET / "boot/efi"
-    esp.mkdir(parents=True, exist_ok=True)
-    run("mount", efi, str(esp))
-    fstab = output("genfstab", "-U", str(TARGET))
-    write_target("/etc/fstab", fstab + "\n")
-    write_target("/etc/hostname", hostname + "\n")
-    write_target("/etc/ursaos/aur-enabled", "")
-    write_target("/etc/locale.conf", f"LANG={locale}\n")
-    write_target("/etc/vconsole.conf", f"KEYMAP={keymap}\n")
-    locale_gen = TARGET / "etc/locale.gen"
-    existing = locale_gen.read_text()
-    locale_gen.write_text(existing.replace(f"#{locale} UTF-8", f"{locale} UTF-8"))
-    chroot("ln", "-sfn", f"/usr/share/zoneinfo/{timezone}", "/etc/localtime")
-    chroot("locale-gen")
-    chroot("useradd", "-m", "-G", "wheel", "-s", "/usr/bin/fish", username)
-    chroot("chpasswd", input_text=f"{username}:{user_password}\n")
-    chroot("passwd", "-l", "root")
-    write_target("/etc/sudoers.d/10-ursaos-wheel", "%wheel ALL=(ALL:ALL) ALL\n")
-    os.chmod(TARGET / "etc/sudoers.d/10-ursaos-wheel", 0o440)
+    limine_efi = esp / "EFI/limine/limine_x64.efi"
+    limine_conf = esp / "EFI/limine/limine.conf"
+    kernel_dir = esp / "ursaos"
 
-    # Remove the ISO's boot/session state before generating installed images.
-    for path in (
-        "etc/mkinitcpio.conf.d/archiso.conf",
-        "etc/systemd/system/ursaos-live-setup.service",
-        "etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service",
-        "etc/systemd/system/display-manager.service",
-        "etc/sudoers.d/10-ursaos-live",
-        "etc/systemd/system/multi-user.target.wants/ursaos-taiga-installer.service",
-        "etc/systemd/system/ursaos-taiga-installer.service",
-        "etc/systemd/system/getty@tty1.service",
-        "etc/systemd/system/getty@tty2.service.d/autologin.conf",
-        "etc/ssh/sshd_config.d/10-archiso.conf",
-        "etc/systemd/system/multi-user.target.wants/greetd.service",
-        "etc/systemd/system/multi-user.target.wants/choose-mirror.service",
-        "etc/systemd/system/multi-user.target.wants/pacman-init.service",
-        "etc/systemd/system/multi-user.target.wants/sshd.service",
-        "etc/systemd/system/multi-user.target.wants/systemd-resolved.service",
-        "etc/systemd/system/multi-user.target.wants/livecd-talk.service",
-        "etc/systemd/system/etc-pacman.d-gnupg.mount",
-        "etc/systemd/system/multi-user.target.wants/ModemManager.service",
-        "usr/local/lib/ursaos/prepare-live-user",
-        "usr/local/bin/ursaos-install-base",
-        "usr/local/bin/Installation_guide",
-        "usr/local/bin/choose-mirror",
-        "root/.automated_script.sh",
-        "root/.zlogin",
-    ):
-        (TARGET / path).unlink(missing_ok=True)
-    (TARGET / "etc/resolv.conf").unlink(missing_ok=True)
-    (TARGET / "etc/resolv.conf").symlink_to("/run/NetworkManager/resolv.conf")
-    chroot("rm", "-rf", "/etc/pacman.d/gnupg")
-    chroot("pacman-key", "--init")
-    chroot("pacman-key", "--populate", "archlinux", "ursaos")
-    write_target("/etc/mkinitcpio.conf",
-                 "MODULES=()\nBINARIES=()\nFILES=()\n"
-                 "HOOKS=(base udev autodetect microcode kms modconf block keyboard keymap consolefont "
-                 + ("encrypt " if encrypted else "")
-                 + "filesystems ursaos-btrfs-overlayfs)\n")
-    root_uuid = output("blkid", "-s", "UUID", "-o", "value", root_device)
-    if encrypted:
-        boot_root = f"root=/dev/mapper/ursaos-root cryptdevice=UUID={crypt_uuid}:ursaos-root"
-    else:
-        boot_root = f"root=UUID={root_uuid}"
-    write_target("/etc/ursaos/taiga-boot.conf", boot_root + "\n")
-    chroot("systemctl", "enable", "NetworkManager.service", "sddm.service",
-           "ursaos-limine-sync.path")
-    chroot("systemctl", "set-default", "graphical.target")
-    remove_candidates = ("ursaos-taiga-installer", "archinstall",
-                         "arch-install-scripts", "mkinitcpio-archiso")
-    installed = [p for p in remove_candidates if subprocess.run(
-        ("arch-chroot", str(TARGET), "pacman", "-Qq", p),
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0]
-    if installed:
-        chroot("pacman", "-Rdd", "--noconfirm", *installed)
-    chroot("snapper", "-c", "root", "create-config", "/")
-    chroot("systemctl", "enable", "snapper-timeline.timer", "snapper-cleanup.timer")
-    chroot("mkinitcpio", "-P")
-    chroot("ursaos-limine-sync")
-    chroot("rm", "-rf", "/srv/ursaos/repo", "/usr/share/ursaos/archinstall")
-    run("efibootmgr", "-c", "-d", disk, "-p", "1", "-L", "UrsaOS Taiga",
-        "-l", r"\EFI\limine\limine_x64.efi")
-    run("sync")
-    run("umount", "-R", str(TARGET))
-    if encrypted:
-        run("cryptsetup", "close", "ursaos-root")
+    if not limine_efi.is_file() or limine_efi.stat().st_size == 0:
+        raise RuntimeError(f"Missing or empty Limine EFI binary: {limine_efi}")
+    if not limine_conf.is_file() or limine_conf.stat().st_size == 0:
+        raise RuntimeError(f"Missing or empty Limine configuration: {limine_conf}")
+
+    conf_text = limine_conf.read_text(encoding="utf-8")
+    for required in ("protocol: linux", "boot():/ursaos/", boot_root):
+        if required not in conf_text:
+            raise RuntimeError(f"Limine configuration missing required directive: {required}")
+
+    valid_pairs = []
+    for kernel in ("linux-lts", "linux"):
+        vmlinuz = kernel_dir / f"vmlinuz-{kernel}"
+        initrd = kernel_dir / f"initramfs-{kernel}.img"
+        if vmlinuz.is_file() and vmlinuz.stat().st_size > 0 and initrd.is_file() and initrd.stat().st_size > 0:
+            valid_pairs.append(kernel)
+    if not valid_pairs:
+        raise RuntimeError("No complete kernel + initramfs pair found on ESP under /ursaos/")
+
+    efi_entries = output("efibootmgr", "-v")
+    if "UrsaOS Taiga" not in efi_entries or "limine_x64.efi" not in efi_entries.lower():
+        raise RuntimeError("UEFI boot entry 'UrsaOS Taiga' pointing to limine_x64.efi not found")
+
+    log(f"EFI payload verified OK: pairs={valid_pairs}")
 
 
-def main():
+def run_install_animated(disk_info: dict, encrypted: bool, luks_password: str,
+                         username: str, user_password: str, locale: str,
+                         keymap: str, timezone: str, hostname: str,
+                         image: Path, t: dict) -> None:
+    """Run installation in background while animating logo shimmer, bar and checklist."""
+    stages = list(t["stages"])
+    state = {
+        "index": 0,
+        "done": set(),
+        "skipped": set(),
+        "finished": False,
+        "error": None,
+    }
+    start_time = time.monotonic()
+
+    def mark(idx: int) -> None:
+        state["index"] = idx
+
+    def finish(idx: int) -> None:
+        state["done"].add(idx)
+
+    def worker() -> None:
+        try:
+            disk = disk_info["path"]
+            if TARGET.is_mount():
+                raise RuntimeError(f"Target mount already exists at {TARGET}")
+            ensure_safe_target(disk_info)
+
+            # 0: Partition
+            mark(0)
+            run("sgdisk", "--zap-all", disk)
+            run("sgdisk", "-n", "1:0:+1G", "-t", "1:ef00", "-c", "1:UrsaOS EFI", disk)
+            run("sgdisk", "-n", "2:0:0", "-t", "2:8300", "-c", "2:UrsaOS Root", disk)
+            run("partprobe", disk)
+            run("udevadm", "settle")
+            efi, root_part = partition_path(disk, 1), partition_path(disk, 2)
+            run("mkfs.fat", "-F", "32", "-n", "URSAOS_EFI", efi)
+            finish(0)
+
+            # 1: LUKS2
+            root_device = root_part
+            crypt_uuid = ""
+            if encrypted:
+                mark(1)
+                run("cryptsetup", "luksFormat", "--type", "luks2", "--batch-mode",
+                    "--key-file", "-", root_part, input_text=luks_password)
+                crypt_uuid = output("blkid", "-s", "UUID", "-o", "value", root_part)
+                run("cryptsetup", "open", "--key-file", "-", root_part, "ursaos-root",
+                    input_text=luks_password)
+                root_device = "/dev/mapper/ursaos-root"
+                finish(1)
+            else:
+                state["skipped"].add(1)
+
+            # 2: Btrfs + Copy Taiga
+            mark(2)
+            run("mkfs.btrfs", "-f", "-L", "UrsaOS", root_device)
+            TARGET.mkdir(parents=True, exist_ok=True)
+            run("mount", "-t", "btrfs", root_device, str(TARGET))
+            for name in ("@", "@home", "@cache", "@log"):
+                run("btrfs", "subvolume", "create", str(TARGET / name))
+            run("umount", str(TARGET))
+            options = "noatime,compress=zstd:3,discard=async"
+            run("mount", "-t", "btrfs", "-o", f"{options},subvol=@", root_device, str(TARGET))
+            for name, mountpoint in (("@home", "home"), ("@cache", "var/cache"), ("@log", "var/log")):
+                path = TARGET / mountpoint
+                path.mkdir(parents=True, exist_ok=True)
+                run("mount", "-t", "btrfs", "-o", f"{options},subvol={name}", root_device, str(path))
+            run("unsquashfs", "-f", "-d", str(TARGET), str(image))
+            restore_kernels()
+            esp = TARGET / "boot/efi"
+            esp.mkdir(parents=True, exist_ok=True)
+            run("mount", "-t", "vfat", efi, str(esp))
+            finish(2)
+
+            # 3: Configure
+            mark(3)
+            fstab = output("genfstab", "-U", str(TARGET))
+            write_target("/etc/fstab", fstab + "\n")
+            write_target("/etc/hostname", hostname + "\n")
+            write_target("/etc/ursaos/aur-enabled", "")
+            write_target("/etc/locale.conf", f"LANG={locale}\n")
+            write_target("/etc/vconsole.conf", f"KEYMAP={keymap}\n")
+            locale_gen = TARGET / "etc/locale.gen"
+            existing = locale_gen.read_text(encoding="utf-8")
+            locale_gen.write_text(
+                existing.replace(f"#{locale} UTF-8", f"{locale} UTF-8"), encoding="utf-8"
+            )
+            chroot("ln", "-sfn", f"/usr/share/zoneinfo/{timezone}", "/etc/localtime")
+            chroot("locale-gen")
+            chroot("useradd", "-m", "-G", "wheel", "-s", "/usr/bin/fish", username)
+            chroot("chpasswd", input_text=f"{username}:{user_password}\n")
+            chroot("passwd", "-l", "root")
+            write_target("/etc/sudoers.d/10-ursaos-wheel", "%wheel ALL=(ALL:ALL) ALL\n")
+            os.chmod(TARGET / "etc/sudoers.d/10-ursaos-wheel", 0o440)
+            for path in (
+                "etc/mkinitcpio.conf.d/archiso.conf",
+                "etc/systemd/system/ursaos-live-setup.service",
+                "etc/systemd/system/multi-user.target.wants/ursaos-live-setup.service",
+                "etc/systemd/system/display-manager.service",
+                "etc/sudoers.d/10-ursaos-live",
+                "etc/systemd/system/multi-user.target.wants/ursaos-taiga-installer.service",
+                "etc/systemd/system/ursaos-taiga-installer.service",
+                "etc/systemd/system/getty@tty1.service",
+                "etc/systemd/system/getty@tty2.service.d/autologin.conf",
+                "etc/ssh/sshd_config.d/10-archiso.conf",
+                "etc/systemd/system/multi-user.target.wants/greetd.service",
+                "etc/systemd/system/multi-user.target.wants/choose-mirror.service",
+                "etc/systemd/system/multi-user.target.wants/pacman-init.service",
+                "etc/systemd/system/multi-user.target.wants/sshd.service",
+                "etc/systemd/system/multi-user.target.wants/systemd-resolved.service",
+                "etc/systemd/system/multi-user.target.wants/livecd-talk.service",
+                "etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service",
+                "etc/systemd/system/etc-pacman.d-gnupg.mount",
+                "etc/systemd/system/multi-user.target.wants/ModemManager.service",
+                "usr/local/lib/ursaos/prepare-live-user",
+                "usr/local/bin/ursaos-install-base",
+                "usr/local/bin/Installation_guide",
+                "usr/local/bin/choose-mirror",
+                "root/.automated_script.sh",
+                "root/.zlogin",
+            ):
+                (TARGET / path).unlink(missing_ok=True)
+            (TARGET / "etc/resolv.conf").unlink(missing_ok=True)
+            (TARGET / "etc/resolv.conf").symlink_to("/run/NetworkManager/resolv.conf")
+            finish(3)
+
+            # 4: Keyring
+            mark(4)
+            chroot("rm", "-rf", "/etc/pacman.d/gnupg")
+            chroot("pacman-key", "--init")
+            chroot("pacman-key", "--populate", "archlinux", "ursaos")
+            finish(4)
+
+            # 5: Cleanup + services
+            mark(5)
+            write_target(
+                "/etc/mkinitcpio.conf",
+                "MODULES=()\nBINARIES=()\nFILES=()\n"
+                "HOOKS=(base udev autodetect microcode kms modconf block keyboard keymap consolefont "
+                + ("encrypt " if encrypted else "")
+                + "filesystems ursaos-btrfs-overlayfs)\n",
+            )
+            root_uuid = output("blkid", "-s", "UUID", "-o", "value", root_device)
+            if encrypted:
+                boot_root = f"root=/dev/mapper/ursaos-root cryptdevice=UUID={crypt_uuid}:ursaos-root"
+            else:
+                boot_root = f"root=UUID={root_uuid}"
+            write_target("/etc/ursaos/taiga-boot.conf", boot_root + "\n")
+            chroot("systemctl", "enable", "NetworkManager.service", "sddm.service",
+                   "ursaos-limine-sync.path")
+            chroot("systemctl", "set-default", "graphical.target")
+            remove_candidates = (
+                "ursaos-taiga-installer", "archinstall",
+                "arch-install-scripts", "mkinitcpio-archiso",
+            )
+            installed = [
+                p for p in remove_candidates
+                if subprocess.run(
+                    ("arch-chroot", str(TARGET), "pacman", "-Qq", p),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False
+                ).returncode == 0
+            ]
+            if installed:
+                chroot("pacman", "-Rdd", "--noconfirm", *installed)
+            finish(5)
+
+            # 6: Snapper (--no-dbus required inside chroot without running D-Bus)
+            mark(6)
+            chroot("snapper", "--no-dbus", "-c", "root", "create-config", "/")
+            chroot("systemctl", "enable", "snapper-timeline.timer", "snapper-cleanup.timer")
+            finish(6)
+
+            # 7: Initramfs
+            mark(7)
+            chroot("mkinitcpio", "-P")
+            finish(7)
+
+            # 8: Limine
+            mark(8)
+            chroot("ursaos-limine-sync")
+            chroot("rm", "-rf", "/srv/ursaos/repo", "/usr/share/ursaos/archinstall")
+            run("efibootmgr", "-c", "-d", disk, "-p", "1", "-L", "UrsaOS Taiga",
+                "-l", r"\EFI\limine\limine_x64.efi")
+            run("sync")
+            finish(8)
+
+            # 9: Verify EFI payload
+            mark(9)
+            verify_efi_payload(boot_root)
+            run("umount", "-R", str(TARGET))
+            if encrypted:
+                run("cryptsetup", "close", "ursaos-root")
+            finish(9)
+        except Exception as exc:
+            state["error"] = exc
+        finally:
+            state["finished"] = True
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+
+    indent = pad_left(LOGO_WIDTH)
+    spinner_frames = ("|", "/", "-", "\\")
+    frame = 0
+    total_active = len(stages) - (0 if encrypted else 1)
+
+    sys.stdout.write("\033[?25l")
+    sys.stdout.flush()
+    try:
+        while not state["finished"]:
+            elapsed = int(time.monotonic() - start_time)
+            mm, ss = divmod(elapsed, 60)
+            done_count = len(state["done"])
+            pct = int(min(100, (done_count / max(1, total_active)) * 100))
+            bar_w = LOGO_WIDTH - 14
+            filled = int((pct / 100) * bar_w)
+            pulse_idx = frame % max(1, bar_w - filled) if filled < bar_w else -1
+            bar_chars = []
+            for i in range(bar_w):
+                if i < filled:
+                    bar_chars.append(f"{FG_ACCENT_HI}{BLOCK_FULL}")
+                elif i == filled + pulse_idx:
+                    bar_chars.append(f"{FG_ACCENT}{BLOCK_FULL}")
+                else:
+                    bar_chars.append(f"{FG_MUTED}{BLOCK_EMPTY}")
+            bar = "".join(bar_chars) + RST
+
+            shimmer = (frame * 2) % (LOGO_WIDTH + 16) - 8
+            sys.stdout.write("\033[H\033[J")
+            print("\n" * top_padding(19), end="")
+            render_logo(indent, shimmer_pos=shimmer)
+            print()
+            title_gap = max(2, LOGO_WIDTH - len(t["installing"]) - 5)
+            print(f"{indent}{FG_FG}{BOLD}{t['installing']}{RST}{' ' * title_gap}{FG_MUTED}{mm:02d}:{ss:02d}{RST}")
+            print(f"{indent}{bar}  {FG_ACCENT_HI}{pct:3d}%{RST}")
+            print(f"{indent}{FG_MUTED}{DIV_CHAR * LOGO_WIDTH}{RST}")
+            print()
+            sp = spinner_frames[frame % len(spinner_frames)]
+            for idx, label in enumerate(stages):
+                if idx in state["skipped"]:
+                    continue
+                if idx in state["done"]:
+                    print(f"{indent}{FG_OK}[ok]{RST} {FG_MUTED}{label}{RST}")
+                elif idx == state["index"]:
+                    print(f"{indent}{FG_ACCENT_HI}[ {sp}]{RST} {FG_FG}{BOLD}{label}...{RST}")
+                else:
+                    print(f"{indent}{FG_MUTED}[  ] {label}{RST}")
+            sys.stdout.flush()
+            frame += 1
+            time.sleep(0.12)
+    finally:
+        sys.stdout.write("\033[?25h")
+        sys.stdout.flush()
+
+    thread.join()
+    if state["error"] is not None:
+        raise state["error"]
+
+
+def main() -> None:
     if os.geteuid() != 0 or not Path("/run/archiso").is_dir():
         raise RuntimeError("Run only as root from UrsaOS installer media")
     if not Path("/sys/firmware/efi").is_dir():
         raise RuntimeError("UEFI firmware is required")
+    if not shutil.which("gum"):
+        raise RuntimeError("gum is required for the Taiga TUI installer")
     image = next((p for p in IMAGE_CANDIDATES if p.is_file()), None)
     if image is None:
         raise RuntimeError("airootfs.sfs was not found on installer media")
-    print("\n● UrsaOS Taiga · Installation\n")
-    boot_language = "en" if "ursaos_lang=en" in Path("/proc/cmdline").read_text().split() else "de"
-    language = ask("Sprache / Language (de/en)", boot_language)
-    if language not in ("de", "en"):
-        raise RuntimeError("Choose de or en")
-    locale, keymap, timezone = (("de_DE.UTF-8", "de-latin1", "Europe/Berlin")
-                                if language == "de" else
-                                ("en_US.UTF-8", "us", "UTC"))
+
+    apply_console_palette()
+    if IS_LINUX_TTY and shutil.which("setterm"):
+        subprocess.run(
+            ("setterm", "--blank", "0", "--powerdown", "0"),
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+    LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LOG_FILE.write_text("=== UrsaOS Taiga Installer ===\n", encoding="utf-8")
+
+    # Step 1: Language
+    indent = render_screen(1, "Sprache / Language", "UrsaOS Taiga Installer", content_height=14)
+    boot_lang = "en" if "ursaos_lang=en" in Path("/proc/cmdline").read_text(encoding="utf-8").split() else "de"
+    lang_choice = gum_choose(
+        ["Deutsch", "English"],
+        default="English" if boot_lang == "en" else "Deutsch",
+        indent=indent,
+    )
+    language = "de" if lang_choice == "Deutsch" else "en"
+    t = STRINGS[language]
+    locale = "de_DE.UTF-8" if language == "de" else "en_US.UTF-8"
+    default_keymap = "de-latin1" if language == "de" else "us"
+    default_tz = "Europe/Berlin" if language == "de" else "UTC"
+
+    # Step 2: Keyboard layout
+    indent = render_screen(2, t["step_keyboard"], t["subtitle"], content_height=20)
+    keymaps = list_keymaps()
+    if default_keymap not in keymaps:
+        default_keymap = keymaps[0]
+    keymap = gum_filter(keymaps, t["filter_keymap"], default=default_keymap, indent=indent)
+    if keymap not in keymaps:
+        raise RuntimeError(t["err_keymap"])
     run("loadkeys", keymap)
-    timezone = ask("Zeitzone / Timezone", timezone)
+
+    # Step 3: Timezone
+    indent = render_screen(3, t["step_timezone"], t["subtitle"], content_height=20)
+    timezones = list_timezones()
+    timezone = gum_filter(timezones, t["filter_tz"], default=default_tz, indent=indent)
     if not (Path("/usr/share/zoneinfo") / timezone).is_file():
-        raise RuntimeError("Unknown timezone")
-    username = ask("Benutzername / Username")
-    if not re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
-        raise RuntimeError("Invalid username")
-    hostname = ask("Rechnername / Hostname", "ursaos")
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
-        raise RuntimeError("Invalid hostname")
-    user_password = getpass.getpass("Benutzerpasswort / User password: ")
-    if len(user_password) < 8:
-        raise RuntimeError("Password must contain at least 8 characters")
-    if user_password != getpass.getpass("Passwort wiederholen / Repeat password: "):
-        raise RuntimeError("Passwords differ")
-    disk = select_disk()
-    ensure_safe_target(disk)
-    encryption = ask("LUKS2-Verschlüsselung / Encryption (y/N)", "n").lower() in ("y", "j", "yes", "ja")
+        raise RuntimeError(t["err_tz"])
+
+    # Step 4: Account & Hostname (re-render cleanly so logo stays pinned)
+    indent = render_screen(4, t["step_account"], t["subtitle"], content_height=22)
+    while True:
+        username = gum_input(t["prompt_user"], placeholder="ursa", indent=indent)
+        if re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", username):
+            break
+        print(f"{indent}{FG_DANGER}{t['err_user']}{RST}")
+    indent = render_screen(4, t["step_account"], t["subtitle"], content_height=22)
+    print(f"{indent}{FG_MUTED}{t['prompt_user']}: {FG_FG}{username}{RST}")
+    print()
+    while True:
+        hostname = gum_input(t["prompt_host"], placeholder="ursaos", default="ursaos", indent=indent)
+        if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,62}", hostname):
+            break
+        print(f"{indent}{FG_DANGER}{t['err_host']}{RST}")
+    indent = render_screen(4, t["step_account"], t["subtitle"], content_height=22)
+    print(f"{indent}{FG_MUTED}{t['prompt_user']}: {FG_FG}{username}   {FG_MUTED}{t['prompt_host']}: {FG_FG}{hostname}{RST}")
+    print()
+    while True:
+        user_password = gum_input(t["prompt_pass"], password=True, indent=indent)
+        if len(user_password) < 8:
+            print(f"{indent}{FG_DANGER}{t['err_pass_len']}{RST}")
+            continue
+        confirm_password = gum_input(t["prompt_pass2"], password=True, indent=indent)
+        if user_password != confirm_password:
+            print(f"{indent}{FG_DANGER}{t['err_pass_match']}{RST}")
+            continue
+        break
+
+    # Step 5: Disk selection
+    indent = render_screen(5, t["step_disk"], t["subtitle"], content_height=16)
+    disk_info = select_disk(t, indent)
+    ensure_safe_target(disk_info)
+
+    # Step 6: Encryption
+    indent = render_screen(6, t["step_encryption"], t["subtitle"], content_height=16)
+    enc_choice = gum_choose([t["enc_yes"], t["enc_no"]], default=t["enc_yes"], indent=indent)
+    encrypted = enc_choice == t["enc_yes"]
     luks_password = ""
-    if encryption:
-        luks_password = getpass.getpass("LUKS2-Passwort / LUKS2 password: ")
-        if len(luks_password) < 8 or luks_password != getpass.getpass("Wiederholen / Repeat: "):
-            raise RuntimeError("LUKS2 passwords differ or are too short")
-    print(f"\nALLE DATEN AUF {disk} WERDEN GELÖSCHT / ALL DATA WILL BE ERASED")
-    print(f"Btrfs · Limine · Taiga · LUKS2: {'yes' if encryption else 'no'}")
-    if ask(f"Zur Bestätigung {disk} eingeben / Type {disk} to confirm") != disk:
-        print("Abgebrochen / Cancelled")
+    if encrypted:
+        print()
+        while True:
+            luks_password = gum_input(t["prompt_luks"], password=True, indent=indent)
+            if len(luks_password) < 8:
+                print(f"{indent}{FG_DANGER}{t['err_pass_len']}{RST}")
+                continue
+            luks_confirm = gum_input(t["prompt_luks2"], password=True, indent=indent)
+            if luks_password != luks_confirm:
+                print(f"{indent}{FG_DANGER}{t['err_pass_match']}{RST}")
+                continue
+            break
+
+    # Step 7: Compact Omarchy-style Field | Value table + Yes/No confirm
+    # (kept compact so the buttons always fit on 24-30 row consoles)
+    indent = render_screen(7, t["step_confirm"], t["subtitle"], content_height=24)
+    size_desc = f"{disk_info['size']} ({disk_info['model']})" if disk_info["model"] != "-" else f"{disk_info['size']} ({disk_info['tran']})"
+    print_table(indent, t["field"], t["value"], [
+        (t["sum_disk"], f"{disk_info['path']}  ·  {size_desc}"),
+        (t["sum_id"], disk_info["stable_id"]),
+        (t["sum_enc"], t["enc_on"] if encrypted else t["enc_off"]),
+        (f"{t['sum_locale']} / {t['sum_keymap']}", f"{locale}  ·  {keymap}"),
+        (t["sum_tz"], timezone),
+        (f"{t['sum_user']} / {t['sum_host']}", f"{username} @ {hostname}"),
+    ])
+    print()
+    print(f"{indent}{FG_DANGER}{BOLD}! {t['warn_line']}{RST}")
+    print()
+    if not gum_confirm(t["confirm_q"], t["confirm_yes"], t["confirm_no"],
+                       default_yes=False, danger=True, indent=indent):
+        print()
+        print(f"{indent}{FG_WARN}{t['cancelled']}{RST}")
         return
-    install(disk, encryption, luks_password, username, user_password,
-            locale, keymap, timezone, hostname, image)
-    print("\nInstallation abgeschlossen. USB-Stick entfernen und neu starten.")
-    print("Installation complete. Remove the USB drive and reboot.")
+
+    run_install_animated(
+        disk_info, encrypted, luks_password, username, user_password,
+        locale, keymap, timezone, hostname, image, t,
+    )
+
+    indent = render_screen(None, t["done_title"], t["subtitle"], content_height=15)
+    for line in t["done_body"].splitlines():
+        print(f"{indent}{FG_FG}{line}{RST}")
+    print()
+    print(f"{indent}{FG_MUTED}{DIV_CHAR * LOGO_WIDTH}{RST}")
+    print()
+    if gum_confirm(t["reboot_q"], t["reboot_yes"], t["reboot_no"],
+                   default_yes=True, indent=indent):
+        run("systemctl", "reboot")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (subprocess.CalledProcessError, RuntimeError) as error:
-        print(f"\nInstallation gestoppt / Installation stopped: {error}", file=sys.stderr)
+    except CancelledError:
+        print(f"\n  {FG_WARN}Abgebrochen / Cancelled.{RST}")
+        sys.exit(0)
+    except Exception as error:
+        log(f"ERROR: {error}")
+        sys.stdout.write("\033[?25h\033[2J\033[H\n")
+        print(f"  {FG_DANGER}{BOLD}Installation gestoppt / stopped{RST}")
+        print(f"  {FG_FG}{error}{RST}")
+        print(f"  {FG_MUTED}Log: {LOG_FILE} · Recovery: tty2 (Ctrl+Alt+F2){RST}\n")
+        try:
+            if LOG_FILE.is_file():
+                tail = LOG_FILE.read_text(encoding="utf-8", errors="replace").splitlines()[-10:]
+                for line in tail:
+                    print(f"  {FG_MUTED}{line}{RST}")
+        except OSError:
+            pass
+        if sys.stdin.isatty():
+            try:
+                input(f"\n  {FG_ACCENT_HI}Enter drücken zum Beenden / Press Enter to exit...{RST}")
+            except (EOFError, KeyboardInterrupt):
+                pass
         sys.exit(1)

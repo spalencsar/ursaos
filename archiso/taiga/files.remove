@@ -7,3 +7,4 @@ etc/systemd/system/multi-user.target.wants/livecd-talk.service
 etc/greetd
 usr/local/share/ursaos/greetd-live.toml
 usr/share/ursaos/archinstall
+etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service

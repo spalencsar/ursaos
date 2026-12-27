@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=UrsaOS Plasma background
-Comment=Apply the UrsaOS default desktop background once
-Exec=/usr/bin/ursaos-apply-plasma-wallpaper
-OnlyShowIn=KDE;
-X-KDE-autostart-after=panel
-X-GNOME-Autostart-enabled=false
-NoDisplay=true

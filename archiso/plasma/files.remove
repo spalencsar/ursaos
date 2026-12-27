@@ -1,7 +1,0 @@
-etc/systemd/system/multi-user.target.wants/greetd.service
-etc/systemd/system/greetd.service.d/10-ursaos-live.conf
-etc/systemd/system/getty@tty1.service.d/autologin.conf
-etc/systemd/system/getty@tty2.service.d/autologin.conf
-etc/greetd
-usr/local/share/ursaos/greetd-live.toml
-usr/share/ursaos/archinstall/ursaos_niri_profile.py

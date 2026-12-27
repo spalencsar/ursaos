@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sign and publish the newest UrsaOS packages to repo.ursaos.dev.
+# Sign and publish the newest UrsaOS Taiga packages to repo.ursaos.dev.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,16 +11,13 @@ SIGNING_KEY="${URSAOS_REPO_SIGNING_KEY:-50585A5A4E4CD873CA5082E89B68D258BDA39AB3
 PACKAGES=(
   ursaos-keyring
   ursaos-paru
-  ursaos-bearhub
-  ursaos-icons-beautysolar
   ursaos-bearwave
   ursaos-base
   ursaos-update
-  # Existing Plasma Beta 3 stack, retained for maintenance
-  ursaos-plasma-theme
-  ursaos-kara
-  ursaos-desktop-plasma
-  ursaos-installer
+  ursaos-taiga-boot
+  ursaos-taiga-installer
+  ursaos-desktop-hyprland
+  ursaos-files
 )
 
 die() { echo "error: $*" >&2; exit 1; }

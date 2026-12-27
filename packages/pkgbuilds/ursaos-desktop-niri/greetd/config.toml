@@ -1,9 +1,0 @@
-# UrsaOS · Niri — greetd login
-# ursaos-greeter starts DankGreeter first and retains a text fallback.
-
-[terminal]
-vt = 1
-
-[default_session]
-user = "greeter"
-command = "ursaos-greeter"

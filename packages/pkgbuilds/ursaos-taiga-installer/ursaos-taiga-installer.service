@@ -1,6 +1,6 @@
 [Unit]
 Description=UrsaOS Taiga direct installer
-After=systemd-user-sessions.service
+After=systemd-user-sessions.service pacman-init.service
 Conflicts=getty@tty1.service display-manager.service
 ConditionKernelCommandLine=!ursaos_console=1
 
@@ -13,7 +13,6 @@ StandardError=tty
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
-TTYVTDisallocate=yes
 
 [Install]
 WantedBy=multi-user.target

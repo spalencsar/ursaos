@@ -1,12 +1,12 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-taiga-installer
-pkgver=0.1.0
-pkgrel=4
+pkgver=0.3.6
+pkgrel=1
 pkgdesc='Direct console installer for UrsaOS Taiga installation media'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
 license=('GPL-3.0-or-later')
-depends=('python' 'btrfs-progs' 'cryptsetup' 'dosfstools' 'gptfdisk'
+depends=('python' 'gum' 'btrfs-progs' 'cryptsetup' 'dosfstools' 'gptfdisk'
          'arch-install-scripts' 'squashfs-tools' 'efibootmgr' 'util-linux' 'parted')
 source=()
 sha256sums=()

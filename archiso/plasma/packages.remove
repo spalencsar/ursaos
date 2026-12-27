@@ -1,6 +1,0 @@
-# Remove retired Niri/DMS packages inherited from the archived base profile.
-dms-shell-niri
-ursaos-desktop-niri
-ursaos-dms-shell
-ursaos-dsearch
-ursaos-dankcalendar

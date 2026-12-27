@@ -1,22 +1,18 @@
 #!/usr/bin/env bash
-# Build one or more UrsaOS packages and refresh the local package repo.
+# Build one or more UrsaOS Taiga packages and refresh the local package repo.
 # Usage:
-#   ./scripts/build-package.sh                 # all packages in order
+#   ./scripts/build-package.sh                 # all Taiga packages in order
 #   ./scripts/build-package.sh ursaos-base
-#   ./scripts/build-package.sh ursaos-desktop-plasma
 #   ./scripts/build-package.sh all
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKGBUILDS="${ROOT}/packages/pkgbuilds"
 REPO_DIR="${ROOT}/packages/repo"
-# Build order matters. Taiga packages are part of the active development set.
-# Plasma remains in the list for Beta 3 maintenance; the installer is built last.
+
 ALL_PKGS=(
   ursaos-keyring
   ursaos-paru
-  ursaos-bearhub
-  ursaos-icons-beautysolar
   ursaos-bearwave
   ursaos-base
   ursaos-update
@@ -24,12 +20,7 @@ ALL_PKGS=(
   ursaos-taiga-installer
   ursaos-desktop-hyprland
   ursaos-files
-  ursaos-plasma-theme
-  ursaos-kara
-  ursaos-desktop-plasma
-  ursaos-installer
 )
-OPTIONAL_DESKTOP_PKGS=()
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -40,19 +31,8 @@ build_one() {
   [[ -d "${PKGBUILDS}/${PKG}" ]] || die "unknown package '${PKG}' (expected ${PKGBUILDS}/${PKG})"
 
   case "${PKG}" in
-    ursaos-base)
-      [[ -r /usr/share/grub/unicode.pf2 ]] || die "GRUB font missing (install the official Arch package: sudo pacman -S grub)"
-      ;;
     ursaos-paru)
-      command -v cargo >/dev/null || die "cargo not found (install the official Arch package: sudo pacman -S cargo)"
-      ;;
-    ursaos-bearhub)
-      python -c 'import build, installer, setuptools' 2>/dev/null \
-        || die "BearHub Python build tools missing (install: sudo pacman -S python-build python-installer python-setuptools python-wheel)"
-      ;;
-    ursaos-installer)
-      pacman -Q kpmcore >/dev/null 2>&1 \
-        || die "KPMcore missing; Calamares would be built without its partition module (install: sudo pacman -S kpmcore)"
+      command -v cargo >/dev/null || die "cargo not found (install: sudo pacman -S cargo)"
       ;;
   esac
 
@@ -67,23 +47,11 @@ build_one() {
   BUILD_DIR="$(mktemp -d /tmp/ursaos-pkgbuild.XXXXXX)"
   echo "==> Building ${PKG}"
   cp -a "${PKGBUILDS}/${PKG}/." "${BUILD_DIR}/"
-  if [[ "${PKG}" == "ursaos-base" ]]; then
-    install -Dm644 \
-      "${ROOT}/packages/pkgbuilds/ursaos-desktop-plasma/ursaos-logo.png" \
-      "${BUILD_DIR}/ursaos-logo.png"
-    tar -C "${ROOT}/packages/pkgbuilds/ursaos-base" \
-      -cf "${BUILD_DIR}/grub-theme.tar" grub-theme
-  fi
-  if [[ "${PKG}" == "ursaos-desktop-plasma" ]]; then
-    # Keep the public wallpaper original canonical in assets/, but stage it
-    # into makepkg's isolated source tree for the Plasma desktop package.
-    install -Dm644 "${ROOT}/assets/ursaos_greet_three.jpg" \
-      "${BUILD_DIR}/ursaos_greet_three.jpg"
+  if [[ "${PKG}" == "ursaos-base" && -d "${PKGBUILDS}/ursaos-base/grub-theme" ]]; then
+    tar -C "${PKGBUILDS}/ursaos-base" -cf "${BUILD_DIR}/grub-theme.tar" grub-theme
   fi
   (
     cd "${BUILD_DIR}"
-    # -d: skip dep resolution for local metapackages (ursaos-base not in official repos)
-    # Runtime depends are still recorded in the package.
     makepkg -f --noconfirm -d
   )
 
@@ -112,18 +80,12 @@ else
   build_one "${TARGET}"
 fi
 
-# Refresh local file:// repo database
+# Refresh local file:// repo database with the newest Taiga packages
 (
   cd "${REPO_DIR}"
   shopt -s nullglob
   pkgs=()
-  repo_packages=( "${ALL_PKGS[@]}" )
-  for package in "${OPTIONAL_DESKTOP_PKGS[@]}"; do
-    matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
-    [[ ${#matches[@]} -gt 0 ]] && repo_packages+=( "${package}" )
-  done
-
-  for package in "${repo_packages[@]}"; do
+  for package in "${ALL_PKGS[@]}"; do
     matches=( "${package}"-*.pkg.tar.zst "${package}"-*.pkg.tar.xz )
     [[ ${#matches[@]} -gt 0 ]] || die "missing ${package} while refreshing local repo"
     latest="$(printf '%s\n' "${matches[@]}" | sort -V | tail -n 1)"

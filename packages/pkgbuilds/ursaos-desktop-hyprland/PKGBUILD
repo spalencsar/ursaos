@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=85
+pkgrel=86
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -60,6 +60,8 @@ package() {
 
   install -Dm644 "${startdir}/hypr/hyprland.lua" \
     "${pkgdir}/usr/share/ursaos/hypr/hyprland.lua"
+  install -Dm644 "${startdir}/hypr/hyprland.lua" \
+    "${pkgdir}/etc/skel/.config/hypr/hyprland.lua"
 
   install -Dm644 "${startdir}/sddm/20-ursaos-hyprland.conf" \
     "${pkgdir}/etc/sddm.conf.d/20-ursaos-hyprland.conf"
