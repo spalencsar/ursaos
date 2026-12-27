@@ -8,8 +8,9 @@
 - [x] SourceForge hosting for ISOs > 2 GiB
 - [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-86`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI)
-- [x] Native file manager (`ursaos-files 0.2.0-3`, dual-pane, GVfs/network,
-  responsive tiling)
+- [x] Native file manager (`ursaos-files 0.3.0-6`, dual-pane, GVfs/network,
+  responsive tiling, context menu, multi-select, drag & drop, copy/cut/paste,
+  properties, open-with, trash restore/delete/empty)
 - [x] Limine bootloader + Snapper (`snap-pac`) + `ursaos-btrfs-overlayfs`
   (`ursaos-taiga-boot 0.1.0-5`), snapshot boot verified on `MacBookAir7,2` (`#82`)
 - [x] Direct offline `gum` TUI installer (`ursaos-taiga-installer 0.3.6-1`) with
@@ -25,7 +26,6 @@
 ## Next
 
 - [ ] Bare-metal installation test of a fresh Taiga ISO (USB stick, real Wi-Fi/GPU)
-- [ ] Silence minor Quickshell log warning in `Agents.qml` (`Unable to assign [undefined] to bool`)
 - [ ] Interactive checks: `Super+L` PAM unlock, `pkexec` prompt, OpenVPN `.ovpn`
   import, Bluetooth pairing, live OAuth agent usage after login
 - [ ] Additional Taiga §3.14 apps as needed (image viewer, notes/editor, archive

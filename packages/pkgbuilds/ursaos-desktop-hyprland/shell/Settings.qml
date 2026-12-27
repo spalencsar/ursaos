@@ -99,6 +99,7 @@ PanelWindow {
         { id: "audio", label: "Audio", icon: "volume" },
         { id: "input", label: "Eingabe", icon: "keyboard" },
         { id: "power", label: "Energie", icon: "bolt" },
+        { id: "screensaver", label: "Bildschirmschoner", icon: "moon" },
         { section: "SYSTEM" },
         { id: "appearance", label: "Erscheinungsbild", icon: "palette" },
         { id: "region", label: "Sprache & Zeit", icon: "clock" },
@@ -181,6 +182,7 @@ PanelWindow {
         if (id === "audio") return "Audio";
         if (id === "input") return "Eingabe & Tastatur";
         if (id === "power") return "Energie & Akku";
+        if (id === "screensaver") return "Bildschirmschoner";
         if (id === "users") return "Benutzer & Konto";
         if (id === "appearance") return "Erscheinungsbild";
         if (id === "region") return "Sprache & Zeit";
@@ -2478,6 +2480,129 @@ PanelWindow {
                                         Rectangle { height: parent.height; width: Math.max(6, parent.width * Math.min(1, win.pwrPercent / 100.0)); radius: 3; color: win.pwrState === "Charging" ? Theme.gold : Theme.accent }
                                     }
                                     Text { visible: win.pwrHealth.length > 0; text: win.pwrHealth; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                }
+                            }
+                        }
+
+                        // ==========================
+                        // PAGE: BILDSCHIRMSCHONER
+                        // ==========================
+                        ColumnLayout {
+                            visible: win.activePage === "screensaver"
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Text { text: "Leerlauf"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: 54; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 8
+                                    Icon { name: "moon"; size: 15; color: win.shellRoot.screensaverEnabled ? Theme.accent : Theme.textMuted }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: 1
+                                        Text { text: "Bildschirmschoner"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                        Text { text: "Ruhige Taiga-Ansicht bei Inaktivität"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    }
+                                    Repeater {
+                                        model: [{ label: "An", value: true }, { label: "Aus", value: false }]
+                                        Rectangle {
+                                            id: ssToggle
+                                            required property var modelData
+                                            readonly property bool active: win.shellRoot.screensaverEnabled === modelData.value
+                                            Layout.preferredHeight: 26; Layout.preferredWidth: 52; radius: 7
+                                            color: active ? Theme.accentSoft : Theme.bg
+                                            border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: ssToggle.modelData.label; color: ssToggle.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    win.shellRoot.setIdleOptions(ssToggle.modelData.value, win.shellRoot.screensaverTimeout, win.shellRoot.lockTimeout);
+                                                    win.setStatus(ssToggle.modelData.value ? "Bildschirmschoner aktiviert." : "Bildschirmschoner deaktiviert.", false);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: 54; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                opacity: win.shellRoot.screensaverEnabled ? 1 : 0.5
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 4
+                                    Text { text: "Start nach"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; Layout.fillWidth: true }
+                                    Repeater {
+                                        model: [1, 2, 3, 5, 10, 15]
+                                        Rectangle {
+                                            id: ssChip
+                                            required property int modelData
+                                            readonly property bool active: win.shellRoot.screensaverTimeout === modelData * 60
+                                            Layout.preferredHeight: 26; Layout.preferredWidth: 52; radius: 7
+                                            color: active ? Theme.accentSoft : Theme.bg
+                                            border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: ssChip.modelData + " min"; color: ssChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    win.shellRoot.setIdleOptions(win.shellRoot.screensaverEnabled, ssChip.modelData * 60, win.shellRoot.lockTimeout);
+                                                    win.setStatus("Bildschirmschoner nach " + ssChip.modelData + " min Inaktivität.", false);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: 54; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 4
+                                    Text { text: "Sperren nach"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; Layout.fillWidth: true }
+                                    Repeater {
+                                        model: [
+                                            { label: "Aus", value: 0 },
+                                            { label: "1", value: 60 },
+                                            { label: "3", value: 180 },
+                                            { label: "5", value: 300 },
+                                            { label: "10", value: 600 },
+                                            { label: "15", value: 900 },
+                                            { label: "30", value: 1800 }
+                                        ]
+                                        Rectangle {
+                                            id: lkChip
+                                            required property var modelData
+                                            readonly property bool active: win.shellRoot.lockTimeout === modelData.value
+                                            Layout.preferredHeight: 26; Layout.preferredWidth: lkChip.modelData.value === 0 ? 42 : 46; radius: 7
+                                            color: active ? Theme.accentSoft : Theme.bg
+                                            border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: lkChip.modelData.value === 0 ? lkChip.modelData.label : (lkChip.modelData.label + " min"); color: lkChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    win.shellRoot.setIdleOptions(win.shellRoot.screensaverEnabled, win.shellRoot.screensaverTimeout, lkChip.modelData.value);
+                                                    win.setStatus(lkChip.modelData.value === 0 ? "Automatisches Sperren aus." : ("Sperren nach " + lkChip.modelData.label + " min Inaktivität."), false);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text { text: "Der Bildschirmschoner startet nach der Leerlaufzeit. Jede Eingabe beendet ihn; nach der Sperrzeit erscheint der Anmeldebildschirm."; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: 40; radius: 10
+                                color: ssPrevMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                                border.color: ssPrevMa.containsMouse ? Theme.accent : Theme.borderSubtle; border.width: 1
+                                RowLayout {
+                                    anchors.centerIn: parent; spacing: 7
+                                    Icon { name: "moon"; size: 13; color: Theme.accent }
+                                    Text { text: "Vorschau starten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                }
+                                MouseArea {
+                                    id: ssPrevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.shellRoot.previewScreensaver()
                                 }
                             }
                         }

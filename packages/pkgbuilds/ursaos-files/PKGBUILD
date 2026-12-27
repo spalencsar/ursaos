@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-files
-pkgver=0.2.0
-pkgrel=3
+pkgver=0.3.0
+pkgrel=6
 pkgdesc='UrsaOS Dateien — native Taiga/Bear 2-column file manager'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -10,6 +10,7 @@ depends=(
   quickshell
   glib2
   xdg-utils
+  wl-clipboard
   python
   inter-font
   ttf-fira-code

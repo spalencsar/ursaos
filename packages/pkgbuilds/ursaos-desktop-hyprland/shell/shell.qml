@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "."
 
 ShellRoot {
@@ -179,6 +180,184 @@ ShellRoot {
                     var d = JSON.parse(line);
                     if (d.theme) Theme.applyPalette(d.theme);
                     if (d.wallpaper) root.wallpaperPath = d.wallpaper;
+                } catch (e) {}
+            }
+        }
+    }
+
+    // --- Idle: screensaver & auto-lock (persisted in ~/.local/state/ursaos/idle.json) ---
+    property bool screensaverEnabled: true
+    property int screensaverTimeout: 180   // seconds of idle before the screensaver starts; 0 = off
+    property int lockTimeout: 300          // seconds of idle before the lock screen; 0 = never
+    property bool screensaverActive: false
+    property bool idleCycleActive: false
+    property bool screensaverStartedThisCycle: false
+
+    readonly property int idleFirstTimeout: {
+        var a = (root.screensaverEnabled && root.screensaverTimeout > 0) ? root.screensaverTimeout : 0;
+        var b = (root.lockTimeout > 0) ? root.lockTimeout : 0;
+        if (a > 0 && b > 0) return Math.min(a, b);
+        return a > 0 ? a : b;
+    }
+    readonly property bool idleTimersActive: root.idleFirstTimeout > 0 && !root.locked
+
+    function saveIdleOptions() {
+        var py =
+            "import os, sys\n" +
+            "p = os.path.expanduser('~/.local/state/ursaos/idle.json')\n" +
+            "os.makedirs(os.path.dirname(p), exist_ok=True)\n" +
+            "open(p, 'w').write(sys.argv[1])\n";
+        Quickshell.execDetached(["python3", "-c", py, JSON.stringify({
+            enabled: root.screensaverEnabled,
+            screensaver: root.screensaverTimeout,
+            lock: root.lockTimeout
+        })]);
+    }
+
+    function setIdleOptions(enabled, screensaverSec, lockSec) {
+        root.screensaverEnabled = Boolean(enabled);
+        root.screensaverTimeout = Math.max(0, Math.round(Number(screensaverSec) || 0));
+        root.lockTimeout = Math.max(0, Math.round(Number(lockSec) || 0));
+        root.saveIdleOptions();
+        if (root.screensaverActive && !root.screensaverEnabled) root.screensaverActive = false;
+    }
+
+    function startScreensaver() {
+        if (root.locked) return;
+        root.screensaverStartedThisCycle = true;
+        root.activePopup = "";
+        root.screensaverActive = true;
+        idleGraceTimer.restart();
+    }
+
+    function previewScreensaver() {
+        if (root.locked) return;
+        root.activePopup = "";
+        root.screensaverActive = true;
+    }
+
+    function dismissScreensaver() {
+        if (root.screensaverActive) root.screensaverActive = false;
+        if (root.idleCycleActive) root.endIdleCycle();
+    }
+
+    function startIdleCycle() {
+        if (root.idleCycleActive || root.locked) return;
+        root.idleCycleActive = true;
+        root.screensaverStartedThisCycle = false;
+        var first = root.idleFirstTimeout;
+        if (root.screensaverEnabled && root.screensaverTimeout > 0) {
+            var sDelay = Math.max(0, root.screensaverTimeout - first);
+            if (sDelay === 0) root.startScreensaver();
+            else { idleScreensaverTimer.interval = sDelay * 1000; idleScreensaverTimer.restart(); }
+        }
+        if (root.lockTimeout > 0) {
+            var lDelay = Math.max(0, root.lockTimeout - first);
+            if (lDelay === 0) root.lockFromIdle();
+            else { idleLockTimer.interval = lDelay * 1000; idleLockTimer.restart(); }
+        }
+    }
+
+    function endIdleCycle() {
+        idleScreensaverTimer.stop();
+        idleLockTimer.stop();
+        idleGraceTimer.stop();
+        root.idleCycleActive = false;
+        root.screensaverStartedThisCycle = false;
+        if (root.screensaverActive) root.screensaverActive = false;
+    }
+
+    function lockFromIdle() {
+        root.endIdleCycle();
+        if (!root.locked) {
+            root.activePopup = "";
+            root.locked = true;
+        }
+    }
+
+    onLockedChanged: {
+        if (root.locked) root.endIdleCycle();
+    }
+
+    // Quickshell can reuse the idle-notification address when IdleMonitor.timeout
+    // changes at runtime, leaving isIdle bound to the destroyed object (no more
+    // idle events). Pulsing enabled off/on forces a fresh binding.
+    Timer {
+        id: idleMonitorRearmTimer
+        interval: 150
+        repeat: false
+    }
+
+    IdleMonitor {
+        id: idleMonitor
+        enabled: root.idleTimersActive && !idleMonitorRearmTimer.running
+        timeout: Math.max(1, root.idleFirstTimeout)
+        respectInhibitors: true
+        onIsIdleChanged: {
+            if (idleMonitor.isIdle) {
+                root.startIdleCycle();
+            } else if (root.idleCycleActive) {
+                if (root.screensaverStartedThisCycle && idleGraceTimer.running) {
+                    // Showing the overlay itself can report activity: stay armed.
+                } else {
+                    root.endIdleCycle();
+                }
+            }
+        }
+    }
+
+    onIdleFirstTimeoutChanged: {
+        if (!idleMonitor) return;
+        if (idleMonitor.isIdle) return;
+        idleMonitorRearmTimer.restart();
+    }
+
+    Timer {
+        id: idleScreensaverTimer
+        repeat: false
+        onTriggered: if (root.idleCycleActive && root.screensaverEnabled) root.startScreensaver()
+    }
+
+    Timer {
+        id: idleLockTimer
+        repeat: false
+        onTriggered: if (root.idleCycleActive && root.lockTimeout > 0) root.lockFromIdle()
+    }
+
+    Timer {
+        id: idleGraceTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            if (root.idleCycleActive && root.screensaverStartedThisCycle && !idleMonitor.isIdle) root.endIdleCycle();
+        }
+    }
+
+    Process {
+        id: loadIdleProc
+        running: true
+        command: [
+            "python3", "-c",
+            "import json, os\n" +
+            "p = os.path.expanduser('~/.local/state/ursaos/idle.json')\n" +
+            "d = {'enabled': True, 'screensaver': 180, 'lock': 300}\n" +
+            "if os.path.isfile(p):\n" +
+            "    try:\n" +
+            "        x = json.load(open(p))\n" +
+            "        if isinstance(x, dict):\n" +
+            "            if 'enabled' in x: d['enabled'] = bool(x['enabled'])\n" +
+            "            if 'screensaver' in x: d['screensaver'] = max(0, int(x['screensaver']))\n" +
+            "            if 'lock' in x: d['lock'] = max(0, int(x['lock']))\n" +
+            "    except Exception: pass\n" +
+            "print(json.dumps(d))\n"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    root.screensaverEnabled = Boolean(d.enabled);
+                    root.screensaverTimeout = Number(d.screensaver) || 0;
+                    root.lockTimeout = Number(d.lock) || 0;
                 } catch (e) {}
             }
         }
@@ -465,6 +644,18 @@ ShellRoot {
         function toggleWeather(): void { root.togglePopup("weather"); }
         function togglePower(): void { root.togglePopup("power"); }
         function lock(): void { root.activePopup = ""; root.locked = true; }
+        function showScreensaver(): void { root.previewScreensaver(); }
+        function dismissScreensaver(): void { root.dismissScreensaver(); }
+        function idleStatus(): string {
+            return JSON.stringify({
+                active: root.screensaverActive, locked: root.locked,
+                enabled: root.screensaverEnabled, screensaver: root.screensaverTimeout,
+                lock: root.lockTimeout, first: root.idleFirstTimeout,
+                timersActive: root.idleTimersActive, idle: idleMonitor.isIdle,
+                monEnabled: idleMonitor.enabled, monTimeout: idleMonitor.timeout,
+                cycle: root.idleCycleActive
+            });
+        }
         function closeAll(): void { root.activePopup = ""; }
         function showVolumeOsd(): void {
             root.refreshStatus();
@@ -816,6 +1007,16 @@ ShellRoot {
         model: Quickshell.screens
 
         PowerMenu {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Screensaver {
             required property var modelData
             screen: modelData
             shellRoot: root

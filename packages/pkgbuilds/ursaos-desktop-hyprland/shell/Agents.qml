@@ -798,7 +798,7 @@ PanelWindow {
                             }
 
                             Text {
-                                visible: win.detectedMap["ollama"] && win.ollamaModels.length === 0
+                                visible: !!win.detectedMap["ollama"] && win.ollamaModels.length === 0
                                 text: "Noch keine lokalen Modelle geladen."
                                 color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11
                             }

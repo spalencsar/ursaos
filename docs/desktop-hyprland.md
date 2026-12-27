@@ -4,8 +4,8 @@
 > Hyprland + Quickshell Desktop mit strikt einheitlicher **§3.14-UX/UI-Linie**.
 >
 > **Aktuelle Paketstände (`v0.2.0-alpha.1`, `2026-12-27`):**
-> - `ursaos-desktop-hyprland` **`0.1.0-86`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`)
-> - `ursaos-files` **`0.2.0-3`** (natives Taiga-§3.14-Frontend)
+> - `ursaos-desktop-hyprland` **`0.1.0-94`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Screensaver + Leerlauf-Sperre)
+> - `ursaos-files` **`0.3.0-6`** (natives Taiga-§3.14-Frontend, Kontextmenü + Datei-Aktionen)
 > - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
 > - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM bestanden)
 > - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
@@ -103,6 +103,7 @@ XDG_RUNTIME_DIR=/run/user/1000 HYPRLAND_INSTANCE_SIGNATURE=$HYPR_SIG \
 | `Notifications.qml` | FreeDesktop-Notification-Server (respektiert `dndEnabled`) | — |
 | `PowerMenu.qml` | 4-Kachel-Power-Menü (`Sperren`, `Abmelden`, `Neustart`, `Ausschalten`) | `togglePower` |
 | `LockScreen.qml` | `WlSessionLock` + PAM (`config: "login"`) | `lock` |
+| `Screensaver.qml` | Animierter §3.14-Leerlauf-Screensaver (driftende Aurora, Glühpartikel, Puls-Ringe, Logo, Uhr). Start nach `screensaver`-Sekunden Leerlauf, Sperre danach nach `lock`-Sekunden; Optionen in Einstellungen → Bildschirmschoner (`~/.local/state/ursaos/idle.json`). | `showScreensaver`, `dismissScreensaver`, `idleStatus` |
 
 Zusätzlich als CLI-Werkzeuge im Paket: `ursaos-pkg-install` (`fzf` + `pacman -Sii`) und `ursaos-aur-install` (`fzf` + `paru -Si` / `PKGBUILD`, strikt non-root).
 
@@ -110,10 +111,17 @@ Zusätzlich als CLI-Werkzeuge im Paket: `ursaos-pkg-install` (`fzf` + `pacman -S
 
 ## 5. Eigenständiger Dateimanager (`packages/pkgbuilds/ursaos-files/`)
 
-- **`ursaos-files 0.2.0-3`** (`0,08 MiB`, `arch=('any')`, `FloatingWindow` — echtes Hyprland-Tiling-Fenster).
+- **`ursaos-files 0.3.0-6`** (`arch=('any')`, `FloatingWindow` — echtes Hyprland-Tiling-Fenster).
 - Strikt nach **`§3.14`**: dunklere Sidebar (`Theme.bg`, `1px`-Trenner), `54px`-Header mit Breadcrumbs, Suche, `[Liste|Raster]`, Split-Toggle, `+ Ordner`, Reload, rundem `×` rechtsbündig.
 - **Dual-Pane Split-View** (`F3` / `Ctrl+\`, `Tab` wechselt Fenster, `Kopieren →` / `← Kopieren`).
 - **`SYSTEM → Netzwerk`** (`network://`): `gio mount` für `smb://`/`sftp://`/`nfs://` + Live-Liste eingebundener GVfs-/CIFS-/NFS-/SSHFS-Freigaben.
+- **Rechtsklick-Kontextmenü** (§3.14-Karte): auf Dateien/Ordnern Öffnen, Öffnen mit …, Ausschneiden, Kopieren, Duplizieren, Umbenennen, In den Papierkorb, Pfad kopieren, Eigenschaften; auf leerer Fläche Neuer Ordner, Neue Datei, Einfügen, Aktualisieren, Terminal hier öffnen, Pfad kopieren.
+- **Datei-Aktionen**: interne Zwischenablage (Ausschneiden/Kopieren/Einfügen), Duplizieren (`name (Kopie).ext`), Neue Datei, Konfliktprüfung beim Umbenennen/Einfügen, Eigenschaften-Dialog (Größe, Pfad, Datum, Rechte, Besitzer) und „Öffnen mit …“-Dialog (passende `.desktop`-Apps zum MIME-Typ, Fallback Standard-App).
+- **Papierkorb-Bestätigung** als Dialog („Abbrechen“ / „In den Papierkorb“) bei Rechtsklick, `Entf` und Statusleisten-Knopf; keine Tastenwiederholung nötig.
+- **Papierkorb-Verwaltung**: In der Papierkorb-Ansicht gibt es „Wiederherstellen“ (an den Ursprungsort laut `.trashinfo`, Konflikt → Fehlermeldung), „Endgültig löschen“ (`Entf`, Kontextmenü, Statusleiste) und „Papierkorb leeren“ (Knopf „Leeren“ und Kontextmenü auf leerer Fläche); beide Löschvarianten fragen per Dialog nach. Schneiden/Kopieren/Einfügen/Umbenennen/Duplizieren sind im Papierkorb deaktiviert.
+- **Mehrfachauswahl**: `Strg`+Klick schaltet einzelne Einträge um, `Shift`+Klick wählt den Bereich ab dem Anker, `Shift`+`↑`/`↓` erweitert die Auswahl, `Strg+A` wählt alle; Statusleiste zeigt „N Elemente ausgewählt“. Ausschneiden, Kopieren, Einfügen, Duplizieren, Löschen, „Pfade kopieren“ und Eigenschaften (Zusammenfassung: Anzahl, Ordner, Dateien, Größe) wirken auf die ganze Auswahl.
+- **Drag & Drop**: ausgewählte Einträge (auch mehrere) per Ziehen auf einen Ordner, den anderen Fensterbereich oder einen Sidebar-Ort ziehen → verschieben mit Konfliktprüfung (`batchPy`: Ziel existiert, gleicher Ordner, Ordner in sich selbst); Ordner werden beim Ziehen hervorgehoben.
+- **Tastatur**: `Strg+A`, `Strg+C`/`Strg+X`/`Strg+V`, `Strg+D`, `Strg+I`, `Strg+Shift+N`, `Enter`, `Backspace` (übergeordneter Ordner), `↑`/`↓` (mit `Shift` Auswahl erweitern), `F2`, `Entf`, `F5`, `F3`/`Ctrl+\`, `Tab`, `Strg+H`, `Strg+F`.
 - **Responsives Half-Screen-Tiling** (`minimumSize: 520×400`, Breakpoints `< 820` / `< 660`).
 - Verdrahtet als **`Super + E`** und System-Standard **`inode/directory`**.
 
@@ -155,6 +163,7 @@ Hyprland `0.57.2` nutzt **ausschließlich Lua** (`~/.config/hypr/hyprland.lua`, 
 ## 8. Offene Punkte / Nächste sinnvolle Schritte
 
 - [x] **Snapshot-Boot:** Snapshot `#82` über Limine gestartet; während dieses Boots ist `/` als `overlay` mit `lowerdir=/lower` und `upperdir=/overlay/upper` eingebunden. Ein Neustart erreichte wieder das normale `@`-System und den Login-Bildschirm (2026-12-27). Der historische GRUB-Firmwareeintrag ist keine Voraussetzung für Taiga.
+- [x] `Agents.qml`-Warnung `Unable to assign [undefined] to bool` behoben (`0.1.0-87`).
 - [ ] **Interaktiv testen (Nutzer):** `Super+L` PAM-Entsperrung, `pkexec`-Passwortdialog (`hyprpolkitagent`), OpenVPN-`.ovpn`-Import, Bluetooth-Pairing, Live-OAuth-Quotas nach Login in `claude`/`codex`.
 - [ ] **Optional aufräumen:** Ältere `ursaos-desktop-hyprland`-Revisionen in `packages/repo/` ausmisten.
 - [ ] **Nächste Taiga-App-Ideen:** Bildbetrachter (`ursaos-viewer`), Text-/Notiz-Editor (`ursaos-notes`), Archiv-Manager (`ursaos-archive`), PDF-Viewer (`ursaos-docs`).
