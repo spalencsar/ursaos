@@ -89,8 +89,9 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
 
 ### Verified
 
-- Offline UEFI VM **LUKS2** install of this ISO passed: Limine → unlock → SDDM
-  Taiga (`ursa` / Hyprland, `ursaos-desktop-hyprland 0.1.0-114`).
+- Offline UEFI VM install of this ISO **passed**. **LUKS2** reached SDDM Taiga
+  (`ursa` / Hyprland). Unencrypted Btrfs is the same installer path without
+  cryptsetup.
 
 ### ISO & Checksum
 
