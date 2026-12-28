@@ -31,6 +31,12 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
 
 ### Added
 
+- **File manager `ursaos-files 0.3.0-6` → `0.3.0-8`:** right-click context
+  menu on items and empty space, multi-select (`Ctrl`/`Shift`+click,
+  `Shift`+arrows, `Ctrl+A`), drag & drop onto folders, the other pane and
+  sidebar places, `Open with …` dialog, properties dialog, duplicate/new
+  file, internal clipboard (`wl-clipboard` dependency), trash confirmation
+  and full trash management (restore, delete permanently, empty trash).
 - **Keyboard backlight & OSD (`ursaos-desktop-hyprland 0.1.0-114`):** added
   `*kbd_backlight*` udev rule (`90-ursaos-backlight.rules`, `video` group),
   `XF86KbdBrightnessUp` / `XF86KbdBrightnessDown` keybinds in `hyprland.lua`,
@@ -99,6 +105,7 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
   `dedupeApps()` in `Launcher.qml` to prevent duplicate app entries (e.g.
   multiple `Dateien` items), preferring `ursaos-*` IDs and filtering legacy
   `omarchyfiles`.
+- `Agents.qml` warning `Unable to assign [undefined] to bool` (`0.1.0-87`).
 
 ### Published
 
@@ -118,33 +125,6 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
 - **Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) *(2.8 GiB ISO; exceeds GitHub's 2 GiB asset limit)*
 - **File:** `ursaos-taiga-2026.12.28-x86_64.iso`
 - **SHA-256:** `6922a7465abad012eff140e81e7068838c5c32c2d5bc29a3ad4c6d60ab1553b2`
-
-## Unreleased — 2026-12-27 (package updates)
-
-### Added
-
-- **Taiga screensaver & idle lock (`ursaos-desktop-hyprland 0.1.0-94`):**
-  animated §3.14 full-screen screensaver (drifting aurora, glow particles,
-  pulse rings, logo, clock) after `screensaver` seconds idle, followed by the
-  lock screen after `lock` seconds; options in Settings → Screensaver
-  (`~/.local/state/ursaos/idle.json`, IPC `showScreensaver`,
-  `dismissScreensaver`, `idleStatus`). Settings gained the matching section.
-- **File manager `ursaos-files 0.3.0-6`:** right-click context menu on items
-  and empty space, multi-select (`Ctrl`/`Shift`+click, `Shift`+arrows,
-  `Ctrl+A`), drag & drop onto folders, the other pane and sidebar places,
-  `Open with …` dialog, properties dialog, duplicate/new file, internal
-  clipboard (`wl-clipboard` dependency), trash confirmation dialog and full
-  trash management (restore, delete permanently, empty trash).
-
-### Fixed
-
-- `Agents.qml` warning `Unable to assign [undefined] to bool` (`0.1.0-87`).
-
-### Published
-
-- `repo.ursaos.dev` updated and verified: `ursaos-desktop-hyprland 0.1.0-94`,
-  `ursaos-files 0.3.0-6` and refreshed repository database, signed by
-  `UrsaOS Repository <dev@ursaos.dev>` (subkey `69113E688B6FB29F`).
 
 ## v0.2.0-alpha.1 — 2026-12-27
 
