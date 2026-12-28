@@ -6,9 +6,12 @@
   `[multilib]`, manual `ursaos-update`
 - [x] Signed custom package repository (`repo.ursaos.dev`) and `ursaos-keyring`
 - [x] SourceForge hosting for ISOs > 2 GiB
-- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-99`, Hyprland
+- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-113`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI,
-  animated screensaver + idle lock)
+  animated screensaver without auto-lock, `Papirus-Dark`, §3.14 SDDM &
+  `LockScreen.qml`, floating `NetworkPopup.qml`, responsive `WeatherPopup.qml`
+  with bar hint, redesigned `AboutPopup.qml` with live rendered GitHub
+  Changelog & clickable Licenses/Credits)
 - [x] Native file manager (`ursaos-files 0.3.0-8`, dual-pane, GVfs/network,
   responsive tiling, context menu, multi-select, drag & drop, copy/cut/paste,
   properties, open-with, trash restore/delete/empty)

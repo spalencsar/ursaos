@@ -7,6 +7,7 @@
 *.tar.*
 
 # Local-only maintainer files
+/.agents/
 /AGENTS.md
 /Memory.md
 /cmd_history.txt
