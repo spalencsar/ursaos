@@ -235,7 +235,8 @@ PanelWindow {
         clip: true
         transform: Translate { y: (1 - popup.reveal) * -8 }
 
-        readonly property int desiredHeight: headerBar.height + 1 + bodyFlick.contentHeight + 1 + footerCol.implicitHeight + 16
+        readonly property int desiredHeight: headerBar.height + 1 + bodyFlick.contentHeight
+                                            + (footerCol.visible ? 1 + footerCol.implicitHeight + 16 : 16)
 
         MouseArea { anchors.fill: parent }
 
@@ -348,7 +349,8 @@ PanelWindow {
         Flickable {
             id: bodyFlick
             anchors.top: topDivider.bottom
-            anchors.bottom: footerDivider.top
+            anchors.bottom: footerCol.visible ? footerDivider.top : parent.bottom
+            anchors.bottomMargin: footerCol.visible ? 0 : 12
             anchors.left: parent.left
             anchors.right: parent.right
             clip: true
@@ -555,14 +557,6 @@ PanelWindow {
                     }
                 }
 
-                Text {
-                    visible: popup.available
-                    text: popup.filteredCities.length + " Standorte"
-                    color: Theme.textDim
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontXs
-                }
-
                 Repeater {
                     model: popup.available ? popup.filteredCities : []
                     Rectangle {
@@ -621,6 +615,7 @@ PanelWindow {
 
         Rectangle {
             id: footerDivider
+            visible: footerCol.visible
             anchors.bottom: footerCol.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -630,6 +625,7 @@ PanelWindow {
 
         ColumnLayout {
             id: footerCol
+            visible: popup.statusMsg.length > 0 || popup.loggedIn
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom

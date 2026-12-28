@@ -9,6 +9,8 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Mullvad VPN popup (`ursaos-desktop-hyprland 0.1.0-116`):** drop the extra
+  footer rule and "N Standorte" caption (not used in other Taiga popups).
 - **Mullvad VPN popup (`ursaos-desktop-hyprland 0.1.0-115`):** bar shield pill
   (only if the `mullvad` CLI is present), §3.14 card with connect/disconnect
   toggle, location search, city list (`mullvad relay list`), account login, and
