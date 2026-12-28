@@ -9,6 +9,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Wallpapers (`ursaos-desktop-hyprland 0.1.0-119`):** regrade `polar.png`
+  (ice blue), `nordic.png` (frost + gold horizon), and `obsidian.png`
+  (copper) from `taiga.png` so each palette is a distinct hue, not a
+  second teal night. Same 2560×1440 silhouette, quiet sky for glass UI.
+- **Wallpapers (`ursaos-desktop-hyprland 0.1.0-118`):** bundled Polar /
+  Obsidian / Nordic files; Settings wallpaper picker lists every image in
+  `/usr/share/ursaos/shell/wallpaper/`.
 - **Mullvad VPN popup (`ursaos-desktop-hyprland 0.1.0-116`):** drop the extra
   footer rule and "N Standorte" caption (not used in other Taiga popups).
 - **Mullvad VPN popup (`ursaos-desktop-hyprland 0.1.0-115`):** bar shield pill
@@ -103,6 +110,8 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
 - Offline UEFI VM install of this ISO **passed**. **LUKS2** reached SDDM Taiga
   (`ursa` / Hyprland). Unencrypted Btrfs is the same installer path without
   cryptsetup.
+- Bare-metal USB install of this ISO **passed** on **AMD Ryzen 7 4700G**
+  (Renoir APU / Vega iGPU): unencrypted Btrfs and LUKS2, including reboot.
 
 ### ISO & Checksum
 

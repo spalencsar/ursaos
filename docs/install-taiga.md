@@ -1,6 +1,6 @@
 # Taiga installer
 
-**Status: offline UEFI VM end-to-end passed (unencrypted Btrfs & LUKS2).**
+**Status: offline UEFI VM and bare-metal USB end-to-end passed (unencrypted Btrfs & LUKS2).**
 Taiga boots its ISO directly into a guided **`gum` TUI installer** on `tty1`
 (`ursaos-taiga-installer 0.3.6-1`). It does not start a graphical live desktop
 and does not use GRUB or Calamares.
@@ -64,4 +64,6 @@ The installer never writes to its own boot medium.
   `MacBookAir7,2` (snapshot `#82`)
 - [x] Signed package repo `repo.ursaos.dev` (`2026-12-28`:
   `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
-- [ ] Fresh bare-metal ISO installation test
+- [x] Fresh bare-metal USB ISO install on **AMD Ryzen 7 4700G** (Renoir APU /
+  Vega iGPU) — **unencrypted Btrfs** and **LUKS2**, install + reboot both
+  passed (`v0.2.0-alpha.2`, 2026-12-28)

@@ -7,7 +7,7 @@
 > - `ursaos-desktop-hyprland` **`0.1.0-115`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Omarchy-style `URSAOS`-Screensaver ohne Auto-Sperre, Launcher-Deduplizierung, `Papirus-Dark`, 2-Spalten-§3.14-SDDM & `LockScreen.qml`, schwebendes **`NetworkPopup.qml`**, **`MullvadPopup.qml`** (CLI-gated), responsives **`WeatherPopup.qml`** inkl. Bar-Hinweis, überarbeitetes **`AboutPopup.qml`** sowie **Tastaturbeleuchtungs-Steuerung & OSD** via `XF86KbdBrightnessUp/Down` + `udev`-Regel)
 > - `ursaos-files` **`0.3.0-8`** (natives Taiga-§3.14-Frontend, Kontextmenü, Mehrfachauswahl, Drag & Drop, Eigenschaften, „Öffnen mit …“, Papierkorb-Verwaltung, `Papirus-Dark` `folder-teal-*` in Liste/Grid)
 > - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
-> - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM bestanden)
+> - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM and bare-metal USB on AMD Ryzen 7 4700G bestanden)
 > - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
 > - KDE/Plasma und `ursaos-bearhub` sind entfernt (`archive/plasma-beta3` auf GitHub); SDDM läuft über `DisplayServer=x11` + `ursaos-taiga`.

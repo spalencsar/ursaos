@@ -4,9 +4,9 @@ An **Arch Linux–based rolling distribution** featuring the **Taiga** desktop
 (Hyprland + Quickshell), native file manager (`ursaos-files`), Limine bootloader
 with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 
-> **Status:** `Taiga` is in active development. Offline UEFI VM end-to-end
-> installation (**unencrypted Btrfs** and **LUKS2**) through Limine, SDDM and
-> the full Taiga desktop has passed. The previous KDE Plasma Beta 3 line is
+> **Status:** `Taiga` is in active development. Offline UEFI VM and bare-metal
+> USB install (**unencrypted Btrfs** and **LUKS2**) have passed, including
+> reboot on **AMD Ryzen 7 4700G**. The previous KDE Plasma Beta 3 line is
 > archived under branch `archive/plasma-beta3` and tag `v0.1.0-beta.3`.
 >
 > **ISO Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) · Checksums on [GitHub Releases](https://github.com/spalencsar/ursaos/releases/tag/v0.2.0-alpha.2)

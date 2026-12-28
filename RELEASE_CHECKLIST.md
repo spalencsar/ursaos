@@ -19,7 +19,7 @@
 - [ ] Offline UEFI VM install (**LUKS2 + Btrfs**) → Limine → unlock → SDDM → Taiga desktop.
 - [ ] Snapshot boot via Limine `/Snapshots` (OverlayFS `/`) and return to normal boot.
 - [ ] Check `/var/log/ursaos-taiga-install.log` and `quickshell` runtime logs for errors.
-- [ ] (When hardware is available) Verify fresh bare-metal USB install.
+- [x] Fresh bare-metal USB install on AMD Ryzen 7 4700G (unencrypted Btrfs and LUKS2, including reboot).
 
 ## 4. Publish
 

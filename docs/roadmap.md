@@ -33,7 +33,8 @@
 
 ## Next
 
-- [ ] Bare-metal installation test of a fresh Taiga ISO (USB stick, real Wi-Fi/GPU)
+- [x] Bare-metal USB install of `v0.2.0-alpha.2` on **AMD Ryzen 7 4700G**
+  (unencrypted Btrfs and LUKS2, install + reboot)
 - [ ] Interactive checks: `Super+L` PAM unlock, `pkexec` prompt, OpenVPN `.ovpn`
   import, Bluetooth pairing, live OAuth agent usage after login
 - [ ] Additional Taiga §3.14 apps as needed (image viewer, notes/editor, archive
