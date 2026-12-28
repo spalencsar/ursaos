@@ -24,6 +24,8 @@
 - [x] First Taiga ISO built, verified end-to-end offline in UEFI VM (**unencrypted
   Btrfs** and **LUKS2**), published as `v0.2.0-alpha.1` (GitHub Pre-Release +
   SourceForge)
+- [x] Second Taiga ISO `v0.2.0-alpha.2` (`ursaos-taiga-2026.12.28-x86_64.iso`,
+  `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
 - [x] Signed package repo updated 2026-12-28 (`ursaos-desktop-hyprland 0.1.0-114`,
@@ -36,4 +38,4 @@
   import, Bluetooth pairing, live OAuth agent usage after login
 - [ ] Additional Taiga §3.14 apps as needed (image viewer, notes/editor, archive
   manager, PDF viewer)
-- [ ] Move from `v0.2.0-alpha.1` toward first Beta once bare-metal checks pass
+- [ ] Move from `v0.2.0-alpha.2` toward first Beta once remaining checks pass

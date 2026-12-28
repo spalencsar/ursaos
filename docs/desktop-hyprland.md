@@ -167,4 +167,4 @@ Hyprland `0.57.2` nutzt **ausschließlich Lua** (`~/.config/hypr/hyprland.lua`, 
 - [ ] **Interaktiv testen (Nutzer):** `Super+L` PAM-Entsperrung, `pkexec`-Passwortdialog (`hyprpolkitagent`), OpenVPN-`.ovpn`-Import, Bluetooth-Pairing, Live-OAuth-Quotas nach Login in `claude`/`codex`.
 - [ ] **Optional aufräumen:** Ältere `ursaos-desktop-hyprland`-Revisionen in `packages/repo/` ausmisten.
 - [ ] **Nächste Taiga-App-Ideen:** Bildbetrachter (`ursaos-viewer`), Text-/Notiz-Editor (`ursaos-notes`), Archiv-Manager (`ursaos-archive`), PDF-Viewer (`ursaos-docs`).
-- [x] **Installer-ISO:** `ursaos-taiga-2026.12.27-x86_64.iso` gebaut und offline in UEFI-VM (Btrfs & LUKS2) installiert; Paket-Stack am 2026-12-27 auf `repo.ursaos.dev` aktualisiert. Offen bleibt die Bare-Metal-USB-Installation.
+- [x] **Installer-ISO:** `ursaos-taiga-2026.12.28-x86_64.iso` (`v0.2.0-alpha.2`, Desktop `0.1.0-114`, Files `0.3.0-8`); Vorgänger `2026.12.27` als `v0.2.0-alpha.1`. Paket-Stack am 2026-12-28 auf `repo.ursaos.dev`.

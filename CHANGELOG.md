@@ -5,7 +5,11 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2026-12-28 (desktop polish)
+## v0.2.0-alpha.2 — 2026-12-28
+
+Second **UrsaOS Taiga** pre-release ISO. Installer and boot stack are unchanged
+from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
+`ursaos-files 0.3.0-8`.
 
 ### Added
 
@@ -82,6 +86,12 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 - `repo.ursaos.dev` updated (`2026-12-28`): all 9 signed Taiga packages
   including `ursaos-desktop-hyprland 0.1.0-114` and `ursaos-files 0.3.0-8`.
+
+### ISO & Checksum
+
+- **Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) *(2.8 GiB ISO; exceeds GitHub's 2 GiB asset limit)*
+- **File:** `ursaos-taiga-2026.12.28-x86_64.iso`
+- **SHA-256:** `6922a7465abad012eff140e81e7068838c5c32c2d5bc29a3ad4c6d60ab1553b2`
 
 ## Unreleased — 2026-12-27 (package updates)
 

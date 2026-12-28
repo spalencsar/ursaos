@@ -53,16 +53,15 @@ The installer never writes to its own boot medium.
 - [x] First Taiga ISO built (`ursaos-taiga-2026.12.27-x86_64.iso`, 2.8 GiB,
   SHA-256 `357800d9801e11511eccfd3dd009d3c53a30e80eacfdc4f2fbccdf7f0f10b403`)
   and uploaded to SourceForge (`v0.2.0-alpha.1`)
+- [x] Second Taiga ISO `v0.2.0-alpha.2` (`ursaos-taiga-2026.12.28-x86_64.iso`,
+  2.8 GiB, SHA-256 `6922a7465abad012eff140e81e7068838c5c32c2d5bc29a3ad4c6d60ab1553b2`)
+  ships `ursaos-desktop-hyprland 0.1.0-114` and `ursaos-files 0.3.0-8`
 - [x] Offline UEFI VM end-to-end install — **unencrypted Btrfs** → Limine →
-  SDDM → full Taiga desktop (`ursaos-desktop-hyprland 0.1.0-86`)
+  SDDM → full Taiga desktop
 - [x] Offline UEFI VM end-to-end install — **LUKS2 + Btrfs** → Limine → unlock →
   SDDM → full Taiga desktop
 - [x] Limine `/Snapshots` OverlayFS boot and return to normal boot on
   `MacBookAir7,2` (snapshot `#82`)
-- [x] Later package updates published to `repo.ursaos.dev` (2026-12-27:
-  `ursaos-desktop-hyprland 0.1.0-99`, `ursaos-files 0.3.0-8`) — installed
-  systems receive them via `pacman -Syu`
+- [x] Signed package repo `repo.ursaos.dev` (`2026-12-28`:
+  `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
 - [ ] Fresh bare-metal ISO installation test
-
-> The `v0.2.0-alpha.1` ISO itself ships `ursaos-desktop-hyprland 0.1.0-86` and
-> `ursaos-files 0.2.0-3`; the current signed packages come from `repo.ursaos.dev`.
