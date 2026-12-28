@@ -246,11 +246,35 @@ PanelWindow {
         };
     }
 
+    // Deduplicate desktop entries by display name (prefer ursaos-* over legacy/upstream duplicates)
+    function dedupeApps(entries) {
+        var best = {};
+        var order = [];
+        for (var i = 0; i < entries.length; i++) {
+            var e = entries[i];
+            if (!e || e.noDisplay) continue;
+            var id = String(e.id || "").toLowerCase();
+            if (id.indexOf("omarchyfiles") !== -1) continue;
+            var key = String(e.name || "").trim().toLowerCase();
+            if (!key) continue;
+            var isUrsaos = id.indexOf("ursaos-") === 0;
+            if (!(key in best)) {
+                best[key] = { entry: e, ursaos: isUrsaos };
+                order.push(key);
+            } else if (isUrsaos && !best[key].ursaos) {
+                best[key] = { entry: e, ursaos: true };
+            }
+        }
+        var out = [];
+        for (var j = 0; j < order.length; j++) out.push(best[order[j]].entry);
+        return out;
+    }
+
     // Unified ranked list of rows (sections, calculator, commands, apps, web)
     readonly property var rows: {
         var q = query.trim().toLowerCase();
         var out = [];
-        var allApps = DesktopEntries.applications.values;
+        var allApps = dedupeApps(DesktopEntries.applications.values);
 
         // 1. Live Calculator result when query is valid math
         var math = evalMath(query);

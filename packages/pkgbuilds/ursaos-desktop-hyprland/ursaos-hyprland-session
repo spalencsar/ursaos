@@ -3,10 +3,28 @@
 # Launch UrsaOS Hyprland session (Hyprland 0.57+ Lua config).
 set -eu
 
+export QS_ICON_THEME="Papirus-Dark"
+export QT_ICON_THEME="Papirus-Dark"
+
 cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 if [[ ! -f "${cfg_dir}/hyprland.lua" ]]; then
   mkdir -p "${cfg_dir}"
   cp /usr/share/ursaos/hypr/hyprland.lua "${cfg_dir}/hyprland.lua"
+fi
+
+# Apply the UrsaOS Taiga icon theme for GTK 3/4 apps if unset
+for gtk_ver in gtk-3.0 gtk-4.0; do
+  ini="${XDG_CONFIG_HOME:-$HOME/.config}/${gtk_ver}/settings.ini"
+  if [[ ! -f "${ini}" ]]; then
+    mkdir -p "$(dirname "${ini}")"
+    printf '[Settings]\ngtk-icon-theme-name=Papirus-Dark\n' > "${ini}"
+  elif ! grep -q '^gtk-icon-theme-name=' "${ini}"; then
+    printf 'gtk-icon-theme-name=Papirus-Dark\n' >> "${ini}"
+  fi
+done
+
+if command -v gsettings >/dev/null 2>&1; then
+  gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' >/dev/null 2>&1 || true
 fi
 
 exec start-hyprland

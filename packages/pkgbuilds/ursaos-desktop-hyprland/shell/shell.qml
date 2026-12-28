@@ -188,7 +188,7 @@ ShellRoot {
     // --- Idle: screensaver & auto-lock (persisted in ~/.local/state/ursaos/idle.json) ---
     property bool screensaverEnabled: true
     property int screensaverTimeout: 180   // seconds of idle before the screensaver starts; 0 = off
-    property int lockTimeout: 300          // seconds of idle before the lock screen; 0 = never
+    property int lockTimeout: 0            // seconds of idle before auto-lock; 0 = off (decoupled from screensaver)
     property bool screensaverActive: false
     property bool idleCycleActive: false
     property bool screensaverStartedThisCycle: false
@@ -340,7 +340,7 @@ ShellRoot {
             "python3", "-c",
             "import json, os\n" +
             "p = os.path.expanduser('~/.local/state/ursaos/idle.json')\n" +
-            "d = {'enabled': True, 'screensaver': 180, 'lock': 300}\n" +
+            "d = {'enabled': True, 'screensaver': 180, 'lock': 0}\n" +
             "if os.path.isfile(p):\n" +
             "    try:\n" +
             "        x = json.load(open(p))\n" +

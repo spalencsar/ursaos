@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=94
+pkgrel=99
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -26,6 +26,7 @@ depends=(
   sddm
   inter-font
   ttf-fira-code
+  papirus-icon-theme
 )
 source=()
 sha256sums=()

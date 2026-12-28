@@ -360,6 +360,31 @@ ShellRoot {
             return "file";
         }
 
+        function themeIconFor(item) {
+            if (item.isDir) {
+                var n = (item.name || "").toLowerCase();
+                if (n === "downloads" || n === "download") return "folder-teal-download";
+                if (n === "documents" || n === "dokumente") return "folder-teal-documents";
+                if (n === "pictures" || n === "bilder") return "folder-teal-pictures";
+                if (n === "music" || n === "musik") return "folder-teal-music";
+                if (n === "videos" || n === "video") return "folder-teal-videos";
+                if (n === "desktop" || n === "schreibtisch") return "folder-teal-desktop";
+                if (n === "templates" || n === "vorlagen") return "folder-teal-templates";
+                if (n === "public" || n === "öffentlich") return "folder-teal-publicshare";
+                return "folder-teal";
+            }
+            var ext = (item.ext || "").toLowerCase();
+            if (ext === "pdf") return "application-pdf";
+            if (["png", "jpg", "jpeg", "webp", "svg", "gif", "bmp"].indexOf(ext) !== -1) return "image-x-generic";
+            if (["mp4", "mkv", "webm", "mov", "avi"].indexOf(ext) !== -1) return "video-x-generic";
+            if (["mp3", "flac", "wav", "ogg", "m4a"].indexOf(ext) !== -1) return "audio-x-generic";
+            if (["zip", "tar", "gz", "xz", "zst", "7z", "rar"].indexOf(ext) !== -1) return "package-x-generic";
+            if (["sh", "py", "js", "ts", "qml", "lua", "go", "rs", "c", "cpp", "h"].indexOf(ext) !== -1) return "text-x-script";
+            if (["doc", "docx", "odt"].indexOf(ext) !== -1) return "x-office-document";
+            if (["txt", "md", "log", "conf", "ini", "json", "toml", "yaml", "yml"].indexOf(ext) !== -1) return "text-x-generic";
+            return "application-x-generic";
+        }
+
         function formatSize(bytes, isDir) {
             if (isDir) return "—";
             if (bytes < 1024) return bytes + " B";
@@ -1593,7 +1618,28 @@ ShellRoot {
                                 anchors.leftMargin: 12
                                 anchors.rightMargin: 12
                                 spacing: 10
-                                Icon { name: win.iconFor(row.modelData); size: 14; color: row.modelData.isDir ? Theme.accent : Theme.textMuted }
+                                Item {
+                                    Layout.preferredWidth: 18
+                                    Layout.preferredHeight: 18
+                                    Image {
+                                        id: listThemeIcon
+                                        anchors.fill: parent
+                                        source: Quickshell.iconPath(win.themeIconFor(row.modelData), true)
+                                        sourceSize.width: 36
+                                        sourceSize.height: 36
+                                        smooth: true
+                                        asynchronous: true
+                                        fillMode: Image.PreserveAspectFit
+                                        visible: status === Image.Ready
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: listThemeIcon.status !== Image.Ready
+                                        name: win.iconFor(row.modelData)
+                                        size: 14
+                                        color: row.modelData.isDir ? Theme.accent : Theme.textMuted
+                                    }
+                                }
                                 Text {
                                     text: row.modelData.name
                                     color: row.selected ? Theme.text : (row.modelData.isDir ? Theme.text : Theme.textMuted)
@@ -1728,7 +1774,29 @@ ShellRoot {
 
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 10; spacing: 6
-                                Icon { Layout.alignment: Qt.AlignHCenter; name: win.iconFor(gCard.modelData); size: 24; color: gCard.modelData.isDir ? Theme.accent : Theme.textMuted }
+                                Item {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 34
+                                    Layout.preferredHeight: 34
+                                    Image {
+                                        id: gridThemeIcon
+                                        anchors.fill: parent
+                                        source: Quickshell.iconPath(win.themeIconFor(gCard.modelData), true)
+                                        sourceSize.width: 68
+                                        sourceSize.height: 68
+                                        smooth: true
+                                        asynchronous: true
+                                        fillMode: Image.PreserveAspectFit
+                                        visible: status === Image.Ready
+                                    }
+                                    Icon {
+                                        anchors.centerIn: parent
+                                        visible: gridThemeIcon.status !== Image.Ready
+                                        name: win.iconFor(gCard.modelData)
+                                        size: 24
+                                        color: gCard.modelData.isDir ? Theme.accent : Theme.textMuted
+                                    }
+                                }
                                 Text {
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter

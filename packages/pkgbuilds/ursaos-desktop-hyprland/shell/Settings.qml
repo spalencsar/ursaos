@@ -2502,7 +2502,7 @@ PanelWindow {
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 1
                                         Text { text: "Bildschirmschoner"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                        Text { text: "Ruhige Taiga-Ansicht bei Inaktivität"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: "Animiertes URSAOS-Logo (Omarchy-Stil) ohne Sperren"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
                                     Repeater {
                                         model: [{ label: "An", value: true }, { label: "Aus", value: false }]

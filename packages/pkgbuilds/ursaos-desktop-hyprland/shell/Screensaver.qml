@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Screensaver — animated full-screen idle overlay (pure QML, §3.14).
-// Aurora light pools, drifting glow motes, pulsing rings around the logo,
-// wordmark and clock. Any key, click, wheel or pointer movement dismisses.
+// UrsaOS Taiga Screensaver — Omarchy-style Terminal-Text-Effects animation
+// (pure QML Canvas, zero extra deps, reactive Theme.* colors).
+// Pure dark canvas with the solid block-art URSAOS logo cycling through
+// rain, decrypt, beams, sweep, waves and middleout effects.
+// Never locks the screen — any key, click, wheel or real mouse movement exits.
 import QtQuick
-import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "."
@@ -25,113 +25,90 @@ PanelWindow {
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    property real reveal: 0
-    property real drift: 0
-    property bool armed: false
-    property string timeText: ""
-    property string dateText: ""
+    // Solid block-art URSAOS logo (matches the Taiga installer, 48x5 grid)
+    readonly property var logoLines: [
+        "██   ██ ██████  ███████  █████   ██████  ███████",
+        "██   ██ ██   ██ ██      ██   ██ ██    ██ ██     ",
+        "██   ██ ██████  ███████ ███████ ██    ██ ███████",
+        "██   ██ ██   ██      ██ ██   ██ ██    ██      ██",
+        " █████  ██   ██ ███████ ██   ██  ██████  ███████"
+    ]
+    readonly property int logoCols: 48
+    readonly property int logoRows: 5
+    readonly property string glyphPool: "01█▓▒░#@$%&*+=~:/\\<>[]{}|"
 
-    function updateClock() {
-        var now = new Date();
-        var days = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
-        var months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-        win.timeText = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-        win.dateText = days[now.getDay()] + ", " + now.getDate() + ". " + months[now.getMonth()];
+    readonly property var effects: ["rain", "decrypt", "beams", "sweep", "waves", "middleout"]
+    property int effectIndex: 0
+    property real effectTime: 0
+    readonly property real effectDuration: 7.5
+    property bool armed: false
+    property real frameCount: 0
+
+    // Deterministic per-cell random values so effects stay coherent and flicker-free
+    readonly property var cellSeeds: {
+        var arr = [];
+        var s = 20261228;
+        function rnd() {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            return s / 2147483648;
+        }
+        for (var r = 0; r < win.logoRows; r++) {
+            var row = [];
+            for (var c = 0; c < win.logoCols; c++) {
+                row.push({
+                    r1: rnd(),
+                    r2: rnd(),
+                    r3: rnd(),
+                    ch: win.logoLines[r].charAt(c) === "█"
+                });
+            }
+            arr.push(row);
+        }
+        return arr;
+    }
+
+    // Background falling rain columns (ambient layer for rain effect)
+    readonly property var rainDrops: {
+        var arr = [];
+        var s = 918273;
+        function rnd() {
+            s = (s * 1103515245 + 12345) % 2147483648;
+            return s / 2147483648;
+        }
+        for (var i = 0; i < 64; i++) {
+            arr.push({
+                colFrac: rnd(),
+                speed: 0.35 + rnd() * 0.65,
+                phase: rnd() * 10,
+                length: 6 + Math.floor(rnd() * 12)
+            });
+        }
+        return arr;
     }
 
     function dismiss() {
         win.shellRoot.dismissScreensaver();
     }
 
+    function glyphAt(idx) {
+        return win.glyphPool.charAt(Math.abs(Math.floor(idx)) % win.glyphPool.length);
+    }
+
     onVisibleChanged: {
         if (visible) {
-            reveal = 0;
+            effectIndex = 0;
+            effectTime = 0;
+            frameCount = 0;
             armed = false;
             armTimer.restart();
-            updateClock();
-            openAnim.restart();
             keyCatcher.forceActiveFocus();
+            canvas.requestPaint();
         } else {
             armTimer.stop();
             armed = false;
-            clockTimer.stop();
         }
     }
 
-    // Deterministic pseudo-random mote field (stable between show cycles)
-    readonly property var motes: {
-        var arr = [];
-        var seed = 20261227;
-        function rnd() {
-            seed = (seed * 1103515245 + 12345) % 2147483648;
-            return seed / 2147483648;
-        }
-        for (var i = 0; i < 36; i++) {
-            var gold = rnd() < 0.3;
-            arr.push({
-                px: rnd(),
-                py: rnd(),
-                size: 1.5 + rnd() * 3.2,
-                dur: 5200 + Math.floor(rnd() * 9000),
-                delay: Math.floor(rnd() * 9000),
-                rise: 50 + rnd() * 110,
-                sway: -36 + rnd() * 72,
-                color: gold ? "gold" : "accent",
-                op: 0.22 + rnd() * 0.5
-            });
-        }
-        return arr;
-    }
-
-    // Twinkling background specks
-    readonly property var specks: {
-        var arr = [];
-        var seed = 424242;
-        function rnd2() {
-            seed = (seed * 1103515245 + 12345) % 2147483648;
-            return seed / 2147483648;
-        }
-        for (var i = 0; i < 26; i++) {
-            arr.push({
-                px: rnd2(),
-                py: rnd2() * 0.82,
-                size: 1 + rnd2() * 1.6,
-                dur: 2400 + Math.floor(rnd2() * 4200),
-                delay: Math.floor(rnd2() * 5000),
-                op: 0.12 + rnd2() * 0.28
-            });
-        }
-        return arr;
-    }
-
-    NumberAnimation {
-        id: openAnim
-        target: win
-        property: "reveal"
-        from: 0
-        to: 1
-        duration: 600
-        easing.type: Easing.OutCubic
-    }
-
-    // Slow breathing driver used by glow, wordmark and accent line
-    SequentialAnimation {
-        running: win.visible
-        loops: Animation.Infinite
-        NumberAnimation { target: win; property: "drift"; from: 0; to: 1; duration: 4200; easing.type: Easing.InOutSine }
-        NumberAnimation { target: win; property: "drift"; from: 1; to: 0; duration: 4200; easing.type: Easing.InOutSine }
-    }
-
-    Timer {
-        id: clockTimer
-        interval: 1000
-        repeat: true
-        running: win.visible
-        onTriggered: win.updateClock()
-    }
-
-    // Ignore the pointer motion the overlay receives while mapping under the
-    // resting cursor; only real movement after this short grace dismisses.
     Timer {
         id: armTimer
         interval: 450
@@ -139,318 +116,266 @@ PanelWindow {
         onTriggered: win.armed = true
     }
 
-    // Taiga wallpaper, very slow zoom drift
-    Image {
-        anchors.fill: parent
-        source: "file://" + win.shellRoot.wallpaperPath
-        fillMode: Image.PreserveAspectCrop
-        smooth: true
-        cache: true
-        scale: 1.07 + 0.06 * win.reveal
-        opacity: 0.62 * win.reveal
-        Behavior on scale { NumberAnimation { duration: 1400; easing.type: Easing.OutCubic } }
-    }
-
-    // Deep Taiga dim wash
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.bg
-        opacity: 0.62 * win.reveal
-    }
-
-    // Twinkling specks
-    Repeater {
-        model: win.specks
-        Rectangle {
-            id: speck
-            required property var modelData
-            x: speck.modelData.px * win.width
-            y: speck.modelData.py * win.height
-            width: speck.modelData.size
-            height: width
-            radius: width / 2
-            color: Theme.textMuted
-            opacity: 0
-
-            SequentialAnimation {
-                running: win.visible
-                loops: Animation.Infinite
-                PauseAnimation { duration: speck.modelData.delay }
-                NumberAnimation { target: speck; property: "opacity"; from: 0; to: speck.modelData.op * win.reveal; duration: speck.modelData.dur * 0.45; easing.type: Easing.InOutSine }
-                NumberAnimation { target: speck; property: "opacity"; from: speck.modelData.op * win.reveal; to: 0; duration: speck.modelData.dur * 0.55; easing.type: Easing.InOutSine }
-                PauseAnimation { duration: 800 }
+    // ~30 fps animation driver (low CPU, silky smooth on Intel HD 6000 & VMs)
+    Timer {
+        id: animTimer
+        interval: 33
+        repeat: true
+        running: win.visible
+        onTriggered: {
+            win.effectTime += 0.033;
+            win.frameCount += 1;
+            if (win.effectTime >= win.effectDuration) {
+                win.effectTime = 0;
+                win.effectIndex = (win.effectIndex + 1) % win.effects.length;
             }
+            canvas.requestPaint();
         }
     }
 
-    // Aurora field: large soft light pools drifting across the screen
-    Repeater {
-        model: [
-            { base: Theme.accent, size: 760, x0: -0.12, y0: -0.18, x1: 0.40, y1: 0.46, dur: 19000, delay: 0, op: 0.34 },
-            { base: Theme.gold,   size: 620, x0: 0.88, y0: 0.08,  x1: 0.46, y1: 0.70, dur: 25000, delay: 5000, op: 0.15 },
-            { base: Theme.accent, size: 560, x0: 0.66, y0: 0.82,  x1: 0.16, y1: 0.34, dur: 29000, delay: 9000, op: 0.18 },
-            { base: Theme.gold,   size: 420, x0: 0.18, y0: 0.74,  x1: 0.78, y1: 0.22, dur: 22000, delay: 13000, op: 0.12 }
-        ]
-        Item {
-            id: blob
-            required property var modelData
-            property real phase: 0
-            width: blob.modelData.size
-            height: blob.modelData.size
-            x: (blob.modelData.x0 + (blob.modelData.x1 - blob.modelData.x0) * blob.phase) * win.width - width / 2
-            y: (blob.modelData.y0 + (blob.modelData.y1 - blob.modelData.y0) * blob.phase) * win.height - height / 2
-            opacity: win.reveal * blob.modelData.op
+    // Subtle fade-in / fade-out envelope for each effect cycle
+    function cycleEnvelope(p) {
+        if (p < 0.06) return p / 0.06;
+        if (p > 0.90) return Math.max(0, (1.0 - p) / 0.10);
+        return 1.0;
+    }
 
-            SequentialAnimation {
-                running: win.visible
-                loops: Animation.Infinite
-                PauseAnimation { duration: blob.modelData.delay }
-                NumberAnimation { target: blob; property: "phase"; from: 0; to: 1; duration: blob.modelData.dur; easing.type: Easing.InOutSine }
-                NumberAnimation { target: blob; property: "phase"; from: 1; to: 0; duration: blob.modelData.dur; easing.type: Easing.InOutSine }
+    Canvas {
+        id: canvas
+        anchors.fill: parent
+        renderStrategy: Canvas.Threaded
+
+        onPaint: {
+            var ctx = getContext("2d");
+            var W = width;
+            var H = height;
+            if (W <= 0 || H <= 0) return;
+
+            // Pure dark Taiga canvas (like Omarchy's black terminal)
+            ctx.fillStyle = Theme.bg;
+            ctx.fillRect(0, 0, W, H);
+
+            var effect = win.effects[win.effectIndex];
+            var t = win.effectTime;
+            var p = Math.min(1.0, Math.max(0.0, t / win.effectDuration));
+            var env = win.cycleEnvelope(p);
+
+            // Scale the 48x5 block logo to fill ~68% of screen width cleanly
+            var cellW = Math.max(8, Math.min(26, Math.floor((W * 0.68) / win.logoCols)));
+            var cellH = Math.round(cellW * 1.85);
+            var logoW = cellW * win.logoCols;
+            var logoH = cellH * win.logoRows;
+            var originX = Math.floor((W - logoW) / 2);
+            var originY = Math.floor((H - logoH) / 2);
+
+            ctx.font = "bold " + Math.max(10, Math.floor(cellH * 0.96)) + "px \"" + Theme.fontMono + "\", monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            // Ambient faint matrix rain during the "rain" effect
+            if (effect === "rain") {
+                var rAlpha = Math.min(1.0, p * 3.0) * (p > 0.85 ? (1.0 - p) / 0.15 : 1.0);
+                for (var d = 0; d < win.rainDrops.length; d++) {
+                    var drop = win.rainDrops[d];
+                    var dx = Math.floor(drop.colFrac * W);
+                    var headY = ((t * drop.speed * H * 0.55) + drop.phase * H * 0.13) % (H + drop.length * cellH);
+                    for (var k = 0; k < drop.length; k++) {
+                        var gy = headY - k * cellH * 0.8;
+                        if (gy < -cellH || gy > H + cellH) continue;
+                        var fade = (1.0 - k / drop.length) * 0.24 * rAlpha;
+                        ctx.globalAlpha = fade;
+                        ctx.fillStyle = k === 0 ? Theme.text : Theme.accent;
+                        ctx.fillText(win.glyphAt(d * 7 + k * 3 + Math.floor(win.frameCount * 0.45)), dx, gy);
+                    }
+                }
+                ctx.globalAlpha = 1.0;
             }
 
-            Shape {
-                anchors.fill: parent
-                ShapePath {
-                    strokeWidth: 0
-                    fillGradient: RadialGradient {
-                        centerX: blob.modelData.size / 2
-                        centerY: blob.modelData.size / 2
-                        focalX: blob.modelData.size / 2
-                        focalY: blob.modelData.size / 2
-                        centerRadius: 0
-                        focalRadius: 0
-                        GradientStop { position: 0.0; color: Qt.rgba(blob.modelData.base.r, blob.modelData.base.g, blob.modelData.base.b, 0.5) }
-                        GradientStop { position: 0.45; color: Qt.rgba(blob.modelData.base.r, blob.modelData.base.g, blob.modelData.base.b, 0.16) }
-                        GradientStop { position: 1.0; color: Qt.rgba(blob.modelData.base.r, blob.modelData.base.g, blob.modelData.base.b, 0.0) }
+            // Sweeping laser beams during the "beams" effect
+            if (effect === "beams") {
+                var beamProgress = Math.min(1.0, p / 0.62);
+                var beamX = originX - cellW * 4 + beamProgress * (logoW + cellW * 8);
+                var beamY = originY - cellH * 2 + beamProgress * (logoH + cellH * 4);
+                var beamFade = (p < 0.62 ? 1.0 : Math.max(0.0, 1.0 - (p - 0.62) / 0.18)) * env;
+
+                if (beamFade > 0.02) {
+                    // Vertical beam glow
+                    ctx.globalAlpha = 0.18 * beamFade;
+                    ctx.fillStyle = Theme.accent;
+                    ctx.fillRect(beamX - cellW * 1.4, 0, cellW * 2.8, H);
+                    ctx.globalAlpha = 0.65 * beamFade;
+                    ctx.fillStyle = Theme.text;
+                    ctx.fillRect(beamX - 1.5, 0, 3, H);
+
+                    // Horizontal beam glow
+                    ctx.globalAlpha = 0.14 * beamFade;
+                    ctx.fillStyle = Theme.gold;
+                    ctx.fillRect(0, beamY - cellH * 0.65, W, cellH * 1.3);
+                    ctx.globalAlpha = 0.45 * beamFade;
+                    ctx.fillStyle = Theme.text;
+                    ctx.fillRect(0, beamY - 1, W, 2);
+                    ctx.globalAlpha = 1.0;
+                }
+            }
+
+            // Render each cell of the 48x5 URSAOS block logo
+            for (var r = 0; r < win.logoRows; r++) {
+                var rowSeeds = win.cellSeeds[r];
+                for (var c = 0; c < win.logoCols; c++) {
+                    var cell = rowSeeds[c];
+                    if (!cell.ch) continue;
+
+                    var cx = originX + c * cellW;
+                    var cy = originY + r * cellH;
+                    var drawChar = "█";
+                    var color = Theme.accent;
+                    var alpha = env;
+                    var offsetY = 0;
+
+                    if (effect === "rain") {
+                        var dropDelay = cell.r1 * 0.45 + (win.logoRows - 1 - r) * 0.04;
+                        var local = (p - dropDelay) / 0.30;
+                        if (local <= 0) continue;
+                        if (local < 1.0) {
+                            var ease = 1.0 - Math.pow(1.0 - local, 3);
+                            offsetY = -(1.0 - ease) * (H * 0.55 + r * cellH);
+                            drawChar = local < 0.72 ? win.glyphAt(r * 31 + c * 13 + Math.floor(win.frameCount * 0.7)) : "█";
+                            color = local < 0.6 ? Theme.textDim : (local < 0.88 ? Theme.gold : Theme.accent);
+                            alpha = Math.min(1.0, local * 1.6) * env;
+                        } else {
+                            // Subtle settled shimmer
+                            var pulse = Math.sin(t * 2.2 - c * 0.18) * 0.5 + 0.5;
+                            color = pulse > 0.82 ? Theme.text : Theme.accent;
+                        }
+                    } else if (effect === "decrypt") {
+                        var settleAt = 0.20 + (c / win.logoCols) * 0.42 + cell.r2 * 0.10;
+                        if (p < settleAt) {
+                            drawChar = win.glyphAt(r * 19 + c * 29 + Math.floor(win.frameCount * (0.6 + cell.r1 * 0.9)));
+                            color = cell.r3 > 0.75 ? Theme.gold : Theme.textDim;
+                            alpha = (0.35 + 0.65 * Math.min(1.0, p / 0.25)) * env;
+                        } else if (p < settleAt + 0.07) {
+                            drawChar = "█";
+                            color = Theme.text;
+                            alpha = env;
+                        } else {
+                            color = Theme.accent;
+                            alpha = env;
+                        }
+                    } else if (effect === "beams") {
+                        var colFrac = c / win.logoCols;
+                        var hitAt = colFrac * 0.58;
+                        if (p < hitAt) continue;
+                        var age = p - hitAt;
+                        if (age < 0.08) {
+                            color = Theme.text;
+                        } else if (age < 0.18) {
+                            color = Theme.gold;
+                        } else {
+                            color = Theme.accent;
+                        }
+                        alpha = env;
+                    } else if (effect === "sweep") {
+                        var wavePos = (p * 1.75 - 0.25) * win.logoCols;
+                        var dist = Math.abs((c + r * 1.2) - wavePos);
+                        if (dist < 3.0) {
+                            color = Theme.text;
+                        } else if (dist < 7.0) {
+                            color = Theme.gold;
+                        } else {
+                            color = Theme.accent;
+                        }
+                        alpha = env;
+                    } else if (effect === "waves") {
+                        var wave = Math.sin(t * 3.1 - c * 0.24 - r * 0.55);
+                        offsetY = wave * cellH * 0.34 * env;
+                        if (wave > 0.72) {
+                            color = Theme.text;
+                        } else if (wave > 0.35) {
+                            color = Theme.gold;
+                        } else {
+                            color = Theme.accent;
+                        }
+                        alpha = env;
+                    } else if (effect === "middleout") {
+                        var mid = win.logoCols / 2.0;
+                        var normDist = Math.abs(c - mid) / mid;
+                        var openAt = normDist * 0.42;
+                        if (p < openAt) continue;
+                        var edge = p - openAt;
+                        if (edge < 0.07) {
+                            drawChar = "▓";
+                            color = Theme.text;
+                        } else if (edge < 0.16) {
+                            color = Theme.gold;
+                        } else {
+                            color = Theme.accent;
+                        }
+                        alpha = env;
                     }
-                    PathAngleArc {
-                        centerX: blob.modelData.size / 2
-                        centerY: blob.modelData.size / 2
-                        radiusX: blob.modelData.size / 2
-                        radiusY: blob.modelData.size / 2
-                        startAngle: 0
-                        sweepAngle: 360
+
+                    ctx.globalAlpha = Math.max(0.0, Math.min(1.0, alpha));
+                    ctx.fillStyle = color;
+
+                    if (drawChar === "█") {
+                        // Crisp pixel-exact solid block (no font metric gaps!)
+                        var padX = Math.max(1, Math.floor(cellW * 0.06));
+                        var padY = Math.max(1, Math.floor(cellH * 0.06));
+                        ctx.fillRect(
+                            Math.round(cx + padX),
+                            Math.round(cy + offsetY + padY),
+                            Math.max(2, cellW - padX * 2),
+                            Math.max(2, cellH - padY * 2)
+                        );
+                    } else {
+                        ctx.fillText(drawChar, cx + cellW * 0.5, cy + offsetY + cellH * 0.5);
                     }
                 }
             }
+
+            // Minimal subtle effect label far below logo (Omarchy-style quiet hint)
+            ctx.globalAlpha = 0.28 * env;
+            ctx.fillStyle = Theme.textMuted;
+            ctx.font = "500 " + Math.max(10, Math.floor(cellW * 0.65)) + "px \"" + Theme.fontMono + "\", monospace";
+            ctx.fillText("ursa os · taiga", W / 2, originY + logoH + cellH * 1.6);
+            ctx.globalAlpha = 1.0;
         }
     }
 
-    // Drifting glow motes (fireflies in mint and gold)
-    Repeater {
-        model: win.motes
-        Rectangle {
-            id: mote
-            required property var modelData
-            readonly property real baseY: modelData.py * win.height
-            readonly property real baseX: modelData.px * win.width
-            x: baseX
-            y: baseY
-            width: modelData.size
-            height: width
-            radius: width / 2
-            color: modelData.color === "gold" ? Theme.gold : Theme.accent
-            opacity: 0
-
-            SequentialAnimation {
-                running: win.visible
-                loops: Animation.Infinite
-                PauseAnimation { duration: mote.modelData.delay }
-                ParallelAnimation {
-                    NumberAnimation { target: mote; property: "y"; from: mote.baseY; to: mote.baseY - mote.modelData.rise; duration: mote.modelData.dur; easing.type: Easing.InOutSine }
-                    NumberAnimation { target: mote; property: "x"; from: mote.baseX; to: mote.baseX + mote.modelData.sway; duration: mote.modelData.dur; easing.type: Easing.InOutSine }
-                    SequentialAnimation {
-                        NumberAnimation { target: mote; property: "opacity"; from: 0; to: mote.modelData.op * win.reveal; duration: mote.modelData.dur * 0.35 }
-                        PauseAnimation { duration: mote.modelData.dur * 0.3 }
-                        NumberAnimation { target: mote; property: "opacity"; from: mote.modelData.op * win.reveal; to: 0; duration: mote.modelData.dur * 0.35 }
-                    }
-                }
-                PauseAnimation { duration: 500 }
-            }
-        }
-    }
-
-    // Input catcher: any key press, click, wheel or pointer motion dismisses
+    // Dismiss on any key, click, scroll or real pointer movement
     Item {
         id: keyCatcher
         anchors.fill: parent
-        focus: true
+        focus: win.visible
         Keys.onPressed: function(event) {
             win.dismiss();
             event.accepted = true;
         }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.AllButtons
-            onPressed: win.dismiss()
-            onPositionChanged: if (win.armed) win.dismiss()
-            onWheel: win.dismiss()
-        }
     }
 
-    // Soft central glow (breathing)
-    Shape {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -12
-        width: 420
-        height: 420
-        opacity: (0.28 + 0.22 * win.drift) * win.reveal
-        scale: 0.94 + 0.1 * win.drift
-        transformOrigin: Item.Center
-        ShapePath {
-            strokeWidth: 0
-            fillGradient: RadialGradient {
-                centerX: 210
-                centerY: 210
-                focalX: 210
-                focalY: 210
-                centerRadius: 0
-                focalRadius: 0
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.38) }
-                GradientStop { position: 0.55; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.1) }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.0) }
+    MouseArea {
+        id: dismissMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.AllButtons
+        cursorShape: Qt.BlankCursor
+        property real lastX: -1
+        property real lastY: -1
+
+        onPressed: win.dismiss()
+        onWheel: win.dismiss()
+        onPositionChanged: function(mouse) {
+            if (!win.armed) {
+                lastX = mouse.x;
+                lastY = mouse.y;
+                return;
             }
-            PathAngleArc {
-                centerX: 210
-                centerY: 210
-                radiusX: 210
-                radiusY: 210
-                startAngle: 0
-                sweepAngle: 360
+            var dx = mouse.x - lastX;
+            var dy = mouse.y - lastY;
+            if (lastX >= 0 && (dx * dx + dy * dy) > 16) {
+                win.dismiss();
             }
+            lastX = mouse.x;
+            lastY = mouse.y;
         }
-    }
-
-    // Expanding pulse rings behind the branding
-    Item {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -12
-        width: 1
-        height: 1
-
-        Repeater {
-            model: 3
-            Rectangle {
-                id: ring
-                required property int index
-                anchors.centerIn: parent
-                width: 300
-                height: 300
-                radius: 150
-                color: "transparent"
-                border.color: ring.index === 1 ? Theme.gold : Theme.accent
-                border.width: 1.5
-                opacity: 0
-                scale: 0.5
-
-                SequentialAnimation {
-                    running: win.visible
-                    loops: Animation.Infinite
-                    PauseAnimation { duration: ring.index * 1500 }
-                    ParallelAnimation {
-                        NumberAnimation { target: ring; property: "scale"; from: 0.5; to: 1.6; duration: 4600; easing.type: Easing.OutCubic }
-                        SequentialAnimation {
-                            NumberAnimation { target: ring; property: "opacity"; from: 0; to: 0.34; duration: 650 }
-                            NumberAnimation { target: ring; property: "opacity"; to: 0; duration: 3950; easing.type: Easing.InQuad }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Centered Taiga branding, clock and date
-    ColumnLayout {
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -12
-        spacing: 12
-        opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
-
-        Item {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 104
-            Layout.preferredHeight: 104
-
-            Image {
-                anchors.centerIn: parent
-                width: 96
-                height: 96
-                source: "file:///usr/share/ursaos/branding/ursaos-logo.png"
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-                opacity: 0.86 + 0.14 * win.drift
-                scale: 1 + 0.035 * win.drift
-                transform: Translate { y: -4 + 8 * win.drift }
-            }
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "UrsaOS"
-            color: Theme.text
-            font.family: Theme.fontSans
-            font.pixelSize: 30
-            font.weight: Font.Light
-            font.letterSpacing: 4 + 1.6 * win.drift
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: "TAIGA"
-            color: Theme.gold
-            font.family: Theme.fontMono
-            font.pixelSize: 10
-            font.letterSpacing: 4
-            opacity: 0.7 + 0.3 * win.drift
-        }
-
-        Rectangle {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 48 + 52 * win.drift
-            Layout.preferredHeight: 2
-            radius: 1
-            color: Theme.accent
-            opacity: 0.35 + 0.4 * win.drift
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 12
-            text: win.timeText
-            color: Theme.text
-            font.family: Theme.fontSans
-            font.pixelSize: 54
-            font.weight: Font.Light
-            font.letterSpacing: -0.5
-            opacity: 0.9 + 0.1 * win.drift
-        }
-
-        Text {
-            Layout.alignment: Qt.AlignHCenter
-            text: win.dateText
-            color: Theme.textMuted
-            font.family: Theme.fontSans
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            font.letterSpacing: 0.4
-        }
-    }
-
-    // Bottom hint
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 42
-        text: "Beliebige Taste drücken oder Maus bewegen"
-        color: Theme.textDim
-        font.family: Theme.fontSans
-        font.pixelSize: 11
-        opacity: win.reveal * (0.55 + 0.25 * win.drift)
     }
 }
