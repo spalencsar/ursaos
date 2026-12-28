@@ -9,6 +9,12 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Keyboard backlight & OSD (`ursaos-desktop-hyprland 0.1.0-114`):** added
+  `*kbd_backlight*` udev rule (`90-ursaos-backlight.rules`, `video` group),
+  `XF86KbdBrightnessUp` / `XF86KbdBrightnessDown` keybinds in `hyprland.lua`,
+  instant `showKbdBrightnessOsd` IPC handler (`kbdOsdProc`) + `KBD=` status
+  polling in `shell.qml`, and gold `keyboard` OSD pill in `Osd.qml`. Verified
+  on `MacBookAir7,2` (`smc::kbd_backlight`) with `grim`.
 - **Taiga `AboutPopup.qml` (`ursaos-desktop-hyprland 0.1.0-113`):** redesigned
   as a dedicated OS info window (§3.14 2-column layout): removed redundant
   `Speicher`/`Netzwerk` tabs, added live rendered Markdown **Changelog** from

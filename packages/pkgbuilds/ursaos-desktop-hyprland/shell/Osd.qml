@@ -66,9 +66,11 @@ PanelWindow {
                 Icon {
                     name: shellRoot.osdKind === "brightness"
                           ? "sun"
-                          : (shellRoot.osdMuted ? "volume-off" : (shellRoot.osdValue < 40 ? "volume-low" : "volume"))
+                          : (shellRoot.osdKind === "kbd"
+                             ? "keyboard"
+                             : (shellRoot.osdMuted ? "volume-off" : (shellRoot.osdValue < 40 ? "volume-low" : "volume")))
                     size: 16
-                    color: shellRoot.osdKind === "brightness"
+                    color: (shellRoot.osdKind === "brightness" || shellRoot.osdKind === "kbd")
                            ? Theme.gold
                            : (shellRoot.osdMuted ? Theme.danger : Theme.accent)
                 }
@@ -84,7 +86,7 @@ PanelWindow {
                         height: parent.height
                         width: Math.max(shellRoot.osdValue > 0 ? 6 : 0, parent.width * Math.min(1, Math.max(0, shellRoot.osdValue / 100.0)))
                         radius: 3
-                        color: shellRoot.osdKind === "brightness"
+                        color: (shellRoot.osdKind === "brightness" || shellRoot.osdKind === "kbd")
                                ? Theme.gold
                                : (shellRoot.osdMuted ? Theme.danger : Theme.accent)
                         Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }

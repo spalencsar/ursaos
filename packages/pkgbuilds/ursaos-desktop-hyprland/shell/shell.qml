@@ -849,6 +849,28 @@ ShellRoot {
             root.refreshStatus();
             root.triggerOsd("brightness", "Helligkeit", root.brightnessPercent, false);
         }
+        function showKbdBrightnessOsd(): void {
+            if (!kbdOsdProc.running) {
+                kbdOsdProc.running = true;
+            } else {
+                root.triggerOsd("kbd", "Tastaturlicht", root.kbdBrightnessPercent, root.kbdBrightnessPercent === 0);
+            }
+        }
+    }
+
+    Process {
+        id: kbdOsdProc
+        command: ["sh", "-c", "LC_ALL=C brightnessctl -d '*kbd_backlight*' -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}'"]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var val = parseInt(line.trim(), 10);
+                if (!isNaN(val)) {
+                    var clamped = Math.max(0, Math.min(100, val));
+                    root.kbdBrightnessPercent = clamped;
+                    root.triggerOsd("kbd", "Tastaturlicht", clamped, false);
+                }
+            }
+        }
     }
 
     // Shared live system state (polled cleanly via Process)
@@ -865,6 +887,7 @@ ShellRoot {
     property int micPercent: 100
     property bool micMuted: false
     property int brightnessPercent: 75
+    property int kbdBrightnessPercent: 0
     property string powerProfile: "balanced"
     property int batteryPercent: -1
     property bool batteryCharging: false
@@ -905,6 +928,7 @@ ShellRoot {
             "echo VOL=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null);" +
             "echo MIC=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null);" +
             "echo BRI=$(LC_ALL=C brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}');" +
+            "echo KBD=$(LC_ALL=C brightnessctl -d '*kbd_backlight*' -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}');" +
             "echo PROF=$(LC_ALL=C powerprofilesctl get 2>/dev/null || echo balanced);" +
             "echo BAT=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1);" +
             "echo BATS=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1);" +
@@ -961,6 +985,15 @@ ShellRoot {
                             root.triggerOsd("brightness", "Helligkeit", newBri, false);
                         }
                         root.brightnessPercent = newBri;
+                    }
+                } else if (s.indexOf("KBD=") === 0) {
+                    var kb = s.substring(4);
+                    if (kb.length > 0) {
+                        var newKbd = Math.max(0, Math.min(100, parseInt(kb, 10)));
+                        if (root.statusInitialized && newKbd !== root.kbdBrightnessPercent && root.activePopup !== "control") {
+                            root.triggerOsd("kbd", "Tastaturlicht", newKbd, false);
+                        }
+                        root.kbdBrightnessPercent = newKbd;
                     }
                 } else if (s.indexOf("PROF=") === 0) {
                     var p = s.substring(5);
