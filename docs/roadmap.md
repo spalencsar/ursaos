@@ -26,7 +26,7 @@
   SourceForge)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
-- [x] Signed package repo updated 2026-12-28 (`ursaos-desktop-hyprland 0.1.0-99`,
+- [x] Signed package repo updated 2026-12-28 (`ursaos-desktop-hyprland 0.1.0-113`,
   `ursaos-files 0.3.0-8`)
 
 ## Next
