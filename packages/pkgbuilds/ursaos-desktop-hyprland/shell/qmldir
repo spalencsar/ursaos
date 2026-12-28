@@ -15,6 +15,7 @@ Calculator 1.0 Calculator.qml
 Screenshot 1.0 Screenshot.qml
 ClockPopup 1.0 ClockPopup.qml
 WeatherPopup 1.0 WeatherPopup.qml
+NetworkPopup 1.0 NetworkPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Launcher 1.0 Launcher.qml
 Switcher 1.0 Switcher.qml

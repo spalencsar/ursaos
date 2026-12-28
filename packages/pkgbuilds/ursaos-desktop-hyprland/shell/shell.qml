@@ -971,6 +971,16 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
+        NetworkPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
         Launcher {
             required property var modelData
             screen: modelData

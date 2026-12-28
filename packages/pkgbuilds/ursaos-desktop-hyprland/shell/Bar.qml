@@ -358,6 +358,38 @@ PanelWindow {
                 }
             }
 
+            // Dedicated Network quick pill -> NetworkPopup
+            Rectangle {
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 32
+                radius: Theme.radiusPill
+                color: barWindow.shellRoot.activePopup === "networkPopup"
+                       ? Theme.accentSoft
+                       : (netMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                border.color: barWindow.shellRoot.activePopup === "networkPopup" ? Theme.accent : Theme.border
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: barWindow.shellRoot.wifiConnected
+                          ? "wifi"
+                          : (barWindow.shellRoot.ethConnected ? "ethernet" : "wifi-off")
+                    size: 13
+                    color: (barWindow.shellRoot.wifiConnected || barWindow.shellRoot.ethConnected)
+                           ? Theme.accent
+                           : Theme.textDim
+                }
+
+                MouseArea {
+                    id: netMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.togglePopup("networkPopup")
+                }
+            }
+
             Rectangle {
                 Layout.preferredHeight: 26
                 Layout.preferredWidth: statusRow.implicitWidth + 24
@@ -379,16 +411,6 @@ PanelWindow {
                     name: "bell-off"
                     size: 13
                     color: Theme.gold
-                }
-
-                Icon {
-                    name: barWindow.shellRoot.wifiConnected
-                          ? "wifi"
-                          : (barWindow.shellRoot.ethConnected ? "ethernet" : "wifi-off")
-                    size: 13
-                    color: (barWindow.shellRoot.wifiConnected || barWindow.shellRoot.ethConnected)
-                           ? Theme.accent
-                           : Theme.textDim
                 }
 
                 RowLayout {

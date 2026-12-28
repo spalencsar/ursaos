@@ -7,6 +7,19 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ## Unreleased — 2026-12-28 (desktop polish)
 
+### Added
+
+- **Taiga `NetworkPopup.qml` (`ursaos-desktop-hyprland 0.1.0-102`):** dedicated
+  topbar network quick pill and flush topbar-docked dropdown drawer (Omarchy-style
+  seamless join against topbar/right edge, inverted solid `Theme.accent` icon
+  badge, active Ethernet/Wi-Fi link with interface status, Settings → Network
+  shortcut, Wi-Fi radio toggle, live 2-column Ping/Packet-Loss/RX/TX/Totals/IP/
+  Gateway stats polled only while open, click-to-copy IP/Gateway via `wl-copy`,
+  optional VPN toggle section, IPv4+IPv6 `DNS-ANBIETER` switcher for
+  `DHCP`/`Cloudflare`/`Google`/`Manuell` via `nmcli`, and scrollable Wi-Fi list
+  with disconnect & inline password). Fixed locale-safe `ping` parsing
+  (`LC_ALL=C`, `<1 ms` formatting).
+
 ### Changed
 
 - **Omarchy-style screensaver (`ursaos-desktop-hyprland 0.1.0-95`):** replaced
