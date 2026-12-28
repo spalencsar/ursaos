@@ -9,16 +9,36 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
-- **Taiga `NetworkPopup.qml` (`ursaos-desktop-hyprland 0.1.0-102`):** dedicated
-  topbar network quick pill and flush topbar-docked dropdown drawer (Omarchy-style
-  seamless join against topbar/right edge, inverted solid `Theme.accent` icon
-  badge, active Ethernet/Wi-Fi link with interface status, Settings → Network
-  shortcut, Wi-Fi radio toggle, live 2-column Ping/Packet-Loss/RX/TX/Totals/IP/
-  Gateway stats polled only while open, click-to-copy IP/Gateway via `wl-copy`,
-  optional VPN toggle section, IPv4+IPv6 `DNS-ANBIETER` switcher for
-  `DHCP`/`Cloudflare`/`Google`/`Manuell` via `nmcli`, and scrollable Wi-Fi list
-  with disconnect & inline password). Fixed locale-safe `ping` parsing
-  (`LC_ALL=C`, `<1 ms` formatting).
+- **Taiga `AboutPopup.qml` (`ursaos-desktop-hyprland 0.1.0-113`):** redesigned
+  as a dedicated OS info window (§3.14 2-column layout): removed redundant
+  `Speicher`/`Netzwerk` tabs, added live rendered Markdown **Changelog** from
+  GitHub (`raw.githubusercontent.com/spalencsar/ursaos/main/CHANGELOG.md`, lazy
+  load + offline cache + refresh button + clickable links), **Betriebssystem**
+  with Creator (Sebastian Palencsar), `ursaos-desktop-hyprland`/`Quickshell`/
+  `Qt` versions, Arch/Limine/Btrfs/Snapper facts and links, fuller bug-report
+  `Info kopieren`, direct **Updates** button in `Übersicht`, comfortable spacing
+  below `Akku`, and clickable project/license links across all 15 third-party
+  entries in **Lizenzen & Credits** (incl. Open-Meteo `CC BY 4.0`).
+- **Taiga `WeatherPopup.qml` & bar weather hint (`ursaos-desktop-hyprland 0.1.0-110`):**
+  responsive Open-Meteo weather card with pinned header/footer and interactive
+  `Flickable` body (`contentHeight` fixed to include top/bottom margins — zero
+  clipping and smooth scroll on smaller displays, zero scroll on `900p+`), 2-hour
+  `minutely_15` rain strip, smooth Bezier 24h temperature curve with
+  precipitation bars, 7-day proportional range bars with current-temperature
+  marker, 4-metric grid (Wind + compass arrow + gusts, Humidity + dew point, UV
+  max, European AQI), dotted sun arc with daylight duration, keyboard navigation
+  (`↑↓`, `r`, `o`, `Esc`), and concise live bar hint (e.g. `Regen`,
+  `Schauer ab 9 Uhr`).
+- **Taiga `NetworkPopup.qml` (`ursaos-desktop-hyprland 0.1.0-106`):** dedicated
+  floating Taiga §3.14 topbar popup (`topMargin: Theme.barHeight + 6`,
+  `rightMargin: 14`, `radius: 16`, `Theme.bgGlass`, `1px` `Theme.border`; reverted
+  experimental edge-docked drawer from `0.1.0-105`), with active Ethernet/Wi-Fi
+  link, Settings → Network shortcut, Wi-Fi radio toggle, live 2-column
+  Ping/Packet-Loss/RX/TX/Totals/IP/Gateway stats polled only while open,
+  click-to-copy IP/Gateway via `wl-copy`, optional VPN toggle section,
+  IPv4+IPv6 `DNS-ANBIETER` switcher (`DHCP`/`Cloudflare`/`Google`/`Manuell` via
+  `nmcli`), and scrollable Wi-Fi list with disconnect & inline password. Fixed
+  locale-safe `ping` parsing (`LC_ALL=C`, `<1 ms` formatting).
 
 ### Changed
 

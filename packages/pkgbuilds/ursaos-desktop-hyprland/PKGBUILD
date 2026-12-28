@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=106
+pkgrel=113
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -88,7 +88,7 @@ Modular pure-QML Quickshell desktop shell for Hyprland with the UrsaOS
 **Taiga / Bear** design system (`#101514` pine-moss anthracite, `#5db89e`
 ice-mint accent, `#c9a66b` moss-gold signature, `Inter` / `Fira Code`).
 
-Select **UrsaOS Hyprland (Taiga)** in SDDM. Plasma remains untouched as a
-separate session fallback.
+Sole desktop edition on `main` (KDE Plasma Beta 3 is archived on branch
+`archive/plasma-beta3`).
 EOF
 }

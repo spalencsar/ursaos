@@ -35,7 +35,7 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
   `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-99`,
-  `ursaos-files 0.3.0-8`; local repo has `ursaos-desktop-hyprland 0.1.0-100`).
+  `ursaos-files 0.3.0-8`; local repo has `ursaos-desktop-hyprland 0.1.0-113`).
 
 ---
 

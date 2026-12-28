@@ -394,16 +394,39 @@ ShellRoot {
     property int weatherTemp: 0
     property int weatherFeels: 0
     property int weatherWind: 0
+    property int weatherWindGusts: 0
+    property int weatherWindDir: 0
+    property string weatherWindCompass: "N"
     property int weatherHumidity: 0
+    property int weatherDewPoint: 0
+    property int weatherUvMax: 0
+    property int weatherAqi: -1
+    property int weatherTodayHigh: 0
+    property int weatherTodayLow: 0
+    property string weatherSunrise: ""
+    property string weatherSunset: ""
+    property string weatherDaylightText: ""
+    property real weatherSunProgress: -1
     property string weatherIcon: "cloud"
     property string weatherDesc: "Lade Wetter …"
+    property string weatherSummary: ""
+    property string weatherTip: ""
+    property string weatherBarHint: ""
     property string weatherUpdated: ""
+    property var weatherNext2h: []
+    property var weatherHourly: []
     property var weatherDays: []
     property var weatherSearchResults: []
     property bool weatherSearching: false
     property string weatherSearchError: ""
     property string pendingGeoQuery: ""
     property var pendingWeatherLoc: null
+
+    function weatherCompassFor(deg) {
+        var dirs = ["N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+        var idx = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+        return dirs[idx];
+    }
 
     function weatherIconFor(code, isDay) {
         if (code === 0) return isDay ? "sun" : "moon";
@@ -424,13 +447,79 @@ ShellRoot {
         if (code === 2) return "Leicht bewölkt";
         if (code === 3) return "Bedeckt";
         if (code === 45 || code === 48) return "Nebel";
-        if (code >= 51 && code <= 57) return "Nieselregen";
-        if (code >= 61 && code <= 67) return "Regen";
+        if (code >= 51 && code <= 55) return "Nieselregen";
+        if (code >= 56 && code <= 57) return "Gefrierender Niesel";
+        if (code >= 61 && code <= 62) return "Leichter Regen";
+        if (code >= 63 && code <= 65) return "Regen";
+        if (code >= 66 && code <= 67) return "Gefrierender Regen";
         if (code >= 71 && code <= 77) return "Schneefall";
         if (code >= 80 && code <= 82) return "Regenschauer";
         if (code >= 85 && code <= 86) return "Schneeschauer";
         if (code >= 95) return "Gewitter";
         return "Wechselhaft";
+    }
+
+    function weatherTimeHHMM(isoStr) {
+        if (!isoStr || typeof isoStr !== "string") return "";
+        var tIdx = isoStr.indexOf("T");
+        if (tIdx >= 0 && isoStr.length >= tIdx + 6) return isoStr.slice(tIdx + 1, tIdx + 6);
+        return "";
+    }
+
+    function buildWeatherSummary(next2h, hourly, temp, code) {
+        var rainSoonIdx = -1;
+        var rainEndsIdx = -1;
+        if (next2h && next2h.length > 0) {
+            for (var i = 0; i < next2h.length; i++) {
+                if (next2h[i].precip > 0.05) {
+                    if (rainSoonIdx < 0) rainSoonIdx = i;
+                    rainEndsIdx = i;
+                }
+            }
+        }
+        var summary = "";
+        if (code >= 51 && code <= 86) {
+            summary = "Aktuell Niederschlag in der Region.";
+        } else if (rainSoonIdx === 0) {
+            summary = "Schauer bereits aktiv in den nächsten 15 Minuten.";
+        } else if (rainSoonIdx > 0) {
+            summary = "Schauer beginnt in etwa " + (rainSoonIdx * 15) + " Minuten.";
+        } else if (hourly && hourly.length >= 6) {
+            var maxProb = 0;
+            for (var h = 0; h < Math.min(8, hourly.length); h++) {
+                if (hourly[h].prob > maxProb) maxProb = hourly[h].prob;
+            }
+            if (maxProb >= 60) summary = "In den nächsten Stunden wechselhaft mit Schauern.";
+            else if (maxProb >= 30) summary = "In den nächsten Stunden vereinzelt Tropfen möglich.";
+            else summary = "In den nächsten Stunden weitgehend trocken.";
+        }
+
+        var tip = "";
+        var barHint = "";
+        var hasRain = (code >= 51 && code <= 86) || rainSoonIdx >= 0;
+        if (code >= 95) barHint = "Gewitter";
+        else if (code >= 71 && code <= 77) barHint = "Schneefall";
+        else if (code >= 51 && code <= 67) barHint = "Regen";
+        else if (code >= 80 && code <= 82) barHint = "Schauer";
+        else if (rainSoonIdx === 0) barHint = "Schauer jetzt";
+        else if (rainSoonIdx > 0 && next2h[rainSoonIdx].time) {
+            var rHr = parseInt(next2h[rainSoonIdx].time.slice(0, 2), 10);
+            barHint = "Schauer ab " + rHr + " Uhr";
+        } else if (hourly && hourly.length >= 2) {
+            for (var bh = 1; bh < Math.min(8, hourly.length); bh++) {
+                if (hourly[bh].prob >= 55 && hourly[bh].time) {
+                    var hHr = parseInt(hourly[bh].time.slice(0, 2), 10);
+                    barHint = "Schauer ab " + hHr + " Uhr";
+                    break;
+                }
+            }
+        }
+        if (temp <= 2) tip = hasRain ? "Frostig & nass — warme Kleidung und Schirm." : "Frostig kalt — warm anziehen.";
+        else if (temp <= 10) tip = hasRain ? "Warme Jacke und Regenschirm." : "Frisch draußen — Jacke mitnehmen.";
+        else if (temp <= 18) tip = hasRain ? "Leichte Jacke und Regenschirm." : "Angenehm mild.";
+        else if (temp <= 25) tip = hasRain ? "Mild mit Schauern — Schirm einstecken." : "Freundlich und warm.";
+        else tip = "Sommerlich warm — ausreichend trinken.";
+        return { summary: summary, tip: tip, barHint: barHint };
     }
 
     function refreshWeather() {
@@ -482,10 +571,20 @@ ShellRoot {
             "if loc is None:\n" +
             "    print(json.dumps({'_unconfigured': True}))\n" +
             "else:\n" +
-            "    url = f\"https://api.open-meteo.com/v1/forecast?latitude={loc['latitude']}&longitude={loc['longitude']}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5\"\n" +
+            "    lat, lon = loc['latitude'], loc['longitude']\n" +
+            "    url = f\"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,weather_code,is_day,precipitation&minutely_15=precipitation&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset,daylight_duration&timezone=auto&forecast_days=7\"\n" +
             "    req = urllib.request.Request(url, headers={'User-Agent': 'UrsaOS-Taiga/0.1'})\n" +
             "    data = json.loads(urllib.request.urlopen(req, timeout=8).read().decode())\n" +
             "    data['_city'] = loc.get('name', 'Unbekannter Ort')\n" +
+            "    data['_aqi'] = -1\n" +
+            "    try:\n" +
+            "        aq_url = f\"https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}&current=european_aqi\"\n" +
+            "        aq_req = urllib.request.Request(aq_url, headers={'User-Agent': 'UrsaOS-Taiga/0.1'})\n" +
+            "        aq = json.loads(urllib.request.urlopen(aq_req, timeout=4).read().decode())\n" +
+            "        if aq.get('current') and aq['current'].get('european_aqi') is not None:\n" +
+            "            data['_aqi'] = int(round(aq['current']['european_aqi']))\n" +
+            "    except Exception:\n" +
+            "        pass\n" +
             "    print(json.dumps(data))\n"
         ]
         stdout: SplitParser {
@@ -498,6 +597,10 @@ ShellRoot {
                         root.weatherReady = false;
                         root.weatherCity = "";
                         root.weatherDesc = "Kein Ort gewählt";
+                        root.weatherSummary = "";
+                        root.weatherTip = "";
+                        root.weatherNext2h = [];
+                        root.weatherHourly = [];
                         root.weatherDays = [];
                         root.weatherUpdated = "";
                         return;
@@ -508,25 +611,106 @@ ShellRoot {
                     root.weatherTemp = Math.round(d.current.temperature_2m);
                     root.weatherFeels = Math.round(d.current.apparent_temperature);
                     root.weatherWind = Math.round(d.current.wind_speed_10m);
+                    root.weatherWindGusts = Math.round(d.current.wind_gusts_10m !== undefined ? d.current.wind_gusts_10m : d.current.wind_speed_10m);
+                    root.weatherWindDir = Math.round(d.current.wind_direction_10m || 0);
+                    root.weatherWindCompass = root.weatherCompassFor(root.weatherWindDir);
                     root.weatherHumidity = Math.round(d.current.relative_humidity_2m);
+                    root.weatherDewPoint = Math.round(d.current.dew_point_2m !== undefined ? d.current.dew_point_2m : d.current.temperature_2m);
+                    root.weatherAqi = (d._aqi !== undefined && d._aqi !== null) ? Number(d._aqi) : -1;
                     var isDay = d.current.is_day === 1;
                     root.weatherIcon = root.weatherIconFor(d.current.weather_code, isDay);
                     root.weatherDesc = root.weatherDescFor(d.current.weather_code);
+
+                    var now = new Date();
+                    var curIsoPrefix = (d.current.time || "").slice(0, 13);
+
+                    // Next 2 hours (8 × 15 min)
+                    var out2h = [];
+                    if (d.minutely_15 && d.minutely_15.time && d.minutely_15.precipitation) {
+                        var cur15 = (d.current.time || "").slice(0, 16);
+                        var start15 = 0;
+                        for (var m = 0; m < d.minutely_15.time.length; m++) {
+                            if (d.minutely_15.time[m].slice(0, 16) >= cur15) { start15 = m; break; }
+                        }
+                        for (var k = start15; k < Math.min(start15 + 8, d.minutely_15.time.length); k++) {
+                            out2h.push({
+                                time: root.weatherTimeHHMM(d.minutely_15.time[k]),
+                                precip: Number(d.minutely_15.precipitation[k] || 0)
+                            });
+                        }
+                    }
+                    root.weatherNext2h = out2h;
+
+                    // Next 24 hours
+                    var outHourly = [];
+                    if (d.hourly && d.hourly.time) {
+                        var startH = 0;
+                        for (var hi = 0; hi < d.hourly.time.length; hi++) {
+                            if (d.hourly.time[hi].slice(0, 13) >= curIsoPrefix) { startH = hi; break; }
+                        }
+                        for (var hk = startH; hk < Math.min(startH + 24, d.hourly.time.length); hk++) {
+                            outHourly.push({
+                                label: hk === startH ? "Jetzt" : d.hourly.time[hk].slice(11, 13),
+                                time: root.weatherTimeHHMM(d.hourly.time[hk]),
+                                temp: Math.round(d.hourly.temperature_2m[hk]),
+                                prob: Math.round(d.hourly.precipitation_probability ? (d.hourly.precipitation_probability[hk] || 0) : 0),
+                                precip: Number(d.hourly.precipitation ? (d.hourly.precipitation[hk] || 0) : 0),
+                                icon: root.weatherIconFor(d.hourly.weather_code[hk], d.hourly.is_day ? (d.hourly.is_day[hk] === 1) : true)
+                            });
+                        }
+                    }
+                    root.weatherHourly = outHourly;
+
+                    // 7-day forecast
                     var dayNames = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
                     var outDays = [];
                     if (d.daily && d.daily.time) {
-                        for (var i = 0; i < Math.min(5, d.daily.time.length); i++) {
+                        for (var i = 0; i < Math.min(7, d.daily.time.length); i++) {
                             var dt = new Date(d.daily.time[i] + "T12:00:00");
                             outDays.push({
                                 day: i === 0 ? "Heute" : dayNames[dt.getDay()],
                                 icon: root.weatherIconFor(d.daily.weather_code[i], true),
                                 max: Math.round(d.daily.temperature_2m_max[i]),
-                                min: Math.round(d.daily.temperature_2m_min[i])
+                                min: Math.round(d.daily.temperature_2m_min[i]),
+                                prob: Math.round(d.daily.precipitation_probability_max ? (d.daily.precipitation_probability_max[i] || 0) : 0)
                             });
+                        }
+                        if (d.daily.temperature_2m_max && d.daily.temperature_2m_max.length > 0)
+                            root.weatherTodayHigh = Math.round(d.daily.temperature_2m_max[0]);
+                        if (d.daily.temperature_2m_min && d.daily.temperature_2m_min.length > 0)
+                            root.weatherTodayLow = Math.round(d.daily.temperature_2m_min[0]);
+                        if (d.daily.uv_index_max && d.daily.uv_index_max.length > 0)
+                            root.weatherUvMax = Math.round(d.daily.uv_index_max[0] || 0);
+                        if (d.daily.sunrise && d.daily.sunrise.length > 0 && d.daily.sunset && d.daily.sunset.length > 0) {
+                            root.weatherSunrise = root.weatherTimeHHMM(d.daily.sunrise[0]);
+                            root.weatherSunset = root.weatherTimeHHMM(d.daily.sunset[0]);
+                            var srParts = root.weatherSunrise.split(":");
+                            var ssParts = root.weatherSunset.split(":");
+                            if (srParts.length === 2 && ssParts.length === 2) {
+                                var srMin = parseInt(srParts[0], 10) * 60 + parseInt(srParts[1], 10);
+                                var ssMin = parseInt(ssParts[0], 10) * 60 + parseInt(ssParts[1], 10);
+                                var nowMin = now.getHours() * 60 + now.getMinutes();
+                                if (ssMin > srMin) {
+                                    root.weatherSunProgress = Math.max(0, Math.min(1, (nowMin - srMin) / (ssMin - srMin)));
+                                } else {
+                                    root.weatherSunProgress = -1;
+                                }
+                            }
+                        }
+                        if (d.daily.daylight_duration && d.daily.daylight_duration.length > 0) {
+                            var durSec = Math.round(d.daily.daylight_duration[0]);
+                            var hrs = Math.floor(durSec / 3600);
+                            var mins = Math.round((durSec % 3600) / 60);
+                            root.weatherDaylightText = hrs + " Std. " + mins + " Min. Tageslicht";
                         }
                     }
                     root.weatherDays = outDays;
-                    var now = new Date();
+
+                    var info = root.buildWeatherSummary(out2h, outHourly, root.weatherTemp, d.current.weather_code);
+                    root.weatherSummary = info.summary;
+                    root.weatherTip = info.tip;
+                    root.weatherBarHint = info.barHint;
+
                     root.weatherUpdated = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
                     root.weatherReady = true;
                 } catch (e) {}

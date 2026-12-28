@@ -208,6 +208,15 @@ PanelWindow {
                         font.pixelSize: Theme.fontXs
                         font.weight: Font.Medium
                     }
+
+                    Text {
+                        visible: barWindow.shellRoot.weatherReady && barWindow.shellRoot.weatherBarHint.length > 0
+                        text: barWindow.shellRoot.weatherBarHint
+                        color: Theme.textMuted
+                        font.family: Theme.fontSans
+                        font.pixelSize: Theme.fontXs
+                        font.weight: Font.Normal
+                    }
                 }
 
                 MouseArea {

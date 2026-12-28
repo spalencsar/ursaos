@@ -4,7 +4,7 @@
 > Hyprland + Quickshell Desktop mit strikt einheitlicher **§3.14-UX/UI-Linie**.
 >
 > **Aktuelle Paketstände (`2026-12-28`):**
-> - `ursaos-desktop-hyprland` **`0.1.0-101`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Omarchy-style `URSAOS`-Screensaver ohne Auto-Sperre, Launcher-Deduplizierung, `Papirus-Dark`, 2-Spalten-§3.14-SDDM & `LockScreen.qml`, **`NetworkPopup.qml`** mit Live-Ping/Stats, IPv4+IPv6-DNS, VPN, Trennen & Kopieren)
+> - `ursaos-desktop-hyprland` **`0.1.0-113`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Omarchy-style `URSAOS`-Screensaver ohne Auto-Sperre, Launcher-Deduplizierung, `Papirus-Dark`, 2-Spalten-§3.14-SDDM & `LockScreen.qml`, schwebendes **`NetworkPopup.qml`**, responsives **`WeatherPopup.qml`** inkl. Bar-Hinweis, sowie überarbeitetes **`AboutPopup.qml`** mit `QS`/`Qt`/`Taiga`-Versionen, `Updates`-Button, gerendertem Live-GitHub-Changelog inkl. Offline-Cache & klickbaren Lizenzen/Credits)
 > - `ursaos-files` **`0.3.0-8`** (natives Taiga-§3.14-Frontend, Kontextmenü, Mehrfachauswahl, Drag & Drop, Eigenschaften, „Öffnen mit …“, Papierkorb-Verwaltung, `Papirus-Dark` `folder-teal-*` in Liste/Grid)
 > - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
 > - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM bestanden)
