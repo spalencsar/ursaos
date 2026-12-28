@@ -11,7 +11,7 @@
 > - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
 > - KDE/Plasma und `ursaos-bearhub` sind entfernt (`archive/plasma-beta3` auf GitHub); SDDM läuft über `DisplayServer=x11` + `ursaos-taiga`.
-> - Auf `macbook` (`10.10.10.160`) läuft Stand `2026-12-28` (`desktop 0.1.0-99`, `files 0.3.0-8`, `taiga-boot 0.1.0-5`, Snapshot-Boot `#82` bestanden); alle 9 Pakete sind signiert auf `repo.ursaos.dev` veröffentlicht.
+> - Auf `macbook` (`10.10.10.160`) läuft Stand `2026-12-28` (`desktop 0.1.0-114`, `files 0.3.0-8`, `taiga-boot 0.1.0-5`, Snapshot-Boot `#82` bestanden); alle 9 Pakete sind signiert auf `repo.ursaos.dev` veröffentlicht.
 
 ---
 

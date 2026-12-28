@@ -81,7 +81,7 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 ### Published
 
 - `repo.ursaos.dev` updated (`2026-12-28`): all 9 signed Taiga packages
-  including `ursaos-desktop-hyprland 0.1.0-99` and `ursaos-files 0.3.0-8`.
+  including `ursaos-desktop-hyprland 0.1.0-114` and `ursaos-files 0.3.0-8`.
 
 ## Unreleased — 2026-12-27 (package updates)
 

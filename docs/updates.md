@@ -25,5 +25,5 @@ UrsaOS Taiga stays close to Arch Linux rolling updates with minimal custom polic
 - Current published Taiga stack (2026-12-28): `ursaos-keyring 20260729-1`,
   `ursaos-paru 2.1.0-1`, `ursaos-bearwave 1.3.2-1`, `ursaos-base 0.1.1-31`,
   `ursaos-update 0.1.0-2`, `ursaos-taiga-boot 0.1.0-5`,
-  `ursaos-taiga-installer 0.3.6-1`, `ursaos-desktop-hyprland 0.1.0-113`,
+  `ursaos-taiga-installer 0.3.6-1`, `ursaos-desktop-hyprland 0.1.0-114`,
   `ursaos-files 0.3.0-8`.

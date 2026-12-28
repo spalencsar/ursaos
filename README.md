@@ -34,7 +34,7 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
-  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-113`,
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-114`,
   `ursaos-files 0.3.0-8`).
 
 ---
