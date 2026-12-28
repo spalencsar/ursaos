@@ -11,6 +11,9 @@ ShellRoot {
 
     // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "settings" | "weather"
     property string activePopup: ""
+    property bool mullvadAvailable: false
+    property bool mullvadConnected: false
+    property string mullvadLocation: ""
     property bool locked: false
     property int switcherStep: 1
     property string agentsPage: "overview"
@@ -826,6 +829,7 @@ ShellRoot {
         function toggleControl(): void { root.togglePopup("control"); }
         function toggleClock(): void { root.togglePopup("clock"); }
         function toggleWeather(): void { root.togglePopup("weather"); }
+        function toggleMullvad(): void { root.togglePopup("mullvad"); }
         function togglePower(): void { root.togglePopup("power"); }
         function lock(): void { root.activePopup = ""; root.locked = true; }
         function showScreensaver(): void { root.previewScreensaver(); }
@@ -934,7 +938,10 @@ ShellRoot {
             "echo BATS=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1);" +
             "echo MSTAT=$(LC_ALL=C playerctl status 2>/dev/null || echo none);" +
             "echo MTITLE=$(LC_ALL=C playerctl metadata title 2>/dev/null | head -n1);" +
-            "echo MARTIST=$(LC_ALL=C playerctl metadata artist 2>/dev/null | head -n1);"
+            "echo MARTIST=$(LC_ALL=C playerctl metadata artist 2>/dev/null | head -n1);" +
+            "if command -v mullvad >/dev/null; then echo MULLVAD=yes;" +
+            "echo MVSTATE=$(mullvad status 2>/dev/null | awk 'BEGIN{IGNORECASE=1} /disconnected/{print \"disconnected\"; exit} /disconnecting/{print \"disconnecting\"; exit} /connecting/{print \"connecting\"; exit} /connected/{print \"connected\"; exit} /blocked/{print \"blocked\"; exit} {print \"unknown\"; exit}');" +
+            "else echo MULLVAD=no; echo MVSTATE=missing; fi;"
         ]
         stdout: SplitParser {
             onRead: function(line) {
@@ -1004,6 +1011,11 @@ ShellRoot {
                 } else if (s.indexOf("BATS=") === 0) {
                     root.batteryCharging = (s.substring(5) === "Charging");
                     root.statusInitialized = true;
+                } else if (s.indexOf("MULLVAD=") === 0) {
+                    root.mullvadAvailable = (s.substring(8) === "yes");
+                } else if (s.indexOf("MVSTATE=") === 0) {
+                    var mvs = s.substring(8);
+                    root.mullvadConnected = (mvs === "connected");
                 }
             }
         }
@@ -1189,6 +1201,16 @@ ShellRoot {
         model: Quickshell.screens
 
         NetworkPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        MullvadPopup {
             required property var modelData
             screen: modelData
             shellRoot: root

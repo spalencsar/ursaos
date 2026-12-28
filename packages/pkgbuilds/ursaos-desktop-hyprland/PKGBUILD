@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=114
+pkgrel=115
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -78,6 +78,8 @@ package() {
 
   install -d "${pkgdir}/usr/share/ursaos/shell"
   cp -r "${startdir}/shell/." "${pkgdir}/usr/share/ursaos/shell/"
+  find "${pkgdir}/usr/share/ursaos/shell" -type d -name '__pycache__' -exec rm -rf {} +
+  find "${pkgdir}/usr/share/ursaos/shell" -name '*.pyc' -delete
   find "${pkgdir}/usr/share/ursaos/shell" -type d -exec chmod 755 {} +
   find "${pkgdir}/usr/share/ursaos/shell" -type f -exec chmod 644 {} +
 

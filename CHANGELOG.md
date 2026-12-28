@@ -5,6 +5,15 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
+## Unreleased — 2026-12-28 (Mullvad popup)
+
+### Added
+
+- **Mullvad VPN popup (`ursaos-desktop-hyprland 0.1.0-115`):** bar shield pill
+  (only if the `mullvad` CLI is present), §3.14 card with connect/disconnect
+  toggle, location search, city list (`mullvad relay list`), account login, and
+  expiry line. Talks to `mullvad-ctl.py`. Not shipped as a Mullvad package.
+
 ## v0.2.0-alpha.2 — 2026-12-28
 
 Second **UrsaOS Taiga** pre-release ISO. Installer and boot stack are unchanged

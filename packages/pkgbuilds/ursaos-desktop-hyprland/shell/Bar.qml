@@ -367,6 +367,38 @@ PanelWindow {
                 }
             }
 
+            Rectangle {
+                visible: barWindow.shellRoot.mullvadAvailable
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 32
+                radius: Theme.radiusPill
+                color: barWindow.shellRoot.activePopup === "mullvad"
+                       ? Theme.accentSoft
+                       : (mvMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                border.color: barWindow.shellRoot.activePopup === "mullvad"
+                              ? Theme.accent
+                              : (barWindow.shellRoot.mullvadConnected ? Theme.accent : Theme.border)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "shield"
+                    size: 13
+                    color: barWindow.shellRoot.mullvadConnected
+                           ? Theme.accent
+                           : (barWindow.shellRoot.activePopup === "mullvad" ? Theme.accent : Theme.textDim)
+                }
+
+                MouseArea {
+                    id: mvMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.togglePopup("mullvad")
+                }
+            }
+
             // Dedicated Network quick pill -> NetworkPopup
             Rectangle {
                 Layout.preferredHeight: 26
