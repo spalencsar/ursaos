@@ -6,10 +6,10 @@
   `[multilib]`, manual `ursaos-update`
 - [x] Signed custom package repository (`repo.ursaos.dev`) and `ursaos-keyring`
 - [x] SourceForge hosting for ISOs > 2 GiB
-- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-94`, Hyprland
+- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-99`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI,
   animated screensaver + idle lock)
-- [x] Native file manager (`ursaos-files 0.3.0-6`, dual-pane, GVfs/network,
+- [x] Native file manager (`ursaos-files 0.3.0-8`, dual-pane, GVfs/network,
   responsive tiling, context menu, multi-select, drag & drop, copy/cut/paste,
   properties, open-with, trash restore/delete/empty)
 - [x] Limine bootloader + Snapper (`snap-pac`) + `ursaos-btrfs-overlayfs`
@@ -23,8 +23,8 @@
   SourceForge)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
-- [x] Signed package repo updated 2026-12-27 (`ursaos-desktop-hyprland 0.1.0-94`,
-  `ursaos-files 0.3.0-6`)
+- [x] Signed package repo updated 2026-12-28 (`ursaos-desktop-hyprland 0.1.0-99`,
+  `ursaos-files 0.3.0-8`)
 
 ## Next
 

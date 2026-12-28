@@ -60,7 +60,7 @@ The installer never writes to its own boot medium.
 - [x] Limine `/Snapshots` OverlayFS boot and return to normal boot on
   `MacBookAir7,2` (snapshot `#82`)
 - [x] Later package updates published to `repo.ursaos.dev` (2026-12-27:
-  `ursaos-desktop-hyprland 0.1.0-94`, `ursaos-files 0.3.0-6`) — installed
+  `ursaos-desktop-hyprland 0.1.0-99`, `ursaos-files 0.3.0-8`) — installed
   systems receive them via `pacman -Syu`
 - [ ] Fresh bare-metal ISO installation test
 

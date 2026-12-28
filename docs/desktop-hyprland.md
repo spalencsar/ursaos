@@ -111,7 +111,7 @@ Zusätzlich als CLI-Werkzeuge im Paket: `ursaos-pkg-install` (`fzf` + `pacman -S
 
 ## 5. Eigenständiger Dateimanager (`packages/pkgbuilds/ursaos-files/`)
 
-- **`ursaos-files 0.3.0-6`** (`arch=('any')`, `FloatingWindow` — echtes Hyprland-Tiling-Fenster).
+- **`ursaos-files 0.3.0-8`** (`arch=('any')`, `FloatingWindow` — echtes Hyprland-Tiling-Fenster).
 - Strikt nach **`§3.14`**: dunklere Sidebar (`Theme.bg`, `1px`-Trenner), `54px`-Header mit Breadcrumbs, Suche, `[Liste|Raster]`, Split-Toggle, `+ Ordner`, Reload, rundem `×` rechtsbündig.
 - **Dual-Pane Split-View** (`F3` / `Ctrl+\`, `Tab` wechselt Fenster, `Kopieren →` / `← Kopieren`).
 - **`SYSTEM → Netzwerk`** (`network://`): `gio mount` für `smb://`/`sftp://`/`nfs://` + Live-Liste eingebundener GVfs-/CIFS-/NFS-/SSHFS-Freigaben.
