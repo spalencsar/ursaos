@@ -5,6 +5,45 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
+## Unreleased — 2026-12-28 (desktop polish)
+
+### Changed
+
+- **Omarchy-style screensaver (`ursaos-desktop-hyprland 0.1.0-95`):** replaced
+  the aurora/wallpaper/clock overlay in `Screensaver.qml` with a pure-QML
+  `Canvas` Terminal-Text-Effects animation on a dark `Theme.bg` backdrop showing
+  the solid 48×5 `URSAOS` block logo cycling through `rain`, `decrypt`, `beams`,
+  `sweep`, `waves`, and `middleout`. Any key, click, wheel, or real pointer
+  movement dismisses immediately.
+- **Decoupled auto-lock (`ursaos-desktop-hyprland 0.1.0-95`):** default
+  `lockTimeout` changed from `300` s to `0` (off) so the screensaver never
+  locks the screen automatically. Auto-lock remains optional in Settings →
+  Screensaver; `Super+L` still locks at any time.
+- **Taiga icon theme (`ursaos-desktop-hyprland 0.1.0-98`):** added
+  `papirus-icon-theme` as a dependency and set `Papirus-Dark` as default across
+  `QS_ICON_THEME`, `QT_ICON_THEME`, GTK 3/4, and `gsettings`.
+- **File manager icons (`ursaos-files 0.3.0-8`):** list and grid views now
+  load `Papirus-Dark` file icons and **`folder-teal-*`** folder icons
+  (`#12806a`/`#16a085`, matching Taiga `#5db89e`) with `Icon.qml` fallback.
+  The left sidebar, toolbar, and dialogs remain monochrome (`Icon.qml`).
+- **SDDM login & LockScreen (`ursaos-desktop-hyprland 0.1.0-99`):** redesigned
+  `sddm/theme/Main.qml` and `shell/LockScreen.qml` as matching 2-column §3.14
+  Taiga cards (`radius: 18`, `Theme.bgGlass`, compact `Fira Code` clock, flat
+  password field with inline `→` submit button). `LockScreen.qml` now follows
+  reactive `Theme.*` tokens and `shellRoot.wallpaperPath`.
+
+### Fixed
+
+- **Launcher deduplication (`ursaos-desktop-hyprland 0.1.0-96`):** added
+  `dedupeApps()` in `Launcher.qml` to prevent duplicate app entries (e.g.
+  multiple `Dateien` items), preferring `ursaos-*` IDs and filtering legacy
+  `omarchyfiles`.
+
+### Published
+
+- `repo.ursaos.dev` updated (`2026-12-28`): all 9 signed Taiga packages
+  including `ursaos-desktop-hyprland 0.1.0-99` and `ursaos-files 0.3.0-8`.
+
 ## Unreleased — 2026-12-27 (package updates)
 
 ### Added
