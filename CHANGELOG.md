@@ -87,6 +87,11 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
 - `repo.ursaos.dev` updated (`2026-12-28`): all 9 signed Taiga packages
   including `ursaos-desktop-hyprland 0.1.0-114` and `ursaos-files 0.3.0-8`.
 
+### Verified
+
+- Offline UEFI VM **LUKS2** install of this ISO passed: Limine → unlock → SDDM
+  Taiga (`ursa` / Hyprland, `ursaos-desktop-hyprland 0.1.0-114`).
+
 ### ISO & Checksum
 
 - **Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) *(2.8 GiB ISO; exceeds GitHub's 2 GiB asset limit)*
