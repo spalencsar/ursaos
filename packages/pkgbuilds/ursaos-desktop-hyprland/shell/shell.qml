@@ -14,6 +14,8 @@ ShellRoot {
     property bool mullvadAvailable: false
     property bool mullvadConnected: false
     property string mullvadLocation: ""
+    property bool opnsenseInstalled: false
+    property string opnsenseState: "unconfigured"
     property bool locked: false
     property int switcherStep: 1
     property string agentsPage: "overview"
@@ -830,6 +832,7 @@ ShellRoot {
         function toggleClock(): void { root.togglePopup("clock"); }
         function toggleWeather(): void { root.togglePopup("weather"); }
         function toggleMullvad(): void { root.togglePopup("mullvad"); }
+        function toggleOpnsense(): void { if (root.opnsenseInstalled) root.togglePopup("opnsense"); }
         function togglePower(): void { root.togglePopup("power"); }
         function lock(): void { root.activePopup = ""; root.locked = true; }
         function showScreensaver(): void { root.previewScreensaver(); }
@@ -941,7 +944,8 @@ ShellRoot {
             "echo MARTIST=$(LC_ALL=C playerctl metadata artist 2>/dev/null | head -n1);" +
             "if command -v mullvad >/dev/null; then echo MULLVAD=yes;" +
             "echo MVSTATE=$(mullvad status 2>/dev/null | awk 'BEGIN{IGNORECASE=1} /disconnected/{print \"disconnected\"; exit} /disconnecting/{print \"disconnecting\"; exit} /connecting/{print \"connecting\"; exit} /connected/{print \"connected\"; exit} /blocked/{print \"blocked\"; exit} {print \"unknown\"; exit}');" +
-            "else echo MULLVAD=no; echo MVSTATE=missing; fi;"
+            "else echo MULLVAD=no; echo MVSTATE=missing; fi;" +
+            "if [ -f /usr/share/ursaos/opnsense/OpnsensePopup.qml ]; then echo OPNSENSE=yes; else echo OPNSENSE=no; fi;"
         ]
         stdout: SplitParser {
             onRead: function(line) {
@@ -1016,6 +1020,8 @@ ShellRoot {
                 } else if (s.indexOf("MVSTATE=") === 0) {
                     var mvs = s.substring(8);
                     root.mullvadConnected = (mvs === "connected");
+                } else if (s.indexOf("OPNSENSE=") === 0) {
+                    root.opnsenseInstalled = (s.substring(9) === "yes");
                 }
             }
         }
@@ -1214,6 +1220,26 @@ ShellRoot {
             required property var modelData
             screen: modelData
             shellRoot: root
+        }
+    }
+
+    // Optional package hook: ursaos-opnsense (not installed by default)
+    Variants {
+        model: root.opnsenseInstalled ? Quickshell.screens : []
+
+        Loader {
+            id: opnsenseLoader
+            required property var modelData
+            active: root.opnsenseInstalled
+            Component.onCompleted: {
+                if (active) {
+                    setSource("file:///usr/share/ursaos/opnsense/OpnsensePopup.qml", {
+                        screen: opnsenseLoader.modelData,
+                        shellRoot: root,
+                        theme: Theme
+                    });
+                }
+            }
         }
     }
 

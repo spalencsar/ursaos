@@ -37,6 +37,41 @@ from alpha.1; the image now ships `ursaos-desktop-hyprland 0.1.0-114` and
   sidebar places, `Open with …` dialog, properties dialog, duplicate/new
   file, internal clipboard (`wl-clipboard` dependency), trash confirmation
   and full trash management (restore, delete permanently, empty trash).
+- **Optional `ursaos-opnsense` package (`0.1.0-9`) + `firewall` icon + `otf-font-awesome` (`ursaos-desktop-hyprland 0.1.0-125`):**
+  added an optional, not-installed-by-default OPNsense firewall status board
+  package (inspired by `CyberZenSec/omarchy-opnsense`, MIT): strictly read-only
+  GET API helper (`opnsense-ctl.py`) with TLS certificate SHA-256 fingerprint
+  pinning (plus explicit `http://` support when configured) aligned to OPNsense
+  26.7 APIs (`/api/diagnostics/activity/getActivity`, `system_information`,
+  `system_resources`, `interfacesInfo`, `getInterfaceStatistics`, `getArp`,
+  `searchRule`, `pf_states`, `gateway/status`, `firmware/status`,
+  `firewall/log?limit=50`). Uses XDG plugin paths
+  (`~/.config/ursaos/plugins/opnsense/config.json`, mode `0600`, and
+  `~/.local/state/ursaos/plugins/opnsense/rates.json`, plus
+  `config.json.example`). Distinct single-view status board: WAN-IP + live
+  RX/TX, 8-metric grid (`CPU`, `RAM`, `UPTIME`, `INTERFACES`, `GERÄTE`,
+  `REGELN`, `STATES` with limit, `FIRMWARE`), gateways with explicit `up`/`down`
+  status (hiding `~`/`-` delay/loss placeholders), firmware update badge, inline
+  recent firewall log with rule labels, and clean Settings UX (summary card +
+  `Verbindung ändern`/`Entfernen`). Loaded dynamically via `Loader.setSource`
+  sharing the live `Theme` singleton, with initial `reveal` / fetch handled in
+  `Component.onCompleted`, a dedicated `firewall` brick-wall vector icon in
+  `Icon.qml` (keeping `shield` unique to Mullvad), and `otf-font-awesome`
+  added locally to `ursaos-desktop-hyprland` dependencies. Verified live on
+  `macbook` (`10.10.10.161`) against `https://10.10.10.1:8071` via `grim`.
+- **Store `UrsaOS Apps` tab (`ursaos-desktop-hyprland 0.1.0-122`):** added a
+  dedicated **`UrsaOS Apps`** source at the top of `Packages.qml` (`pacman -Sl ursaos`)
+  so all packages from the signed `[ursaos]` repo (incl. `ursaos-bearwave`,
+  `ursaos-files`, `ursaos-desktop-hyprland`, etc.) can be browsed, searched,
+  installed, or removed in one place without maintaining a hardcoded list.
+- **Taiga `MullvadPopup.qml` redesign (`ursaos-desktop-hyprland 0.1.0-121`):**
+  rebuilt as a tabbed floating Taiga card (`Übersicht`, `Standorte`, `Konto`)
+  matching live `Theme.*` palettes (`taiga`, `polar`, `obsidian`, `nordic`):
+  added a quiet `Canvas` world map with real `(lat, lon)` relay markers parsed
+  from `mullvad relay list` (click a dot to connect, active city ring),
+  flush-right tunnel toggle, single-click location picker, and account
+  login/logout (`cmd_logout` in `mullvad-ctl.py`). Dropped duplicate expiry
+  and CLI warning boxes.
 - **Keyboard backlight & OSD (`ursaos-desktop-hyprland 0.1.0-114`):** added
   `*kbd_backlight*` udev rule (`90-ursaos-backlight.rules`, `video` group),
   `XF86KbdBrightnessUp` / `XF86KbdBrightnessDown` keybinds in `hyprland.lua`,

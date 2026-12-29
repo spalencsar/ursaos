@@ -20,6 +20,7 @@ ALL_PKGS=(
   ursaos-taiga-installer
   ursaos-desktop-hyprland
   ursaos-files
+  ursaos-opnsense
 )
 
 die() { echo "error: $*" >&2; exit 1; }

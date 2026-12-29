@@ -399,6 +399,41 @@ PanelWindow {
                 }
             }
 
+            // Optional package pill -> OpnsensePopup (ursaos-opnsense)
+            Rectangle {
+                visible: barWindow.shellRoot.opnsenseInstalled
+                Layout.preferredHeight: 26
+                Layout.preferredWidth: 32
+                radius: Theme.radiusPill
+                color: barWindow.shellRoot.activePopup === "opnsense"
+                       ? Theme.accentSoft
+                       : (opnMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                border.color: barWindow.shellRoot.activePopup === "opnsense"
+                              ? Theme.accent
+                              : (barWindow.shellRoot.opnsenseState === "ok" ? Theme.accent : (barWindow.shellRoot.opnsenseState === "warning" ? Theme.gold : Theme.border))
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "firewall"
+                    size: 13
+                    color: barWindow.shellRoot.opnsenseState === "ok"
+                           ? Theme.accent
+                           : (barWindow.shellRoot.opnsenseState === "warning"
+                              ? Theme.gold
+                              : (barWindow.shellRoot.activePopup === "opnsense" ? Theme.accent : Theme.textDim))
+                }
+
+                MouseArea {
+                    id: opnMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.togglePopup("opnsense")
+                }
+            }
+
             // Dedicated Network quick pill -> NetworkPopup
             Rectangle {
                 Layout.preferredHeight: 26

@@ -40,6 +40,7 @@ PanelWindow {
     property string pkgbuildText: ""
 
     function sourceTitle(src) {
+        if (src === "ursaos") return "UrsaOS Apps";
         if (src === "aur") return "AUR (Paru)";
         if (src === "flatpak") return "Flatpak";
         if (src === "installed") return "Installierte Pakete";
@@ -47,6 +48,7 @@ PanelWindow {
     }
 
     function sourceSub(src) {
+        if (src === "ursaos") return "Eigene Pakete aus dem signierten [ursaos]-Repository (z. B. BearWave, Files & Tools)";
         if (src === "aur") return "Benutzergepflegt (nicht offiziell unterstützt) · niemals als root";
         if (src === "flatpak") return "Flatpak / Flathub Anwendungen (Sandbox)";
         if (src === "installed") return "Lokal installierte Pakete durchsuchen oder entfernen";
@@ -178,6 +180,8 @@ PanelWindow {
             "    print(json.dumps({'total': len(rows), 'items': rows[:80]})); sys.exit(0)\n" +
             "if src == 'installed':\n" +
             "    cmd = ['pacman', '-Q']\n" +
+            "elif src == 'ursaos':\n" +
+            "    cmd = ['pacman', '-Sl', 'ursaos']\n" +
             "elif src == 'aur':\n" +
             "    if not shutil.which('paru'):\n" +
             "        print(json.dumps({'total': 0, 'items': [], 'error': 'paru missing'})); sys.exit(0)\n" +
@@ -357,6 +361,7 @@ PanelWindow {
 
                         Repeater {
                             model: [
+                                { id: "ursaos", label: "UrsaOS Apps", icon: "command" },
                                 { id: "official", label: "Offiziell (Pacman)", icon: "shield" },
                                 { id: "aur", label: "AUR (Paru)", icon: "globe" },
                                 { id: "flatpak", label: "Flatpak", icon: "grid" },

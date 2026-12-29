@@ -83,7 +83,12 @@ PanelWindow {
     property string sysHost: "—"
     property string sysUpdatesText: "Noch nicht geprüft"
     property bool sysCheckingUpdates: false
-    property var wallpaperList: ["/usr/share/ursaos/shell/wallpaper/taiga.png"]
+    property var wallpaperList: [
+        "/usr/share/ursaos/shell/wallpaper/taiga.png",
+        "/usr/share/ursaos/shell/wallpaper/polar.png",
+        "/usr/share/ursaos/shell/wallpaper/obsidian.png",
+        "/usr/share/ursaos/shell/wallpaper/nordic.png"
+    ]
     property string navQuery: ""
     property int hyprGaps: 6
     property string tzName: "Europe/Berlin"
@@ -662,8 +667,17 @@ PanelWindow {
         command: [
             "python3", "-c",
             "import glob, json, os\n" +
-            "res = ['/usr/share/ursaos/shell/wallpaper/taiga.png']\n" +
-            "seen = set(res)\n" +
+            "bundled = '/usr/share/ursaos/shell/wallpaper'\n" +
+            "res = []\n" +
+            "seen = set()\n" +
+            "preferred = os.path.join(bundled, 'taiga.png')\n" +
+            "if os.path.isfile(preferred):\n" +
+            "    res.append(preferred); seen.add(preferred)\n" +
+            "if os.path.isdir(bundled):\n" +
+            "    for ext in ('*.png', '*.jpg', '*.jpeg', '*.webp'):\n" +
+            "        for f in sorted(glob.glob(os.path.join(bundled, ext))):\n" +
+            "            if f not in seen:\n" +
+            "                seen.add(f); res.append(f)\n" +
             "for d in (os.path.expanduser('~/.local/share/wallpapers'), os.path.expanduser('~/Bilder'), os.path.expanduser('~/Pictures'), '/usr/share/ursaos/wallpapers'):\n" +
             "    if not os.path.isdir(d): continue\n" +
             "    for ext in ('*.png', '*.jpg', '*.jpeg', '*.webp'):\n" +

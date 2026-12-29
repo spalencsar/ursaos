@@ -130,6 +130,8 @@ Image {
             return '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>';
         case "shield":
             return '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>';
+        case "firewall":
+            return '<rect width="18" height="16" x="3" y="4" rx="2"/><path d="M3 9.33h18"/><path d="M3 14.66h18"/><path d="M12 4v5.33"/><path d="M8 9.33v5.33"/><path d="M16 9.33v5.33"/><path d="M12 14.66V20"/>';
         case "monitor":
             return '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>';
         case "keyboard":

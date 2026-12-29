@@ -1,0 +1,39 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-opnsense
+pkgver=0.1.0
+pkgrel=9
+pkgdesc='Optional OPNsense firewall status bar widget & popup for UrsaOS Taiga'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  python
+  quickshell
+  ursaos-desktop-hyprland
+)
+
+package() {
+  install -d "${pkgdir}/usr/share/ursaos/opnsense"
+  install -Dm755 "${startdir}/opnsense-ctl.py" \
+    "${pkgdir}/usr/share/ursaos/opnsense/opnsense-ctl.py"
+  install -Dm644 "${startdir}/OpnsensePopup.qml" \
+    "${pkgdir}/usr/share/ursaos/opnsense/OpnsensePopup.qml"
+  install -Dm644 "${startdir}/config.json.example" \
+    "${pkgdir}/usr/share/doc/${pkgname}/config.json.example"
+
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/doc/${pkgname}/README.md" << 'EOF'
+# UrsaOS OPNsense (`ursaos-opnsense`)
+
+Optional read-only OPNsense firewall status board plugin for UrsaOS Taiga.
+Inspired by [CyberZenSec/omarchy-opnsense](https://github.com/CyberZenSec/omarchy-opnsense) (MIT).
+
+- Strictly read-only GET API calls to fixed OPNsense endpoints.
+- Explicit TLS certificate SHA-256 fingerprint pinning.
+- Config: `~/.config/ursaos/plugins/opnsense/config.json` (`0600`).
+- Runtime state/rates: `~/.local/state/ursaos/plugins/opnsense/rates.json`.
+- Example config: `/usr/share/doc/ursaos-opnsense/config.json.example`.
+- Zero background polling while the popup is closed.
+
+Restart Quickshell (or log out/in) after installing so the optional bar icon loads.
+EOF
+}

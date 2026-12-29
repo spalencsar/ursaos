@@ -216,7 +216,9 @@ def cmd_relays() -> dict:
     country = ""
     country_code = ""
     country_re = re.compile(r"^(\S.+?)\s+\(([a-z]{2})\)")
-    city_re = re.compile(r"^[\t ]+(\S.+?)\s+\(([a-z]{3})\)")
+    city_re = re.compile(
+        r"^[\t ]+(\S.+?)\s+\(([a-z]{3})\)(?:\s*@\s*([0-9.]+)°([NS]),\s*([0-9.]+)°([EW]))?"
+    )
     seen: set[tuple[str, str]] = set()
     for line in out.splitlines():
         if not line.strip():
@@ -236,15 +238,22 @@ def cmd_relays() -> dict:
             if key in seen:
                 continue
             seen.add(key)
-            cities.append(
-                {
-                    "country": country,
-                    "countryCode": country_code,
-                    "city": city,
-                    "cityCode": city_code,
-                    "label": f"{city}, {country}",
-                }
-            )
+            lat = None
+            lon = None
+            if sm.group(3) and sm.group(4) and sm.group(5) and sm.group(6):
+                lat = float(sm.group(3)) * (-1.0 if sm.group(4) == "S" else 1.0)
+                lon = float(sm.group(5)) * (-1.0 if sm.group(6) == "W" else 1.0)
+            entry: dict = {
+                "country": country,
+                "countryCode": country_code,
+                "city": city,
+                "cityCode": city_code,
+                "label": f"{city}, {country}",
+            }
+            if lat is not None and lon is not None:
+                entry["lat"] = lat
+                entry["lon"] = lon
+            cities.append(entry)
     return {"ok": True, "cities": cities, "error": ""}
 
 
@@ -276,6 +285,11 @@ def cmd_login(account: str) -> dict:
     return {"ok": code == 0, "error": (err or out).strip() if code else ""}
 
 
+def cmd_logout() -> dict:
+    code, out, err = run(["account", "logout"], timeout=20)
+    return {"ok": code == 0, "error": (err or out).strip() if code else ""}
+
+
 def main() -> int:
     argv = sys.argv[1:]
     action = argv[0] if argv else "status"
@@ -300,6 +314,8 @@ def main() -> int:
             emit({"ok": False, "error": "account required"})
             return 1
         emit(cmd_login(account))
+    elif action == "logout":
+        emit(cmd_logout())
     else:
         emit({"ok": False, "error": f"unknown action {action}"})
         return 1
