@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ge 1 && -n "${1:-}" ]]; then
+  target="$1"
+  target="${target#file://}"
+  if [[ -e "$target" ]]; then
+    export URSAOS_ARCHIVE_FILE="$(realpath "$target" 2>/dev/null || printf '%s' "$target")"
+  fi
+fi
+
+export QS_ICON_THEME="${QS_ICON_THEME:-Papirus-Dark}"
+export QT_ICON_THEME="${QT_ICON_THEME:-Papirus-Dark}"
+
+exec quickshell -p /usr/share/ursaos/archive

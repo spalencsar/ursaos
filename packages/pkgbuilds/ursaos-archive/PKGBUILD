@@ -1,0 +1,35 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-archive
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='UrsaOS Archive — lightweight Taiga archive manager'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  quickshell
+  libarchive
+  python
+  xdg-utils
+  inter-font
+  ttf-fira-code
+)
+optdepends=(
+  '7zip: extended .7z and encrypted archive support'
+  'unrar: fallback for encrypted/legacy .rar archives'
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-archive" \
+    "${pkgdir}/usr/bin/ursaos-archive"
+  install -Dm644 "${startdir}/ursaos-archive.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-archive.desktop"
+
+  install -d "${pkgdir}/usr/share/ursaos/archive"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/archive/"
+  find "${pkgdir}/usr/share/ursaos/archive" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/archive" -type f -exec chmod 644 {} +
+  chmod 755 "${pkgdir}/usr/share/ursaos/archive/archive_helper.py"
+}

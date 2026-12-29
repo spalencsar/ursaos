@@ -1,0 +1,28 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-media
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='UrsaOS Medien — lightweight mpv media player with Taiga theme'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  mpv
+  python
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-media" \
+    "${pkgdir}/usr/bin/ursaos-media"
+  install -Dm644 "${startdir}/ursaos-media.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-media.desktop"
+
+  install -d "${pkgdir}/usr/share/ursaos/media"
+  cp -r "${startdir}/config/." "${pkgdir}/usr/share/ursaos/media/"
+  find "${pkgdir}/usr/share/ursaos/media" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/media" -type f -exec chmod 644 {} +
+}

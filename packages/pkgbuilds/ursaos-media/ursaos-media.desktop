@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Medien
+Name[en]=Media Player
+Comment=Schlanker Audio- und Video-Player für UrsaOS Taiga
+Comment[en]=Lightweight audio and video player for UrsaOS Taiga
+Exec=ursaos-media %U
+Icon=multimedia-video-player
+Terminal=false
+Type=Application
+Categories=AudioVideo;Player;Video;Audio;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/wav;audio/mp4;audio/aac;
+StartupWMClass=ursaos-media

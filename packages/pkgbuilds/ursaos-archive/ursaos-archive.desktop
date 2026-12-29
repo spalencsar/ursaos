@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Archive
+Name[en]=Archives
+Comment=Schlanker Archiv-Manager für UrsaOS Taiga
+Comment[en]=Lightweight archive manager for UrsaOS Taiga
+Exec=ursaos-archive %U
+Icon=package-x-generic
+Terminal=false
+Type=Application
+Categories=Utility;Archiving;Compression;
+MimeType=application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-zstd-compressed-tar;application/x-bzip-compressed-tar;application/x-7z-compressed;application/vnd.rar;application/x-rar;application/x-iso9660-image;
+StartupWMClass=ursaos-archive

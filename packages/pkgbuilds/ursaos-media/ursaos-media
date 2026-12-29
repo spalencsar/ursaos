@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# UrsaOS Medien — mpv launcher synced live with ~/.config/ursaos/theme.json.
+set -euo pipefail
+
+# Read active Taiga palette & font from ~/.config/ursaos/theme.json
+read_theme() {
+  python3 - <<'PY'
+import json, os
+PALETTES = {
+    "taiga":    ("#101514", "#edf1ee", "#5db89e"),
+    "polar":    ("#0f141c", "#eef3f8", "#64b5d6"),
+    "obsidian": ("#141210", "#f4f0eb", "#d4896a"),
+    "nordic":   ("#181d24", "#eef1f6", "#88c0d0"),
+}
+tid, font = "taiga", "Inter"
+try:
+    with open(os.path.expanduser("~/.config/ursaos/theme.json")) as f:
+        d = json.load(f)
+    if d.get("theme") in PALETTES:
+        tid = d["theme"]
+    if d.get("fontSans"):
+        font = d["fontSans"]
+except Exception:
+    pass
+bg, fg, acc = PALETTES[tid]
+print(f"{bg}\t{fg}\t{acc}\t{font}")
+PY
+}
+
+IFS=$'\t' read -r BG FG ACC FONT < <(read_theme)
+
+MPV_ARGS=(
+  --config-dir=/usr/share/ursaos/media
+  --background-color="${BG}"
+  --osd-font="${FONT}"
+  --osd-color="${FG}"
+  --osd-border-color="${BG}"
+  --sub-font="${FONT}"
+  --sub-color="${FG}"
+  --script-opts-append="osc-boxalpha=55"
+  --wayland-app-id=ursaos-media
+  --force-window=yes
+)
+
+if [[ $# -eq 0 ]]; then
+  exec mpv "${MPV_ARGS[@]}" --idle=yes
+fi
+
+# Strip file:// prefix on single/multi file arguments
+FILES=()
+for arg in "$@"; do
+  arg="${arg#file://}"
+  if [[ -e "$arg" ]]; then
+    FILES+=("$(realpath "$arg" 2>/dev/null || printf '%s' "$arg")")
+  else
+    FILES+=("$arg")
+  fi
+done
+
+# If opening a single local file, build a sibling folder playlist automatically
+if [[ ${#FILES[@]} -eq 1 && -f "${FILES[0]}" ]]; then
+  mapfile -d '' PL < <(python3 - "${FILES[0]}" <<'PY'
+import os, sys
+VIDEO = {'.mp4', '.mkv', '.webm', '.mov', '.avi', '.m4v', '.wmv', '.flv', '.ogv', '.ts'}
+AUDIO = {'.mp3', '.flac', '.opus', '.ogg', '.wav', '.m4a', '.aac', '.wma'}
+target = sys.argv[1]
+ext = os.path.splitext(target)[1].lower()
+group = VIDEO if ext in VIDEO else (AUDIO if ext in AUDIO else VIDEO | AUDIO)
+folder = os.path.dirname(target)
+items = []
+for name in sorted(os.listdir(folder), key=lambda s: s.lower()):
+    full = os.path.join(folder, name)
+    if os.path.isfile(full) and os.path.splitext(name)[1].lower() in group:
+        items.append(full)
+if target not in items:
+    items = [target]
+idx = items.index(target)
+sys.stdout.write(str(idx) + "\0")
+for it in items:
+    sys.stdout.write(it + "\0")
+PY
+  )
+  START_IDX="${PL[0]}"
+  unset 'PL[0]'
+  exec mpv "${MPV_ARGS[@]}" --playlist-start="${START_IDX}" "${PL[@]}"
+fi
+
+exec mpv "${MPV_ARGS[@]}" "${FILES[@]}"

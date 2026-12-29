@@ -1,0 +1,30 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-pdf
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='UrsaOS PDF — lightweight Taiga PDF viewer'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  quickshell
+  poppler
+  python
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-pdf" \
+    "${pkgdir}/usr/bin/ursaos-pdf"
+  install -Dm644 "${startdir}/ursaos-pdf.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-pdf.desktop"
+
+  install -d "${pkgdir}/usr/share/ursaos/pdf"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/pdf/"
+  find "${pkgdir}/usr/share/ursaos/pdf" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/pdf" -type f -exec chmod 644 {} +
+  chmod 755 "${pkgdir}/usr/share/ursaos/pdf/pdf_helper.py"
+}

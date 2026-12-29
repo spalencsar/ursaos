@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=PDF
+Name[en]=PDF Viewer
+Comment=Schlanker PDF-Viewer für UrsaOS Taiga
+Comment[en]=Lightweight PDF viewer for UrsaOS Taiga
+Exec=ursaos-pdf %U
+Icon=application-pdf
+Terminal=false
+Type=Application
+Categories=Office;Viewer;
+MimeType=application/pdf;
+StartupWMClass=ursaos-pdf

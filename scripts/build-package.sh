@@ -22,6 +22,9 @@ ALL_PKGS=(
   ursaos-files
   ursaos-view
   ursaos-edit
+  ursaos-archive
+  ursaos-pdf
+  ursaos-media
   ursaos-opnsense
 )
 

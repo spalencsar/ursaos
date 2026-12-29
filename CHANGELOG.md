@@ -9,6 +9,32 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`ursaos-media 0.1.0-2` (Taiga media player):** lightweight `mpv`-based
+  audio & video player (`ursaos-media` + `ursaos-media.desktop` for
+  `video/*`/`audio/*`). Reads live palette & font from
+  `~/.config/ursaos/theme.json`, builds sibling folder playlists
+  automatically, uses isolated `--config-dir=/usr/share/ursaos/media`, slim
+  `osc` (`slimbox`), `hwdec=auto-safe`, `keep-open=yes`, German shortcuts, and
+  `taiga-ui.lua` playlist/loop OSD helper.
+- **`ursaos-pdf 0.1.0-2` (Taiga PDF viewer):** new lightweight native
+  Quickshell `FloatingWindow` PDF reader (`ursaos-pdf` + `ursaos-pdf.desktop`
+  for `application/pdf`). Uses `poppler` (`pdfinfo`, `pdftoppm`, `pdftotext`
+  via `pdf_helper.py` with `/tmp/ursaos-pdf-cache` caching). Features
+  fit-to-window default (`Passend`), manual zoom (`+`/`-`/`0`), page navigation
+  (`←`/`→`/`PgUp`/`PgDown`), collapsible page sidebar, full-text search
+  (`Ctrl+F`) with highlighted hit pages, 90° rotation (`R`), fullscreen (`F`),
+  inline open modal (`Ctrl+O`), hover tooltips on all toolbar icons, status
+  bar metadata, and live sync with `~/.config/ursaos/theme.json` + `hyprbars`.
+- **`ursaos-archive 0.1.0-2` (Taiga archive manager):** new lightweight native
+  Quickshell `FloatingWindow` archive manager (`ursaos-archive` +
+  `ursaos-archive.desktop` for `.zip`, `.tar.*`, `.tar.zst`, `.7z`, `.rar`,
+  `.iso`). Uses `bsdtar` (`libarchive`) with optional `7z`/`unrar` fallback
+  (`archive_helper.py` reading JSON requests via stdin so passwords never
+  appear in argv/ps/logs). Features folder navigation, search filter, checkbox
+  multi-select, extract all/selected, create `.tar.zst`/`.zip`, double-click
+  preview via `xdg-open`, path-traversal protection, masked in-memory password
+  modal, hover tooltips on all toolbar icons, and live sync with
+  `~/.config/ursaos/theme.json` + `hyprbars` floating mode.
 - **`ursaos-edit 0.1.0-2` (Taiga text & Markdown editor):** new lightweight
   native Quickshell `FloatingWindow` editor (`ursaos-edit` +
   `ursaos-edit.desktop` for `text/plain`, `text/markdown`, Lua, JSON, TOML,
