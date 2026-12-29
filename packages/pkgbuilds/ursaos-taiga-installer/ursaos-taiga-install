@@ -830,6 +830,7 @@ def run_install_animated(disk_info: dict, encrypted: bool, luks_password: str,
                 "usr/local/bin/choose-mirror",
                 "root/.automated_script.sh",
                 "root/.zlogin",
+                "etc/motd",
             ):
                 (TARGET / path).unlink(missing_ok=True)
             (TARGET / "etc/resolv.conf").unlink(missing_ok=True)

@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=146
+pkgrel=147
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -55,6 +55,8 @@ package() {
   install -d "${pkgdir}/usr/share/ursaos/taiga-terminal"
   install -Dm644 "${startdir}/terminal/kitty.conf" \
     "${pkgdir}/usr/share/ursaos/taiga-terminal/kitty.conf"
+  install -Dm644 "${startdir}/terminal/kitty.conf" \
+    "${pkgdir}/etc/skel/.config/kitty/kitty.conf"
   install -Dm644 "${startdir}/terminal/starship.toml" \
     "${pkgdir}/usr/share/ursaos/taiga-terminal/starship.toml"
   install -Dm644 "${startdir}/terminal/fastfetch.jsonc" \

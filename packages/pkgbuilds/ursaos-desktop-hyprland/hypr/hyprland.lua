@@ -36,6 +36,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("sh -c 'if [ ! -f \"$HOME/.local/state/ursaos/taiga-terminal.done\" ]; then /usr/bin/ursaos-apply-taiga-terminal && mkdir -p \"$HOME/.local/state/ursaos\" && touch \"$HOME/.local/state/ursaos/taiga-terminal.done\"; fi'")
     hl.exec_cmd("quickshell -p /usr/share/ursaos/shell")
 end)
 
