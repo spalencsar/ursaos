@@ -415,7 +415,7 @@ FloatingWindow {
         radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
-        border.width: 1
+        border.width: (popup.shellRoot.windowMode === "floating" && popup.shellRoot.hyprbarsInstalled) ? 0 : 1
         clip: true
         opacity: popup.reveal
 
@@ -726,6 +726,7 @@ FloatingWindow {
                         }
 
                         Rectangle {
+                            visible: !(popup.shellRoot.windowMode === "floating" && popup.shellRoot.hyprbarsInstalled)
                             width: 26; height: 26; radius: 13
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 13; color: Theme.textMuted }

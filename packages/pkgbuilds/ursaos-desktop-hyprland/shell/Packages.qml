@@ -426,7 +426,7 @@ FloatingWindow {
         radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
-        border.width: 1
+        border.width: (win.shellRoot.windowMode === "floating" && win.shellRoot.hyprbarsInstalled) ? 0 : 1
         clip: true
         opacity: win.reveal
 
@@ -649,6 +649,7 @@ FloatingWindow {
                         }
 
                         Rectangle {
+                            visible: !(win.shellRoot.windowMode === "floating" && win.shellRoot.hyprbarsInstalled)
                             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }

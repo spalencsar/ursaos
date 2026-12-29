@@ -62,6 +62,27 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   opens the Store directly on the `Updates` tab. Runs a lightweight read-only
   check (`checkupdates` / `pacman -Qu`, `paru -Qua`, `flatpak remote-ls --updates`)
   shortly after login and every 30 minutes.
+### Added
+
+- **Window mode switcher + `hyprbars` floating titlebars (`ursaos-desktop-hyprland 0.1.0-143`):**
+  added a **`Fenstermodus (Hyprland)`** selector in *Einstellungen → Erscheinungsbild*
+  switching between **Tiling** (`general.layout = 'dwindle'`), **Scrolling**
+  (`general.layout = 'scrolling'`, native in Hyprland `0.57.2`), and **Floating**
+  (`hl.window_rule` defaulting new windows to `float = true, center = true`).
+  Unified `applyHyprSettings()` in `shell.qml` so gaps, monitors, input,
+  rounding, and `windowMode` persist cleanly in
+  `~/.config/ursaos/hypr-settings.json` and `~/.config/hypr/ursaos-user.lua`
+  with `hyprctl reload`, and immediately toggles **already-open** windows
+  between floating and tiled (keeping `Über UrsaOS` and `Taschenrechner`
+  floating). When `/usr/lib/libhyprbars.so` (`hyprland-plugin-hyprbars`) is
+  installed, Floating mode automatically enables themed titlebars (using live
+  `Theme.bg` updated on `setTheme()`, `bar_title_enabled = false` so app
+  sidebars keep their own icon+title cleanly with zero duplication), mouse-drag
+  (no `Super` needed), double-click maximize, and crisp `◫` / `□` / `✕` buttons
+  (`Noto Sans Symbols 2`, `size = 22`) across all apps while hiding the
+  duplicate inner `×` and outer `card` border seam in UrsaOS `FloatingWindow`
+  apps. Verified live on `macbook` (`10.10.10.161`) via `hyprctl plugin list`,
+  `hyprctl configerrors` (empty), and `grim`.
 - **Store `Updates` tab + inline update badges (`ursaos-desktop-hyprland 0.1.0-128`):**
   added a BearHub-inspired **`Updates`** source at the top of `Packages.qml`
   with live count badge and updates-first routing when pending updates exist.
