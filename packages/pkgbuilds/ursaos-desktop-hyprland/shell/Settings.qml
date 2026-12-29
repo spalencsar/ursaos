@@ -134,6 +134,7 @@ FloatingWindow {
         { keys: "Super + W", desc: "Aktives Fenster schließen" },
         { keys: "Super + F", desc: "Vollbild umschalten" },
         { keys: "Super + V", desc: "Floating umschalten" },
+        { keys: "Super + M", desc: "Fenstermodus wechseln (Tiling / Scrolling / Floating)" },
         { keys: "Super + J", desc: "Split-Ausrichtung drehen" },
         { keys: "Super + 1–5", desc: "Arbeitsbereich wechseln" },
         { keys: "Super + Shift + 1–5", desc: "Fenster auf Arbeitsbereich verschieben" },

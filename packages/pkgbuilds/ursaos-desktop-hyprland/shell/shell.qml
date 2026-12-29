@@ -179,6 +179,15 @@ ShellRoot {
         root.applyHyprSettings({ windowMode: m });
     }
 
+    function cycleWindowMode() {
+        var order = ["tiling", "scrolling", "floating"];
+        var labels = { tiling: "Tiling", scrolling: "Scrolling", floating: "Floating" };
+        var idx = order.indexOf(root.windowMode);
+        var next = order[(idx + 1) % order.length];
+        root.setWindowMode(next);
+        root.triggerOsd("mode", "Fenstermodus: " + labels[next], 100, false);
+    }
+
     function setSyncWallpaperWithTheme(enabled) {
         root.syncWallpaperWithTheme = Boolean(enabled);
         root.saveThemeConfig();
@@ -985,6 +994,7 @@ ShellRoot {
         target: "ursaos"
         function toggleAbout(): void { root.togglePopup("about"); }
         function toggleSettings(): void { root.togglePopup("settings"); }
+        function cycleWindowMode(): void { root.cycleWindowMode(); }
         function toggleMonitor(): void { root.togglePopup("monitor"); }
         function toggleClipboard(): void { root.togglePopup("clipboard"); }
         function toggleUpdates(): void { root.packagesSource = "updates"; root.activePopup = ""; root.packagesOpen = true; }

@@ -64,19 +64,34 @@ PanelWindow {
 
                 // Vector icon
                 Icon {
-                    name: shellRoot.osdKind === "brightness"
-                          ? "sun"
-                          : (shellRoot.osdKind === "kbd"
-                             ? "keyboard"
-                             : (shellRoot.osdMuted ? "volume-off" : (shellRoot.osdValue < 40 ? "volume-low" : "volume")))
+                    name: shellRoot.osdKind === "mode"
+                          ? "grid"
+                          : (shellRoot.osdKind === "brightness"
+                             ? "sun"
+                             : (shellRoot.osdKind === "kbd"
+                                ? "keyboard"
+                                : (shellRoot.osdMuted ? "volume-off" : (shellRoot.osdValue < 40 ? "volume-low" : "volume"))))
                     size: 16
                     color: (shellRoot.osdKind === "brightness" || shellRoot.osdKind === "kbd")
                            ? Theme.gold
                            : (shellRoot.osdMuted ? Theme.danger : Theme.accent)
                 }
 
+                // Mode label (only for window mode cycle)
+                Text {
+                    visible: shellRoot.osdKind === "mode"
+                    Layout.fillWidth: true
+                    text: shellRoot.osdLabel
+                    color: Theme.text
+                    font.family: Theme.fontSans
+                    font.pixelSize: Math.max(10, 12 + Theme.fontOffset)
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+
                 // Slim rounded progress track
                 Rectangle {
+                    visible: shellRoot.osdKind !== "mode"
                     Layout.fillWidth: true
                     Layout.preferredHeight: 6
                     radius: 3
@@ -95,6 +110,7 @@ PanelWindow {
 
                 // Crisp percentage readout
                 Text {
+                    visible: shellRoot.osdKind !== "mode"
                     text: shellRoot.osdMuted ? "AUS" : (shellRoot.osdValue + "%")
                     color: shellRoot.osdMuted ? Theme.danger : Theme.textMuted
                     font.family: Theme.fontMono
