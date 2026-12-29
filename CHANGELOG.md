@@ -5,10 +5,64 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2026-12-28 (Mullvad popup)
+## Unreleased — 2026-12-29 (XDG config layout & Mullvad popup)
+
+### Changed
+
+- **Unified XDG config layout (`ursaos-desktop-hyprland 0.1.0-126`, `ursaos-files 0.3.0-9`):**
+  moved user configs out of `~/.local/state/ursaos/` into `~/.config/ursaos/`
+  (`theme.json`, `wallpaper.txt`, `idle.json`, `hypr-settings.json`) and
+  plugin configs into `~/.config/ursaos/plugins/<name>/` (weather location now
+  lives at `~/.config/ursaos/plugins/weather/config.json`; removed the legacy
+  `~/.local/state/omarchy/settings/weather.json` fallback). Pure caches and
+  runtime state remain in `~/.local/state/ursaos/` (`changelog.md`,
+  `plugins/opnsense/rates.json`).
 
 ### Added
 
+- **Theme-linked wallpapers, configurable fonts & corner radius (`ursaos-desktop-hyprland 0.1.0-132`):**
+  - Theme switching now updates the matching bundled wallpaper (`taiga.png`,
+    `polar.png`, `obsidian.png`, `nordic.png`) automatically; optional
+    *Mit Theme wechseln* toggle in *Einstellungen → Erscheinungsbild*.
+  - Added lean KDE-style **Schriften** controls in *Erscheinungsbild*:
+    system font pickers (`fc-list`) for `fontSans` and `fontMono`, size offset
+    (`-1` to `+2`, scaling `fontXs`–`fontLg`/`fontClock`), and live preview.
+    Syncs fonts to GTK (`gsettings`) and Kitty (`ursaos-colors.conf` +
+    `SIGUSR1`).
+  - Added **Rundungen** presets (`Eckig 0 px`, `Dezent 8 px`, `Taiga 16 px`)
+    controlling both `Theme.radius*` and Hyprland `decoration:rounding`
+    (fixed for Hyprland `0.57+` Lua: writes `ursaos-user.lua` + runs
+    `hyprctl reload` instead of removed `hyprctl keyword`).
+  - Converted **590** hardcoded `font.pixelSize` and **276** hardcoded card/button
+    `radius` values across 22 shell QML files to reactive `Theme.fontOffset` /
+    `Theme.radius*` tokens. Verified live on `macbook` (`10.10.10.161`) via
+    `grim` (`0` QML warnings).
+- **Typography & topbar contrast (`ursaos-desktop-hyprland 0.1.0-130`):**
+  raised `textMuted` and `textDim` contrast across all four `Theme.qml`
+  palettes (`taiga`, `polar`, `obsidian`, `nordic`), bumped base type tokens
+  by `+1px` (`fontXs: 11`, `fontSm: 12`, `fontBase: 13`, `fontClock: 13`,
+  `fontMd: 14`, `fontLg: 16`), raised `Bar.qml` pill height (`26` → `28px`) and
+  icon sizes (`13` → `15px`), and moved inactive bar icons from `textDim` to
+  `textMuted`.
+- **Topbar update indicator (`ursaos-desktop-hyprland 0.1.0-129`):** added a
+  subtle gold `refresh` pill in `Bar.qml` that appears only when pending
+  updates exist (`updatesCount > 0`), expands with the count on hover, and
+  opens the Store directly on the `Updates` tab. Runs a lightweight read-only
+  check (`checkupdates` / `pacman -Qu`, `paru -Qua`, `flatpak remote-ls --updates`)
+  shortly after login and every 30 minutes.
+- **Store `Updates` tab + inline update badges (`ursaos-desktop-hyprland 0.1.0-128`):**
+  added a BearHub-inspired **`Updates`** source at the top of `Packages.qml`
+  with live count badge and updates-first routing when pending updates exist.
+  Checks `checkupdates` / `pacman -Qu` (split into `UrsaOS` vs. `Arch`),
+  `paru -Qua` (`AUR`), and `flatpak remote-ls --updates` (`Flatpak`). Safe
+  per-source actions: `System aktualisieren` (`ursaos-update` /
+  `sudo pacman -Syu`, no partial upgrades), `AUR aktualisieren` (`paru -Sua`),
+  and per-app or bulk `flatpak update`. Routed `toggleUpdates` (`shell.qml`)
+  and `AboutPopup.qml`'s `Updates` button directly to this tab. Also marks
+  packages with available updates inline inside **`UrsaOS Apps`** and all other
+  tabs (gold `Update` badge, border highlight, `old → new` version, update CTA
+  in the detail card). Verified live on `macbook` (`10.10.10.161`) via `grim`
+  (25 updates: `UrsaOS 1`, `Arch 24`).
 - **Wallpapers (`ursaos-desktop-hyprland 0.1.0-119`):** regrade `polar.png`
   (ice blue), `nordic.png` (frost + gold horizon), and `obsidian.png`
   (copper) from `taiga.png` so each palette is a distinct hue, not a

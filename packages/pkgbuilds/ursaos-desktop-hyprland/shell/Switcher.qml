@@ -218,7 +218,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(960, parent.width - 56)
         height: Math.min(560, parent.height - 72)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -238,7 +238,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 214
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -259,14 +259,14 @@ PanelWindow {
                         Layout.bottomMargin: 8
                         spacing: 8
                         Icon { name: "grid"; size: 15; color: Theme.accent }
-                        Text { text: "Übersicht"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Übersicht"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "WORKSPACES"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -294,7 +294,7 @@ PanelWindow {
                                 readonly property int cnt: win.countForWs(modelData.id)
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -314,7 +314,7 @@ PanelWindow {
                                         text: navItem.modelData.label
                                         color: navItem.selected ? Theme.text : (navItem.cnt > 0 || navItem.modelData.id === 0 ? Theme.textMuted : Theme.textDim)
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                         font.weight: navItem.selected ? Font.DemiBold : Font.Medium
                                         Layout.fillWidth: true
                                     }
@@ -330,7 +330,7 @@ PanelWindow {
                                             text: String(navItem.cnt)
                                             color: navItem.selected ? Theme.accent : Theme.textDim
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 9
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                             font.weight: Font.DemiBold
                                         }
                                     }
@@ -356,7 +356,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: hintCol.implicitHeight + 18
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -366,10 +366,10 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 9
                             spacing: 4
-                            RowLayout { Layout.fillWidth: true; Text { text: "Tab / Pfeile"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; Layout.fillWidth: true } Text { text: "Auswählen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 9 } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "Super lösen"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; Layout.fillWidth: true } Text { text: "Wechseln"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 9 } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "1–5 / A"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; Layout.fillWidth: true } Text { text: "Filter"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 9 } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "Esc"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; Layout.fillWidth: true } Text { text: "Schließen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 9 } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Tab / Pfeile"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); Layout.fillWidth: true } Text { text: "Auswählen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Super lösen"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); Layout.fillWidth: true } Text { text: "Wechseln"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "1–5 / A"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); Layout.fillWidth: true } Text { text: "Filter"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Esc"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); Layout.fillWidth: true } Text { text: "Schließen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } }
                         }
                     }
                 }
@@ -402,7 +402,7 @@ PanelWindow {
                                 text: win.filterWs === 0 ? "Alle Workspaces" : ("Workspace " + win.filterWs)
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 15
+                                font.pixelSize: Math.max(8, 15 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -410,7 +410,7 @@ PanelWindow {
                                 text: n === 1 ? "1 offenes Fenster" : (n + " offene Fenster")
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
 
@@ -421,14 +421,14 @@ PanelWindow {
                             visible: win.filterWs > 0
                             Layout.preferredHeight: 28
                             Layout.preferredWidth: 126
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: Theme.accent
                             Text {
                                 anchors.centerIn: parent
                                 text: "Zu WS " + win.filterWs + " wechseln"
                                 color: Theme.accentText
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             MouseArea {
@@ -446,7 +446,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: refMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.color: Theme.border
                             border.width: 1
@@ -499,7 +499,7 @@ PanelWindow {
                                 readonly property bool isOnActiveWs: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === modelData.wsId
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 174
-                                radius: 12
+                                radius: Theme.radiusMd
                                 color: selected ? Theme.surfaceActive : (tMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                                 border.color: selected ? Theme.accent : Theme.borderSubtle
                                 border.width: selected ? 2 : 1
@@ -518,7 +518,7 @@ PanelWindow {
                                         Rectangle {
                                             id: thumbMask
                                             anchors.fill: parent
-                                            radius: 8
+                                            radius: Theme.radiusSm
                                             color: Theme.bg
                                             visible: false
                                             layer.enabled: true
@@ -562,14 +562,14 @@ PanelWindow {
                                                     text: "Workspace " + tile.modelData.wsId
                                                     color: Theme.textDim
                                                     font.family: Theme.fontMono
-                                                    font.pixelSize: 9
+                                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                                 }
                                             }
                                         }
 
                                         Rectangle {
                                             anchors.fill: parent
-                                            radius: 8
+                                            radius: Theme.radiusSm
                                             color: "transparent"
                                             border.color: Theme.borderSubtle
                                             border.width: 1
@@ -592,7 +592,7 @@ PanelWindow {
                                                 text: "WS " + tile.modelData.wsId
                                                 color: tile.selected ? Theme.accentText : Theme.text
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 9
+                                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                                 font.weight: Font.DemiBold
                                             }
                                         }
@@ -619,7 +619,7 @@ PanelWindow {
                                                 text: tile.modelData.title
                                                 color: Theme.text
                                                 font.family: Theme.fontSans
-                                                font.pixelSize: 11
+                                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                                 font.weight: tile.selected ? Font.DemiBold : Font.Medium
                                                 elide: Text.ElideRight
                                             }
@@ -628,7 +628,7 @@ PanelWindow {
                                                 text: win.shortClass(tile.modelData.cls, tile.modelData.title)
                                                 color: Theme.textDim
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: 9
+                                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                                 elide: Text.ElideRight
                                             }
                                         }
@@ -656,7 +656,7 @@ PanelWindow {
                         text: win.filterWs === 0 ? "Keine offenen Fenster." : ("Keine offenen Fenster auf Workspace " + win.filterWs + ".")
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                     }
                 }
             }

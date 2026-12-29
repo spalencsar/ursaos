@@ -132,7 +132,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(540, parent.width - 48)
         height: col.implicitHeight
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -160,7 +160,7 @@ PanelWindow {
                     spacing: 8
 
                     Icon { name: "camera"; size: 15; color: Theme.accent }
-                    Text { text: "Screenshot"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 15; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    Text { text: "Screenshot"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 15 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
 
                     Rectangle {
                         width: 26; height: 26; radius: 13
@@ -195,7 +195,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: 78
-                            radius: 12
+                            radius: Theme.radiusMd
                             color: mMa.containsMouse ? Theme.surfaceActive : Theme.surface
                             border.color: mMa.containsMouse ? Theme.accent : Theme.borderSubtle
                             border.width: 1
@@ -204,8 +204,8 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 Icon { Layout.alignment: Qt.AlignHCenter; name: mTile.modelData.icon; size: 18; color: Theme.accent }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: mTile.modelData.label; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: mTile.modelData.sub; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 9 }
+                                Text { Layout.alignment: Qt.AlignHCenter; text: mTile.modelData.label; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                Text { Layout.alignment: Qt.AlignHCenter; text: mTile.modelData.sub; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                             }
 
                             MouseArea {
@@ -223,7 +223,7 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    Text { text: "Danach:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.fillWidth: true }
+                    Text { text: "Danach:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
                     Repeater {
                         model: [
                             { id: "both", label: "Kopieren & speichern" },
@@ -236,11 +236,11 @@ PanelWindow {
                             readonly property bool active: win.targetAction === modelData.id
                             Layout.preferredHeight: 26
                             width: aLbl.implicitWidth + 16
-                            radius: 7
+                            radius: Theme.radiusSm
                             color: active ? Theme.accentSoft : Theme.surface
                             border.color: active ? Theme.accent : Theme.borderSubtle
                             border.width: 1
-                            Text { id: aLbl; anchors.centerIn: parent; text: aChip.modelData.label; color: aChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                            Text { id: aLbl; anchors.centerIn: parent; text: aChip.modelData.label; color: aChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.targetAction = aChip.modelData.id }
                         }
                     }
@@ -263,7 +263,7 @@ PanelWindow {
                             anchors.fill: parent
                             layer.enabled: true
                             visible: false
-                            Rectangle { anchors.fill: parent; radius: 10; color: "black" }
+                            Rectangle { anchors.fill: parent; radius: Theme.radiusMd; color: "black" }
                         }
 
                         Image {
@@ -286,7 +286,7 @@ PanelWindow {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: "transparent"
                             border.color: Theme.border
                             border.width: 1
@@ -296,15 +296,15 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        Text { text: win.statusNote; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 9; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                        Text { text: win.statusNote; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); elide: Text.ElideMiddle; Layout.fillWidth: true }
                         Rectangle {
-                            Layout.preferredHeight: 26; Layout.preferredWidth: 78; radius: 7; color: Theme.surface; border.color: Theme.border; border.width: 1
-                            Text { anchors.centerIn: parent; text: "Kopieren"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Layout.preferredHeight: 26; Layout.preferredWidth: 78; radius: Theme.radiusSm; color: Theme.surface; border.color: Theme.border; border.width: 1
+                            Text { anchors.centerIn: parent; text: "Kopieren"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["sh", "-c", "wl-copy --type image/png < '" + win.lastFile + "'"]) }
                         }
                         Rectangle {
-                            Layout.preferredHeight: 26; Layout.preferredWidth: 96; radius: 7; color: Theme.surface; border.color: Theme.border; border.width: 1
-                            Text { anchors.centerIn: parent; text: "Ordner öffnen"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Layout.preferredHeight: 26; Layout.preferredWidth: 96; radius: Theme.radiusSm; color: Theme.surface; border.color: Theme.border; border.width: 1
+                            Text { anchors.centerIn: parent; text: "Ordner öffnen"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
@@ -326,8 +326,8 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.leftMargin: 18
                     anchors.rightMargin: 18
-                    Text { text: "~/Bilder/Screenshots"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10; Layout.fillWidth: true }
-                    Text { text: "Super+Shift+S"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
+                    Text { text: "~/Bilder/Screenshots"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true }
+                    Text { text: "Super+Shift+S"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                 }
             }
         }

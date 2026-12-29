@@ -210,7 +210,7 @@ PanelWindow {
         Rectangle {
             id: card
             anchors.fill: parent
-            radius: 16
+            radius: Theme.radiusLg
             color: Theme.bgGlass
             border.color: Theme.border
             border.width: 1
@@ -242,7 +242,7 @@ PanelWindow {
                                   : (popup.shellRoot.weatherCity.length > 0 ? popup.shellRoot.weatherCity : "Ort wählen")
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 14
+                            font.pixelSize: Math.max(8, 14 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -254,7 +254,7 @@ PanelWindow {
                                   : popup.currentTimeSubtitle()
                             color: Theme.textDim
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
@@ -350,7 +350,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: searchInput.activeFocus ? Theme.accent : Theme.border
                         border.width: 1
@@ -372,7 +372,7 @@ PanelWindow {
                                     text: "Stadt suchen (z. B. Berlin, Hamburg …)"
                                     color: Theme.textDim
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     visible: searchInput.text.length === 0
                                 }
 
@@ -382,7 +382,7 @@ PanelWindow {
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     selectionColor: Theme.accentSoft
                                     selectedTextColor: Theme.text
                                     clip: true
@@ -425,12 +425,12 @@ PanelWindow {
                         text: {
                             if (popup.shellRoot.weatherSearching) return "Suche Orte …";
                             if (popup.shellRoot.weatherSearchError.length > 0) return popup.shellRoot.weatherSearchError;
-                            if (searchInput.text.trim().length < 2) return "Gib mindestens 2 Zeichen ein. Deine Auswahl wird unter ~/.local/state/ursaos/weather.json gespeichert.";
+                            if (searchInput.text.trim().length < 2) return "Gib mindestens 2 Zeichen ein. Deine Auswahl wird unter ~/.config/ursaos/plugins/weather/config.json gespeichert.";
                             return "Keine Orte gefunden.";
                         }
                         color: popup.shellRoot.weatherSearchError.length > 0 ? Theme.danger : Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                         Layout.leftMargin: 2
@@ -452,7 +452,7 @@ PanelWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 46
-                                radius: 10
+                                radius: Theme.radiusMd
                                 color: resMa.containsMouse ? Theme.surfaceActive : Theme.surface
                                 border.color: resMa.containsMouse ? Theme.accent : Theme.borderSubtle
                                 border.width: 1
@@ -473,7 +473,7 @@ PanelWindow {
                                             text: resRow.modelData.name
                                             color: Theme.text
                                             font.family: Theme.fontSans
-                                            font.pixelSize: 12
+                                            font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                             font.weight: Font.DemiBold
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
@@ -483,7 +483,7 @@ PanelWindow {
                                             text: resRow.modelData.subtitle
                                             color: Theme.textMuted
                                             font.family: Theme.fontSans
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }
@@ -493,7 +493,7 @@ PanelWindow {
                                         text: Number(resRow.modelData.latitude).toFixed(2) + ", " + Number(resRow.modelData.longitude).toFixed(2)
                                         color: Theme.textDim
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                     }
                                 }
 
@@ -555,7 +555,7 @@ PanelWindow {
                                 text: popup.shellRoot.weatherDesc
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 13
+                                font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                                 Layout.alignment: Qt.AlignRight
                             }
@@ -563,14 +563,14 @@ PanelWindow {
                                 text: "Gefühlt " + popup.shellRoot.weatherFeels + "°"
                                 color: Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 Layout.alignment: Qt.AlignRight
                             }
                             Text {
                                 text: "H " + popup.shellRoot.weatherTodayHigh + "°  T " + popup.shellRoot.weatherTodayLow + "°"
                                 color: Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 Layout.alignment: Qt.AlignRight
                             }
                         }
@@ -586,7 +586,7 @@ PanelWindow {
                             text: popup.shellRoot.weatherSummary
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
@@ -595,7 +595,7 @@ PanelWindow {
                             text: popup.shellRoot.weatherTip
                             color: Theme.textMuted
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             wrapMode: Text.WordWrap
                             Layout.fillWidth: true
                         }
@@ -606,7 +606,7 @@ PanelWindow {
                         visible: popup.shellRoot.weatherNext2h.length > 0
                         Layout.fillWidth: true
                         implicitHeight: 36
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -621,7 +621,7 @@ PanelWindow {
                                 text: "NÄCHSTE 2 STD."
                                 color: Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 font.letterSpacing: 0.6
                             }
 
@@ -670,14 +670,14 @@ PanelWindow {
                             text: "NÄCHSTE 24 STUNDEN"
                             color: Theme.textDim
                             font.family: Theme.fontMono
-                            font.pixelSize: 9
+                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             font.letterSpacing: 0.6
                         }
 
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 136
-                            radius: 11
+                            radius: Theme.radiusMd
                             color: Theme.surface
                             border.color: Theme.borderSubtle
                             border.width: 1
@@ -717,7 +717,7 @@ PanelWindow {
                                             text: parent.modelData.temp + "°"
                                             color: Theme.text
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 10
+                                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                         }
                                     }
                                 }
@@ -835,7 +835,7 @@ PanelWindow {
                                         text: modelData.label
                                         color: index === 0 ? Theme.text : Theme.textDim
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         font.weight: index === 0 ? Font.DemiBold : Font.Normal
                                     }
                                 }
@@ -858,7 +858,7 @@ PanelWindow {
                                 required property int index
                                 Layout.fillWidth: true
                                 implicitHeight: 28
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: dayRow.index === popup.selectedDay
                                        ? Theme.surfaceHover
                                        : (dayMa.containsMouse ? Theme.surface : "transparent")
@@ -874,7 +874,7 @@ PanelWindow {
                                         text: dayRow.modelData.day
                                         color: dayRow.index === 0 ? Theme.text : Theme.textMuted
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                         font.weight: dayRow.index === 0 ? Font.DemiBold : Font.Normal
                                     }
 
@@ -890,7 +890,7 @@ PanelWindow {
                                         text: (dayRow.modelData.prob > 0 ? (dayRow.modelData.prob + "%") : "")
                                         color: Theme.accent
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                     }
 
                                     Text {
@@ -899,7 +899,7 @@ PanelWindow {
                                         text: dayRow.modelData.min + "°"
                                         color: Theme.textMuted
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 10
+                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     }
 
                                     // Proportional week range track
@@ -941,7 +941,7 @@ PanelWindow {
                                         text: dayRow.modelData.max + "°"
                                         color: Theme.text
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 10
+                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     }
                                 }
 
@@ -967,20 +967,20 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "WIND"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                            Text { text: "WIND"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.letterSpacing: 0.5 }
                             RowLayout {
                                 spacing: 4
                                 Text {
                                     text: popup.shellRoot.weatherWind + " km/h"
                                     color: Theme.text
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
                                     text: "↑"
                                     color: Theme.accent
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     rotation: (popup.shellRoot.weatherWindDir + 180) % 360
                                 }
                             }
@@ -988,7 +988,7 @@ PanelWindow {
                                 text: popup.shellRoot.weatherWindCompass + ", Böen " + popup.shellRoot.weatherWindGusts
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -998,19 +998,19 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "FEUCHTE"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                            Text { text: "FEUCHTE"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.letterSpacing: 0.5 }
                             Text {
                                 text: popup.shellRoot.weatherHumidity + " %"
                                 color: Theme.text
                                 font.family: Theme.fontMono
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: popup.humidityLabel(popup.shellRoot.weatherHumidity) + ", Tau " + popup.shellRoot.weatherDewPoint + "°"
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -1020,19 +1020,19 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "UV HEUTE"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                            Text { text: "UV HEUTE"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.letterSpacing: 0.5 }
                             Text {
                                 text: String(popup.shellRoot.weatherUvMax)
                                 color: popup.shellRoot.weatherUvMax >= 6 ? Theme.gold : Theme.text
                                 font.family: Theme.fontMono
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: popup.uvLabel(popup.shellRoot.weatherUvMax)
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             }
                         }
 
@@ -1040,19 +1040,19 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "LUFT"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; font.letterSpacing: 0.5 }
+                            Text { text: "LUFT"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.letterSpacing: 0.5 }
                             Text {
                                 text: popup.shellRoot.weatherAqi >= 0 ? String(popup.shellRoot.weatherAqi) : "—"
                                 color: popup.shellRoot.weatherAqi >= 0 && popup.shellRoot.weatherAqi <= 20 ? Theme.accent : Theme.text
                                 font.family: Theme.fontMono
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: popup.aqiLabel(popup.shellRoot.weatherAqi)
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
@@ -1120,7 +1120,7 @@ PanelWindow {
                                 text: "↑ " + popup.shellRoot.weatherSunrise
                                 color: Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -1128,13 +1128,13 @@ PanelWindow {
                                 text: popup.shellRoot.weatherDaylightText
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                             Text {
                                 text: popup.shellRoot.weatherSunset + " ↓"
                                 color: Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                     }
@@ -1174,7 +1174,7 @@ PanelWindow {
                         text: "Open-Meteo"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 10
+                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                         Layout.fillWidth: true
                     }
 
@@ -1183,7 +1183,7 @@ PanelWindow {
                         text: "↑↓ Tage   r neu   o Ort"
                         color: Theme.textDim
                         font.family: Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                     }
                 }
             }

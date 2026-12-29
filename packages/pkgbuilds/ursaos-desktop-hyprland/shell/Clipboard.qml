@@ -142,7 +142,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(620, parent.width - 48)
         height: Math.min(480, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -179,7 +179,7 @@ PanelWindow {
                             text: "Zwischenablage durchsuchen …"
                             color: Theme.textDim
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             visible: searchInput.text.length === 0
                         }
 
@@ -189,7 +189,7 @@ PanelWindow {
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             selectionColor: Theme.accentSoft
                             selectedTextColor: Theme.text
                             clip: true
@@ -206,11 +206,11 @@ PanelWindow {
                         visible: win.items.length > 0
                         Layout.preferredHeight: 26
                         Layout.preferredWidth: 64
-                        radius: 7
+                        radius: Theme.radiusSm
                         color: wipeMa.containsMouse ? Theme.dangerSoft : Theme.surface
                         border.color: wipeMa.containsMouse ? Theme.danger : Theme.borderSubtle
                         border.width: 1
-                        Text { anchors.centerIn: parent; text: "Leeren"; color: wipeMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                        Text { anchors.centerIn: parent; text: "Leeren"; color: wipeMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                         MouseArea { id: wipeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.wipeAll() }
                     }
 
@@ -252,7 +252,7 @@ PanelWindow {
                               : "Keine passenden Einträge."
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                         wrapMode: Text.WordWrap
                     }
 
@@ -263,7 +263,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: modelData.isImage ? 72 : 44
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: rowMa.containsMouse ? Theme.surfaceActive : Theme.surface
                             border.color: rowMa.containsMouse ? Theme.accent : Theme.borderSubtle
                             border.width: 1
@@ -286,7 +286,7 @@ PanelWindow {
                                     visible: cRow.modelData.isImage && cRow.modelData.thumb.length > 0
                                     Layout.preferredWidth: 88
                                     Layout.preferredHeight: 52
-                                    radius: 6
+                                    radius: Theme.radiusSm
                                     color: Theme.bg
                                     clip: true
                                     Image {
@@ -305,7 +305,7 @@ PanelWindow {
                                     Layout.preferredWidth: 38
                                     radius: 5
                                     color: Theme.accentSoft
-                                    Text { anchors.centerIn: parent; text: "Bild"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                    Text { anchors.centerIn: parent; text: "Bild"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold }
                                 }
 
                                 Text {
@@ -342,8 +342,8 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.leftMargin: 16
                     anchors.rightMargin: 16
-                    Text { text: win.items.length + " Einträge · Klick kopiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true }
-                    Text { text: "Super+Shift+V"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
+                    Text { text: win.items.length + " Einträge · Klick kopiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true }
+                    Text { text: "Super+Shift+V"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                 }
             }
         }

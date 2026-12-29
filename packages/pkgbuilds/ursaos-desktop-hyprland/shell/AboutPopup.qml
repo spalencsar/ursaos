@@ -429,7 +429,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(732, parent.width - 48)
         height: Math.min(508, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -461,7 +461,7 @@ PanelWindow {
                     text: specRow.label
                     color: Theme.textDim
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     Layout.preferredWidth: 112
                 }
 
@@ -469,7 +469,7 @@ PanelWindow {
                     text: specRow.value
                     color: Theme.text
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     font.weight: Font.Medium
                     horizontalAlignment: Text.AlignRight
                     elide: Text.ElideRight
@@ -499,7 +499,7 @@ PanelWindow {
                     text: linkBtn.label
                     color: Theme.text
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     font.weight: Font.Medium
                 }
             }
@@ -525,7 +525,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 204
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -550,7 +550,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 38
                             Layout.preferredHeight: 38
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: Theme.surface
                             border.color: Theme.border
                             border.width: 1
@@ -573,14 +573,14 @@ PanelWindow {
                                 text: "UrsaOS"
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 14
+                                font.pixelSize: Math.max(8, 14 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             Text {
                                 text: "Taiga · " + (popup.sysHypr !== "—" ? popup.sysHypr : "Rolling")
                                 color: Theme.accent
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                     }
@@ -589,7 +589,7 @@ PanelWindow {
                         text: "ÜBER URSAOS"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.0
                         Layout.leftMargin: 8
@@ -627,7 +627,7 @@ PanelWindow {
                                     text: navItem.modelData.label
                                     color: navItem.active ? Theme.text : Theme.textMuted
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: navItem.active ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -650,7 +650,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 32
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: copyMa.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.color: popup.copied ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -667,7 +667,7 @@ PanelWindow {
                                 text: popup.copied ? "Kopiert" : "Info kopieren"
                                 color: popup.copied ? Theme.accent : Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             }
                         }
 
@@ -684,7 +684,7 @@ PanelWindow {
                         text: "von Sebastian Palencsar"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         Layout.leftMargin: 4
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -720,7 +720,7 @@ PanelWindow {
                             text: popup.pageTitle(popup.activeTab)
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 15
+                            font.pixelSize: Math.max(8, 15 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             Layout.fillWidth: true
                         }
@@ -730,7 +730,7 @@ PanelWindow {
                             text: popup.changelogLoading ? "Aktualisiere …" : popup.changelogSource
                             color: Theme.textDim
                             font.family: Theme.fontMono
-                            font.pixelSize: 10
+                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                         }
 
                         Rectangle {
@@ -793,7 +793,7 @@ PanelWindow {
                             LinkBtn {
                                 iconName: "refresh"
                                 label: "Updates"
-                                onTriggered: popup.shellRoot.activePopup = "updates"
+                                onTriggered: { popup.shellRoot.packagesSource = "updates"; popup.shellRoot.activePopup = "packages"; }
                             }
                             LinkBtn {
                                 iconName: "settings"
@@ -862,7 +862,7 @@ PanelWindow {
                             text: popup.formatChangelogHtml(popup.changelogText)
                             color: Theme.textMuted
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             wrapMode: Text.WordWrap
                             onLinkActivated: function(link) { popup.openUrl(link); }
                         }
@@ -888,7 +888,7 @@ PanelWindow {
                             Rectangle {
                                 Layout.fillWidth: true
                                 implicitHeight: ownerCol.implicitHeight + 20
-                                radius: 10
+                                radius: Theme.radiusMd
                                 color: Theme.surface
                                 border.color: Theme.accent
                                 border.width: 1
@@ -903,14 +903,14 @@ PanelWindow {
                                         text: "UrsaOS Taiga · Lizenz GPL-3.0-or-later"
                                         color: Theme.text
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                         font.weight: Font.DemiBold
                                     }
                                     Text {
                                         text: "Erstellt und gepflegt von Sebastian Palencsar (spalencsar). Alle eigenen Shell-, Installer- und Konfigurationsteile stehen unter GPL-3.0-or-later."
                                         color: Theme.textMuted
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 10
+                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
                                     }
@@ -921,7 +921,7 @@ PanelWindow {
                                 text: "VERWENDETE OPEN-SOURCE-PROJEKTE & DATENQUELLEN"
                                 color: Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 font.letterSpacing: 0.6
                                 Layout.topMargin: 6
                                 Layout.bottomMargin: 2
@@ -935,7 +935,7 @@ PanelWindow {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: 38
-                                    radius: 8
+                                    radius: Theme.radiusSm
                                     color: credMa.containsMouse ? Theme.surfaceHover : Theme.surface
                                     border.color: credMa.containsMouse ? Theme.accent : Theme.borderSubtle
                                     border.width: 1
@@ -953,14 +953,14 @@ PanelWindow {
                                                 text: credRow.modelData.name
                                                 color: Theme.text
                                                 font.family: Theme.fontSans
-                                                font.pixelSize: 11
+                                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                                 font.weight: Font.Medium
                                             }
                                             Text {
                                                 text: credRow.modelData.role
                                                 color: Theme.textDim
                                                 font.family: Theme.fontSans
-                                                font.pixelSize: 9
+                                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
                                             }
@@ -970,7 +970,7 @@ PanelWindow {
                                             text: credRow.modelData.license
                                             color: Theme.accent
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 9
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         }
 
                                         Icon {

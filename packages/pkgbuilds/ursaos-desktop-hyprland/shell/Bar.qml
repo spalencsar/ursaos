@@ -146,7 +146,7 @@ PanelWindow {
             spacing: 10
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: clockLabel.implicitWidth + 26
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "clock"
@@ -176,7 +176,7 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: weatherRow.implicitWidth + 20
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "weather"
@@ -193,7 +193,7 @@ PanelWindow {
 
                     Icon {
                         name: barWindow.shellRoot.weatherReady ? barWindow.shellRoot.weatherIcon : "map-pin"
-                        size: 13
+                        size: 15
                         color: !barWindow.shellRoot.weatherReady
                                ? Theme.textMuted
                                : (barWindow.shellRoot.weatherIcon === "sun" ? Theme.gold : Theme.accent)
@@ -246,7 +246,7 @@ PanelWindow {
                     Rectangle {
                         id: trayItem
                         required property var modelData
-                        Layout.preferredHeight: 26
+                        Layout.preferredHeight: 28
                         Layout.preferredWidth: 26
                         radius: Theme.radiusPill
                         color: trayMa.containsMouse ? Theme.surfaceHover : Theme.surface
@@ -287,7 +287,7 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 30
                 radius: Theme.radiusPill
                 color: (barWindow.shellRoot.activePopup === "agentsPopup" || barWindow.shellRoot.activePopup === "agents")
@@ -300,7 +300,7 @@ PanelWindow {
                 Icon {
                     anchors.centerIn: parent
                     name: "bot"
-                    size: 13
+                    size: 15
                     color: (barWindow.shellRoot.activePopup === "agentsPopup" || barWindow.shellRoot.activePopup === "agents") ? Theme.accent : Theme.textMuted
                 }
 
@@ -314,7 +314,7 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 30
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "clipboard"
@@ -327,7 +327,7 @@ PanelWindow {
                 Icon {
                     anchors.centerIn: parent
                     name: "clipboard"
-                    size: 13
+                    size: 15
                     color: barWindow.shellRoot.activePopup === "clipboard" ? Theme.accent : Theme.textMuted
                 }
 
@@ -341,7 +341,7 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 30
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "monitor"
@@ -354,7 +354,7 @@ PanelWindow {
                 Icon {
                     anchors.centerIn: parent
                     name: "gauge"
-                    size: 13
+                    size: 15
                     color: barWindow.shellRoot.activePopup === "monitor" ? Theme.accent : Theme.textMuted
                 }
 
@@ -369,7 +369,7 @@ PanelWindow {
 
             Rectangle {
                 visible: barWindow.shellRoot.mullvadAvailable
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 32
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "mullvad"
@@ -384,10 +384,10 @@ PanelWindow {
                 Icon {
                     anchors.centerIn: parent
                     name: "shield"
-                    size: 13
+                    size: 15
                     color: barWindow.shellRoot.mullvadConnected
                            ? Theme.accent
-                           : (barWindow.shellRoot.activePopup === "mullvad" ? Theme.accent : Theme.textDim)
+                           : (barWindow.shellRoot.activePopup === "mullvad" ? Theme.accent : Theme.textMuted)
                 }
 
                 MouseArea {
@@ -399,10 +399,54 @@ PanelWindow {
                 }
             }
 
+            // Subtle updates indicator pill (only visible when updatesCount > 0)
+            Rectangle {
+                visible: barWindow.shellRoot.updatesCount > 0
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: updBarMa.containsMouse ? (updBarRow.implicitWidth + 16) : 32
+                radius: Theme.radiusPill
+                color: updBarMa.containsMouse ? Theme.goldSoft : Theme.surface
+                border.color: Theme.gold
+                border.width: 1
+                clip: true
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                Behavior on Layout.preferredWidth { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+
+                RowLayout {
+                    id: updBarRow
+                    anchors.centerIn: parent
+                    spacing: 5
+                    Icon {
+                        name: "refresh"
+                        size: 15
+                        color: Theme.gold
+                    }
+                    Text {
+                        visible: updBarMa.containsMouse
+                        text: String(barWindow.shellRoot.updatesCount)
+                        color: Theme.gold
+                        font.family: Theme.fontMono
+                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                        font.weight: Font.Bold
+                    }
+                }
+
+                MouseArea {
+                    id: updBarMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        barWindow.shellRoot.packagesSource = "updates";
+                        barWindow.shellRoot.togglePopup("packages");
+                    }
+                }
+            }
+
             // Optional package pill -> OpnsensePopup (ursaos-opnsense)
             Rectangle {
                 visible: barWindow.shellRoot.opnsenseInstalled
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 32
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "opnsense"
@@ -417,12 +461,12 @@ PanelWindow {
                 Icon {
                     anchors.centerIn: parent
                     name: "firewall"
-                    size: 13
+                    size: 15
                     color: barWindow.shellRoot.opnsenseState === "ok"
                            ? Theme.accent
                            : (barWindow.shellRoot.opnsenseState === "warning"
                               ? Theme.gold
-                              : (barWindow.shellRoot.activePopup === "opnsense" ? Theme.accent : Theme.textDim))
+                              : (barWindow.shellRoot.activePopup === "opnsense" ? Theme.accent : Theme.textMuted))
                 }
 
                 MouseArea {
@@ -436,7 +480,7 @@ PanelWindow {
 
             // Dedicated Network quick pill -> NetworkPopup
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: 32
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "networkPopup"
@@ -451,10 +495,10 @@ PanelWindow {
                     name: barWindow.shellRoot.wifiConnected
                           ? "wifi"
                           : (barWindow.shellRoot.ethConnected ? "ethernet" : "wifi-off")
-                    size: 13
+                    size: 15
                     color: (barWindow.shellRoot.wifiConnected || barWindow.shellRoot.ethConnected)
                            ? Theme.accent
-                           : Theme.textDim
+                           : Theme.textMuted
                 }
 
                 MouseArea {
@@ -467,7 +511,7 @@ PanelWindow {
             }
 
             Rectangle {
-                Layout.preferredHeight: 26
+                Layout.preferredHeight: 28
                 Layout.preferredWidth: statusRow.implicitWidth + 24
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "control"
@@ -485,7 +529,7 @@ PanelWindow {
                 Icon {
                     visible: barWindow.shellRoot.dndEnabled
                     name: "bell-off"
-                    size: 13
+                    size: 15
                     color: Theme.gold
                 }
 
@@ -495,12 +539,12 @@ PanelWindow {
                         name: barWindow.shellRoot.volumeMuted || barWindow.shellRoot.volumePercent === 0
                               ? "volume-off"
                               : (barWindow.shellRoot.volumePercent < 40 ? "volume-low" : "volume")
-                        size: 13
-                        color: barWindow.shellRoot.volumeMuted ? Theme.textDim : Theme.text
+                        size: 15
+                        color: barWindow.shellRoot.volumeMuted ? Theme.textMuted : Theme.text
                     }
                     Text {
                         text: barWindow.shellRoot.volumeMuted ? "Aus" : (barWindow.shellRoot.volumePercent + "%")
-                        color: barWindow.shellRoot.volumeMuted ? Theme.textDim : Theme.textMuted
+                        color: barWindow.shellRoot.volumeMuted ? Theme.textMuted : Theme.textMuted
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.fontXs
                     }
@@ -511,7 +555,7 @@ PanelWindow {
                     spacing: 4
                     Icon {
                         name: barWindow.shellRoot.batteryCharging ? "battery-charging" : "battery"
-                        size: 14
+                        size: 15
                         color: barWindow.shellRoot.batteryCharging ? Theme.gold : Theme.text
                     }
                     Text {

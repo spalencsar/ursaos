@@ -165,7 +165,7 @@ PanelWindow {
                                 text: toastWrap.modelData.appName
                                 color: Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                                 font.letterSpacing: 0.3
                                 Layout.fillWidth: true
@@ -175,7 +175,7 @@ PanelWindow {
                             Text {
                                 text: "×"
                                 color: closeMa.containsMouse ? Theme.text : Theme.textDim
-                                font.pixelSize: 14
+                                font.pixelSize: Math.max(8, 14 + Theme.fontOffset)
                                 MouseArea {
                                     id: closeMa
                                     anchors.fill: parent
@@ -192,7 +192,7 @@ PanelWindow {
                             text: toastWrap.modelData.summary
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -205,7 +205,7 @@ PanelWindow {
                             text: toastWrap.modelData.body
                             color: "#8fa09a"
                             font.family: Theme.fontSans
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                             wrapMode: Text.WordWrap
                             maximumLineCount: 3
                             elide: Text.ElideRight

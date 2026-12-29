@@ -294,7 +294,7 @@ PanelWindow {
         anchors.rightMargin: 14
         width: 392
         height: Math.min(tabBar.height + 1 + bodyFlick.contentHeight + (popup.statusMsg.length > 0 ? 30 : 0), maxH)
-        radius: 16
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -331,7 +331,7 @@ PanelWindow {
                         readonly property bool active: popup.activeTab === tabBtn.modelData.id
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: tabBtn.active ? Theme.surfaceActive : (tabMa.containsMouse ? Theme.surfaceHover : "transparent")
 
                         Text {
@@ -339,7 +339,7 @@ PanelWindow {
                             text: tabBtn.modelData.label
                             color: tabBtn.active ? Theme.text : Theme.textMuted
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             font.weight: tabBtn.active ? Font.DemiBold : Font.Normal
                         }
 
@@ -400,7 +400,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: popup.connected ? Theme.accent : Theme.surface
                         border.color: popup.connected ? Theme.accent : Theme.border
                         border.width: 1
@@ -420,7 +420,7 @@ PanelWindow {
                             text: "Mullvad VPN"
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -428,7 +428,7 @@ PanelWindow {
                             text: popup.stateLabel()
                             color: popup.connected ? Theme.accent : Theme.textDim
                             font.family: Theme.fontMono
-                            font.pixelSize: 9
+                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             font.letterSpacing: 0.6
                         }
                     }
@@ -439,7 +439,7 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 42
                         Layout.preferredHeight: 24
-                        radius: 12
+                        radius: Theme.radiusMd
                         color: popup.connected ? Theme.accent : Theme.surfaceActive
                         border.color: popup.connected ? Theme.accent : Theme.border
                         border.width: 1
@@ -465,7 +465,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 168
-                    radius: 12
+                    radius: Theme.radiusMd
                     color: Theme.bg
                     border.color: Theme.borderSubtle
                     border.width: 1
@@ -568,14 +568,14 @@ PanelWindow {
                         text: "AUSGANGSSTANDORT"
                         color: Theme.textDim
                         font.family: Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.letterSpacing: 0.6
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: locPickMa.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.color: locPickMa.containsMouse ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -596,7 +596,7 @@ PanelWindow {
                                 text: popup.location.length > 0 ? popup.location : "Standort wählen …"
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
@@ -629,7 +629,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 36
-                    radius: 10
+                    radius: Theme.radiusMd
                     color: Theme.surface
                     border.color: locSearch.activeFocus ? Theme.accent : Theme.border
                     border.width: 1
@@ -650,7 +650,7 @@ PanelWindow {
                                 text: "Stadt oder Land suchen …"
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                             }
                             TextInput {
                                 id: locSearch
@@ -658,7 +658,7 @@ PanelWindow {
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 clip: true
                                 onTextChanged: popup.searchQuery = text
                             }
@@ -671,7 +671,7 @@ PanelWindow {
                     text: popup.loggedIn ? "Keine Standorte gefunden." : "Melde dich im Tab Konto an, um Standorte zu laden."
                     color: Theme.textDim
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                     Layout.margins: 6
@@ -686,7 +686,7 @@ PanelWindow {
                         readonly property bool isCurrent: popup.cityMatchesCurrent(cityRow.modelData)
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: cityRow.isCurrent ? Theme.surfaceActive : (cMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                         border.color: cityRow.isCurrent ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -706,7 +706,7 @@ PanelWindow {
                                 text: cityRow.modelData.label
                                 color: cityRow.isCurrent ? Theme.text : Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: cityRow.isCurrent ? Font.DemiBold : Font.Normal
                                 elide: Text.ElideRight
                             }
@@ -714,7 +714,7 @@ PanelWindow {
                                 text: String(cityRow.modelData.cityCode || "").toUpperCase()
                                 color: Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             }
                         }
 
@@ -745,7 +745,7 @@ PanelWindow {
                     visible: popup.loggedIn
                     Layout.fillWidth: true
                     implicitHeight: accInfoCol.implicitHeight + 24
-                    radius: 11
+                    radius: Theme.radiusMd
                     color: Theme.surface
                     border.color: Theme.borderSubtle
                     border.width: 1
@@ -765,7 +765,7 @@ PanelWindow {
                                     text: "Angemeldet"
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 13
+                                    font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
@@ -773,7 +773,7 @@ PanelWindow {
                                     text: "Läuft ab: " + popup.expires
                                     color: Theme.textMuted
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -782,7 +782,7 @@ PanelWindow {
                             Rectangle {
                                 Layout.preferredWidth: logoutTxt.implicitWidth + 22
                                 Layout.preferredHeight: 30
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: logoutMa.containsMouse ? Theme.dangerSoft : Theme.bg
                                 border.color: logoutMa.containsMouse ? Theme.danger : Theme.border
                                 border.width: 1
@@ -793,7 +793,7 @@ PanelWindow {
                                     text: "Abmelden"
                                     color: logoutMa.containsMouse ? Theme.danger : Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                     font.weight: Font.Medium
                                 }
 
@@ -817,8 +817,8 @@ PanelWindow {
                         RowLayout {
                             visible: popup.version.length > 0
                             Layout.fillWidth: true
-                            Text { text: "Mullvad CLI"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.fillWidth: true }
-                            Text { text: popup.version; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                            Text { text: "Mullvad CLI"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
+                            Text { text: popup.version; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                         }
                     }
                 }
@@ -833,7 +833,7 @@ PanelWindow {
                         text: "Mullvad-Kontonummer eingeben, um Relays und Standorte zu laden."
                         color: Theme.textMuted
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         wrapMode: Text.WordWrap
                         Layout.fillWidth: true
                     }
@@ -841,7 +841,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: accInput.activeFocus ? Theme.accent : Theme.border
                         border.width: 1
@@ -854,7 +854,7 @@ PanelWindow {
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.text
                             font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                             clip: true
                             onTextChanged: popup.accountDraft = text
                             Keys.onReturnPressed: popup.loginAccount()
@@ -873,7 +873,7 @@ PanelWindow {
                             text: "Anmelden"
                             color: Theme.accentText
                             font.family: Theme.fontSans
-                            font.pixelSize: 12
+                            font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                         }
 
@@ -907,7 +907,7 @@ PanelWindow {
                 text: popup.statusMsg
                 color: popup.statusError ? Theme.danger : Theme.textMuted
                 font.family: Theme.fontSans
-                font.pixelSize: 10
+                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
             }
         }
     }

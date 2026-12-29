@@ -98,7 +98,7 @@ PanelWindow {
                     text: shellRoot.osdMuted ? "AUS" : (shellRoot.osdValue + "%")
                     color: shellRoot.osdMuted ? Theme.danger : Theme.textMuted
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     font.weight: Font.Medium
                     Layout.preferredWidth: 34
                     horizontalAlignment: Text.AlignRight

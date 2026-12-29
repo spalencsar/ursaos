@@ -311,7 +311,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(860, parent.width - 48)
         height: Math.min(560, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -333,7 +333,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 218
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -354,14 +354,14 @@ PanelWindow {
                         Layout.bottomMargin: 6
                         spacing: 8
                         Icon { name: "shield"; size: 15; color: Theme.accent }
-                        Text { text: "Snapshots"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Snapshots"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "FILTER"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -385,7 +385,7 @@ PanelWindow {
                                 readonly property bool selected: win.filterKind === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -400,7 +400,7 @@ PanelWindow {
                                         text: navItem.modelData.label
                                         color: navItem.selected ? Theme.text : Theme.textMuted
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                         font.weight: navItem.selected ? Font.DemiBold : Font.Medium
                                         Layout.fillWidth: true
                                     }
@@ -415,7 +415,7 @@ PanelWindow {
                                             text: String(win.countFor(navItem.modelData.id))
                                             color: navItem.selected ? Theme.accent : Theme.textDim
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 9
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                             font.weight: Font.DemiBold
                                         }
                                     }
@@ -442,7 +442,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: statusCol.implicitHeight + 20
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -457,13 +457,13 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 spacing: 6
                                 Rectangle { width: 6; height: 6; radius: 3; color: win.limineSyncState.indexOf("Auto") === 0 ? Theme.accent : Theme.gold }
-                                Text { text: "Limine"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true }
-                                Text { text: win.limineSyncState; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                Text { text: "Limine"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true }
+                                Text { text: win.limineSyncState; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
-                                Text { text: "Btrfs /"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true }
-                                Text { text: win.diskUsage; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                Text { text: "Btrfs /"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true }
+                                Text { text: win.diskUsage; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                             }
                         }
                     }
@@ -492,8 +492,8 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: false
                             spacing: 1
-                            Text { text: "Snapshots"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
-                            Text { text: "Btrfs · Snapper · Limine OverlayFS"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Text { text: "Snapshots"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
+                            Text { text: "Btrfs · Snapper · Limine OverlayFS"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                         }
 
                         Item { Layout.fillWidth: true }
@@ -502,12 +502,12 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredHeight: 28
                             Layout.preferredWidth: 96
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: syncMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.color: Theme.border
                             border.width: 1
                             opacity: win.busy ? 0.5 : 1.0
-                            Text { anchors.centerIn: parent; text: "Limine-Sync"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                            Text { anchors.centerIn: parent; text: "Limine-Sync"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                             MouseArea {
                                 id: syncMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 enabled: !win.busy
@@ -519,14 +519,14 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredHeight: 28
                             Layout.preferredWidth: 82
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: win.showCreate ? Theme.surfaceActive : Theme.accent
                             opacity: win.busy ? 0.5 : 1.0
                             RowLayout {
                                 anchors.centerIn: parent
                                 spacing: 4
                                 Icon { name: "plus"; size: 12; color: win.showCreate ? Theme.text : Theme.accentText }
-                                Text { text: "Neu"; color: win.showCreate ? Theme.text : Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                Text { text: "Neu"; color: win.showCreate ? Theme.text : Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                             }
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -540,7 +540,7 @@ PanelWindow {
 
                         // Refresh button
                         Rectangle {
-                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 8
+                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: Theme.radiusSm
                             color: refMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.color: Theme.border; border.width: 1
                             Icon { anchors.centerIn: parent; name: "refresh"; size: 13; color: Theme.textMuted }
@@ -567,7 +567,7 @@ PanelWindow {
                     Layout.rightMargin: 16
                     Layout.topMargin: 10
                     implicitHeight: 32
-                    radius: 8
+                    radius: Theme.radiusSm
                     color: win.statusIsError ? "#22cf6a62" : Theme.accentSoft
                     border.color: win.statusIsError ? Theme.danger : Theme.accent
                     border.width: 1
@@ -579,7 +579,7 @@ PanelWindow {
                         text: win.statusMsg
                         color: win.statusIsError ? Theme.danger : Theme.accent
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         elide: Text.ElideRight
                     }
                 }
@@ -592,7 +592,7 @@ PanelWindow {
                     Layout.rightMargin: 16
                     Layout.topMargin: 10
                     implicitHeight: 46
-                    radius: 10
+                    radius: Theme.radiusMd
                     color: Theme.surface
                     border.color: Theme.accent
                     border.width: 1
@@ -606,7 +606,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 30
-                            radius: 7
+                            radius: Theme.radiusSm
                             color: Theme.bg
                             border.color: Theme.border
                             border.width: 1
@@ -619,7 +619,7 @@ PanelWindow {
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 clip: true
                                 onAccepted: if (!win.busy) win.runAdminAction("create", -1, text)
 
@@ -629,15 +629,15 @@ PanelWindow {
                                     text: "Beschreibung (z. B. Vor Treiber-Test) …"
                                     color: Theme.textDim
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                     visible: createInput.text.length === 0
                                 }
                             }
                         }
 
                         Rectangle {
-                            Layout.preferredHeight: 30; Layout.preferredWidth: 82; radius: 7; color: Theme.accent
-                            Text { anchors.centerIn: parent; text: "Erstellen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            Layout.preferredHeight: 30; Layout.preferredWidth: 82; radius: Theme.radiusSm; color: Theme.accent
+                            Text { anchors.centerIn: parent; text: "Erstellen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !win.busy; onClicked: win.runAdminAction("create", -1, createInput.text) }
                         }
                     }
@@ -660,7 +660,7 @@ PanelWindow {
                         readonly property bool selected: win.selectedNum === modelData.num
                         width: snapList.width
                         height: 44
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: selected ? Theme.surfaceActive : (rowMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                         border.color: selected ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -674,7 +674,7 @@ PanelWindow {
                             Rectangle {
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 24
-                                radius: 6
+                                radius: Theme.radiusSm
                                 color: rowItem.selected ? Theme.accentSoft : Theme.bg
                                 border.color: rowItem.selected ? Theme.accent : Theme.border
                                 border.width: 1
@@ -683,7 +683,7 @@ PanelWindow {
                                     text: "#" + rowItem.modelData.num
                                     color: rowItem.selected ? Theme.accent : Theme.textMuted
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -695,7 +695,7 @@ PanelWindow {
                                     text: rowItem.modelData.description
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: rowItem.selected ? Font.DemiBold : Font.Medium
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -704,14 +704,14 @@ PanelWindow {
                                     text: rowItem.modelData.date
                                     color: Theme.textDim
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 9
+                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 }
                             }
 
                             Rectangle {
                                 Layout.preferredHeight: 20
                                 Layout.preferredWidth: kLbl.implicitWidth + 14
-                                radius: 10
+                                radius: Theme.radiusMd
                                 color: rowItem.modelData.kind === "manual" ? Theme.accentSoft : Theme.bg
                                 border.color: rowItem.modelData.kind === "manual" ? Theme.accent : Theme.borderSubtle
                                 border.width: 1
@@ -721,7 +721,7 @@ PanelWindow {
                                     text: win.kindLabel(rowItem.modelData.kind)
                                     color: rowItem.modelData.kind === "manual" ? Theme.accent : Theme.textMuted
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 9
+                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                     font.weight: Font.Medium
                                 }
                             }
@@ -747,7 +747,7 @@ PanelWindow {
                         text: win.loading ? "Lade Snapshots …" : "Keine Snapshots in dieser Kategorie."
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                     }
                 }
 
@@ -761,7 +761,7 @@ PanelWindow {
                     Layout.rightMargin: 16
                     Layout.bottomMargin: 16
                     implicitHeight: win.showDiff ? 198 : 114
-                    radius: 12
+                    radius: Theme.radiusMd
                     color: Theme.surface
                     border.color: Theme.border
                     border.width: 1
@@ -782,7 +782,7 @@ PanelWindow {
                                     text: detailCard.snap ? ("Snapshot #" + detailCard.snap.num + " · " + detailCard.snap.description) : ""
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -791,16 +791,16 @@ PanelWindow {
                                     text: detailCard.snap ? (detailCard.snap.date + "  ·  Typ: " + detailCard.snap.type + "  ·  Cleanup: " + (detailCard.snap.cleanup || "keins")) : ""
                                     color: Theme.textDim
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 9
+                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 }
                             }
 
                             // Diff toggle button
                             Rectangle {
-                                Layout.preferredHeight: 26; Layout.preferredWidth: 74; radius: 7
+                                Layout.preferredHeight: 26; Layout.preferredWidth: 74; radius: Theme.radiusSm
                                 color: win.showDiff ? Theme.accentSoft : Theme.bg
                                 border.color: win.showDiff ? Theme.accent : Theme.border; border.width: 1
-                                Text { anchors.centerIn: parent; text: win.diffLoading ? "…" : "Änderungen"; color: win.showDiff ? Theme.accent : Theme.text; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                Text { anchors.centerIn: parent; text: win.diffLoading ? "…" : "Änderungen"; color: win.showDiff ? Theme.accent : Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -815,9 +815,9 @@ PanelWindow {
 
                             // Open folder button
                             Rectangle {
-                                Layout.preferredHeight: 26; Layout.preferredWidth: 66; radius: 7
+                                Layout.preferredHeight: 26; Layout.preferredWidth: 66; radius: Theme.radiusSm
                                 color: Theme.bg; border.color: Theme.border; border.width: 1
-                                Text { anchors.centerIn: parent; text: "Öffnen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                Text { anchors.centerIn: parent; text: "Öffnen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: if (detailCard.snap) Quickshell.execDetached(["xdg-open", "/.snapshots/" + detailCard.snap.num + "/snapshot"])
@@ -826,10 +826,10 @@ PanelWindow {
 
                             // Delete button (2-step inline confirm)
                             Rectangle {
-                                Layout.preferredHeight: 26; Layout.preferredWidth: win.confirmDelete ? 88 : 66; radius: 7
+                                Layout.preferredHeight: 26; Layout.preferredWidth: win.confirmDelete ? 88 : 66; radius: Theme.radiusSm
                                 color: win.confirmDelete ? "#28cf6a62" : Theme.bg
                                 border.color: win.confirmDelete ? Theme.danger : Theme.border; border.width: 1
-                                Text { anchors.centerIn: parent; text: win.confirmDelete ? "Wirklich?" : "Löschen"; color: win.confirmDelete ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                Text { anchors.centerIn: parent; text: win.confirmDelete ? "Wirklich?" : "Löschen"; color: win.confirmDelete ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     enabled: !win.busy && detailCard.snap !== null
@@ -856,12 +856,12 @@ PanelWindow {
                                 text: "Tipp: Im Limine-Menü unter „Snapshots“ testest du diesen Stand gefahrlos per OverlayFS im RAM."
                                 color: Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 wrapMode: Text.WordWrap
                             }
 
                             Rectangle {
-                                Layout.preferredHeight: 28; Layout.preferredWidth: win.confirmRollback ? 132 : 108; radius: 8
+                                Layout.preferredHeight: 28; Layout.preferredWidth: win.confirmRollback ? 132 : 108; radius: Theme.radiusSm
                                 color: win.confirmRollback ? Theme.gold : Theme.bg
                                 border.color: Theme.gold; border.width: 1
                                 Text {
@@ -869,7 +869,7 @@ PanelWindow {
                                     text: win.confirmRollback ? "Rollback bestätigen" : "Wiederherstellen"
                                     color: win.confirmRollback ? Theme.accentText : Theme.gold
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     font.weight: Font.DemiBold
                                 }
                                 MouseArea {
@@ -892,7 +892,7 @@ PanelWindow {
                             visible: win.showDiff
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: Theme.bg
                             border.color: Theme.borderSubtle
                             border.width: 1
@@ -913,14 +913,14 @@ PanelWindow {
                                         text: modelData.flag
                                         color: modelData.flag.indexOf("+") !== -1 ? Theme.accent : (modelData.flag.indexOf("-") !== -1 ? Theme.danger : Theme.gold)
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         Layout.preferredWidth: 42
                                     }
                                     Text {
                                         text: modelData.path
                                         color: Theme.textMuted
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         elide: Text.ElideMiddle
                                         Layout.fillWidth: true
                                     }
@@ -933,7 +933,7 @@ PanelWindow {
                                 text: win.diffLoading ? "Berechne Änderungen …" : "Keine Unterschiede zum aktuellen System."
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                     }

@@ -374,7 +374,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(880, parent.width - 48)
         height: Math.min(570, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -395,7 +395,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 214
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -416,14 +416,14 @@ PanelWindow {
                         Layout.bottomMargin: 8
                         spacing: 8
                         Icon { name: "bot"; size: 16; color: Theme.accent }
-                        Text { text: "Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "BEREICHE"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -447,7 +447,7 @@ PanelWindow {
                                 readonly property bool selected: win.activePage === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -458,7 +458,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     spacing: 9
                                     Icon { name: navItem.modelData.icon; size: 13; color: navItem.selected ? Theme.accent : Theme.textMuted }
-                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                                 }
 
                                 MouseArea {
@@ -474,7 +474,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: stCol.implicitHeight + 18
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -484,8 +484,8 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 9
                             spacing: 5
-                            RowLayout { Layout.fillWidth: true; Text { text: "Installiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: String(win.installedCount()); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "Aktiv"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: String(win.runningCount()); color: win.runningCount() > 0 ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Installiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: String(win.installedCount()); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Aktiv"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: String(win.runningCount()); color: win.runningCount() > 0 ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
                         }
                     }
                 }
@@ -514,14 +514,14 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: false
                             spacing: 1
-                            Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 15; font.weight: Font.DemiBold }
-                            Text { text: win.pageSub(win.activePage); color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 15 + Theme.fontOffset); font.weight: Font.DemiBold }
+                            Text { text: win.pageSub(win.activePage); color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                         }
 
                         Item { Layout.fillWidth: true }
 
                         Rectangle {
-                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 8
+                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: Theme.radiusSm
                             color: refMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.color: Theme.border; border.width: 1
                             Icon { anchors.centerIn: parent; name: "refresh"; size: 12; color: Theme.textMuted }
@@ -563,25 +563,25 @@ PanelWindow {
                                 visible: win.installedCount() === 0
                                 Layout.fillWidth: true
                                 implicitHeight: 104
-                                radius: 12
+                                radius: Theme.radiusMd
                                 color: Theme.surface
                                 border.color: Theme.borderSubtle
                                 border.width: 1
                                 ColumnLayout {
                                     anchors.centerIn: parent
                                     spacing: 10
-                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Noch keine KI-Tools oder Desktop-Apps eingerichtet."; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Noch keine KI-Tools oder Desktop-Apps eingerichtet."; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                                     RowLayout {
                                         Layout.alignment: Qt.AlignHCenter
                                         spacing: 8
                                         Rectangle {
-                                            Layout.preferredHeight: 30; Layout.preferredWidth: 124; radius: 8; color: Theme.accent
-                                            Text { anchors.centerIn: parent; text: "CLI-Agenten"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                            Layout.preferredHeight: 30; Layout.preferredWidth: 124; radius: Theme.radiusSm; color: Theme.accent
+                                            Text { anchors.centerIn: parent; text: "CLI-Agenten"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.activePage = "cli" }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 30; Layout.preferredWidth: 124; radius: 8; color: Theme.bg; border.color: Theme.border; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Desktop-Apps"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                            Layout.preferredHeight: 30; Layout.preferredWidth: 124; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: "Desktop-Apps"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.activePage = "desktop" }
                                         }
                                     }
@@ -595,19 +595,19 @@ PanelWindow {
                                     required property var modelData
                                     readonly property var info: win.detectedMap[modelData.id] || null
                                     visible: info !== null
-                                    Layout.fillWidth: true; implicitHeight: 56; radius: 12
+                                    Layout.fillWidth: true; implicitHeight: 56; radius: Theme.radiusMd
                                     color: Theme.surface; border.color: (ovCli.info && ovCli.info.running) ? Theme.accent : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 10
                                         Icon { name: "terminal"; size: 15; color: (ovCli.info && ovCli.info.running) ? Theme.accent : Theme.textMuted }
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 1
-                                            Text { text: ovCli.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                            Text { text: "CLI  ·  " + ovCli.modelData.provider + "  ·  " + ((ovCli.info && ovCli.info.running) ? "Aktiv" : "Bereit"); color: (ovCli.info && ovCli.info.running) ? Theme.accent : Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                            Text { text: ovCli.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                            Text { text: "CLI  ·  " + ovCli.modelData.provider + "  ·  " + ((ovCli.info && ovCli.info.running) ? "Aktiv" : "Bereit"); color: (ovCli.info && ovCli.info.running) ? Theme.accent : Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 28; Layout.preferredWidth: 78; radius: 7; color: Theme.accent
-                                            Text { anchors.centerIn: parent; text: "Starten"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: 78; radius: Theme.radiusSm; color: Theme.accent
+                                            Text { anchors.centerIn: parent; text: "Starten"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runInTerminal(ovCli.modelData.runCmd, ovCli.modelData.name) }
                                         }
                                     }
@@ -621,19 +621,19 @@ PanelWindow {
                                     required property var modelData
                                     readonly property bool isAdded: modelData.kind === "webapp" ? !!win.webAppMap[modelData.id] : !!win.detectedMap[modelData.id]
                                     visible: isAdded
-                                    Layout.fillWidth: true; implicitHeight: 56; radius: 12
+                                    Layout.fillWidth: true; implicitHeight: 56; radius: Theme.radiusMd
                                     color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 10
                                         Icon { name: ovDesk.modelData.kind === "webapp" ? "globe" : "monitor"; size: 15; color: Theme.accent }
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 1
-                                            Text { text: ovDesk.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                            Text { text: ovDesk.modelData.source + "  ·  " + ovDesk.modelData.provider; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                            Text { text: ovDesk.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                            Text { text: ovDesk.modelData.source + "  ·  " + ovDesk.modelData.provider; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 28; Layout.preferredWidth: 78; radius: 7; color: Theme.bg; border.color: Theme.border; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Öffnen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: 78; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: "Öffnen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                                             MouseArea {
                                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
@@ -659,7 +659,7 @@ PanelWindow {
                                     id: cliRow
                                     required property var modelData
                                     readonly property bool isInstalled: !!win.detectedMap[modelData.id]
-                                    Layout.fillWidth: true; implicitHeight: 66; radius: 12
+                                    Layout.fillWidth: true; implicitHeight: 66; radius: Theme.radiusMd
                                     color: Theme.surface; border.color: isInstalled ? Theme.accent : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 12
@@ -668,21 +668,21 @@ PanelWindow {
                                             Layout.fillWidth: true; spacing: 2
                                             RowLayout {
                                                 spacing: 8
-                                                Text { text: cliRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                                Text { text: cliRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                                                 Rectangle {
                                                     Layout.preferredHeight: 18; Layout.preferredWidth: cSrc.implicitWidth + 10; radius: 9
                                                     color: cliRow.modelData.source === "Arch-Repo" ? Theme.accentSoft : Theme.bg
                                                     border.color: cliRow.modelData.source === "Arch-Repo" ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                                    Text { id: cSrc; anchors.centerIn: parent; text: cliRow.modelData.source; color: cliRow.modelData.source === "Arch-Repo" ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                                    Text { id: cSrc; anchors.centerIn: parent; text: cliRow.modelData.source; color: cliRow.modelData.source === "Arch-Repo" ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                                                 }
                                             }
-                                            Text { Layout.fillWidth: true; text: cliRow.modelData.desc; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: cliRow.modelData.desc; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); elide: Text.ElideRight }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 28; Layout.preferredWidth: 96; radius: 8
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: 96; radius: Theme.radiusSm
                                             color: cliRow.isInstalled ? Theme.surfaceActive : Theme.accent
                                             border.color: cliRow.isInstalled ? Theme.border : "transparent"; border.width: 1
-                                            Text { anchors.centerIn: parent; text: cliRow.isInstalled ? "Starten" : "Installieren"; color: cliRow.isInstalled ? Theme.text : Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                            Text { anchors.centerIn: parent; text: cliRow.isInstalled ? "Starten" : "Installieren"; color: cliRow.isInstalled ? Theme.text : Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                             MouseArea {
                                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
@@ -708,7 +708,7 @@ PanelWindow {
                                     id: deskRow
                                     required property var modelData
                                     readonly property bool isAdded: modelData.kind === "webapp" ? !!win.webAppMap[modelData.id] : !!win.detectedMap[modelData.id]
-                                    Layout.fillWidth: true; implicitHeight: 66; radius: 12
+                                    Layout.fillWidth: true; implicitHeight: 66; radius: Theme.radiusMd
                                     color: Theme.surface; border.color: isAdded ? Theme.accent : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 12
@@ -717,25 +717,25 @@ PanelWindow {
                                             Layout.fillWidth: true; spacing: 2
                                             RowLayout {
                                                 spacing: 8
-                                                Text { text: deskRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                                Text { text: deskRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                                                 Rectangle {
                                                     Layout.preferredHeight: 18; Layout.preferredWidth: dSrc.implicitWidth + 10; radius: 9
                                                     color: deskRow.modelData.source === "Web-App" ? Theme.accentSoft : Theme.bg
                                                     border.color: deskRow.modelData.source === "Web-App" ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                                    Text { id: dSrc; anchors.centerIn: parent; text: deskRow.modelData.source; color: deskRow.modelData.source === "Web-App" ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                                    Text { id: dSrc; anchors.centerIn: parent; text: deskRow.modelData.source; color: deskRow.modelData.source === "Web-App" ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                                                 }
                                             }
-                                            Text { Layout.fillWidth: true; text: deskRow.modelData.desc; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight }
+                                            Text { Layout.fillWidth: true; text: deskRow.modelData.desc; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); elide: Text.ElideRight }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 28; Layout.preferredWidth: 102; radius: 8
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: 102; radius: Theme.radiusSm
                                             color: deskRow.isAdded ? Theme.surfaceActive : Theme.accent
                                             border.color: deskRow.isAdded ? Theme.border : "transparent"; border.width: 1
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: deskRow.isAdded ? "Öffnen" : (deskRow.modelData.kind === "webapp" ? "Hinzufügen" : "Installieren")
                                                 color: deskRow.isAdded ? Theme.text : Theme.accentText
-                                                font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold
+                                                font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -762,18 +762,18 @@ PanelWindow {
                             spacing: 10
 
                             Rectangle {
-                                Layout.fillWidth: true; implicitHeight: 62; radius: 12; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: 62; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 10
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 2
-                                        Text { text: win.detectedMap["ollama"] ? "Ollama installiert" : "Ollama noch nicht installiert"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                        Text { text: "Auf Geräten mit 8 GB RAM empfehlen sich kleine Modelle (1B–3B, z. B. llama3.2:1b oder qwen2.5:1.5b)."; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: win.detectedMap["ollama"] ? "Ollama installiert" : "Ollama noch nicht installiert"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                        Text { text: "Auf Geräten mit 8 GB RAM empfehlen sich kleine Modelle (1B–3B, z. B. llama3.2:1b oder qwen2.5:1.5b)."; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
                                     }
                                     Rectangle {
                                         visible: !win.detectedMap["ollama"]
-                                        Layout.preferredHeight: 28; Layout.preferredWidth: 96; radius: 8; color: Theme.accent
-                                        Text { anchors.centerIn: parent; text: "Installieren"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                        Layout.preferredHeight: 28; Layout.preferredWidth: 96; radius: Theme.radiusSm; color: Theme.accent
+                                        Text { anchors.centerIn: parent; text: "Installieren"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runInTerminal("sudo pacman -S --needed ollama && sudo systemctl enable --now ollama", "Ollama installieren") }
                                     }
                                 }
@@ -783,14 +783,14 @@ PanelWindow {
                                 model: win.ollamaModels
                                 Rectangle {
                                     required property var modelData
-                                    Layout.fillWidth: true; implicitHeight: 46; radius: 10; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                    Layout.fillWidth: true; implicitHeight: 46; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 12; spacing: 10
-                                        Text { text: modelData.name; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 11; Layout.fillWidth: true }
-                                        Text { text: modelData.size; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                        Text { text: modelData.name; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
+                                        Text { text: modelData.size; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                         Rectangle {
-                                            Layout.preferredHeight: 26; Layout.preferredWidth: 72; radius: 7; color: Theme.bg; border.color: Theme.border; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Starten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                            Layout.preferredHeight: 26; Layout.preferredWidth: 72; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: "Starten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runInTerminal("ollama run " + modelData.name, modelData.name) }
                                         }
                                     }
@@ -800,7 +800,7 @@ PanelWindow {
                             Text {
                                 visible: !!win.detectedMap["ollama"] && win.ollamaModels.length === 0
                                 text: "Noch keine lokalen Modelle geladen."
-                                color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11
+                                color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             }
                         }
                     }

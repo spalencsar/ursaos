@@ -476,7 +476,7 @@ PanelWindow {
             id: card
             width: parent.width
             height: cardCol.implicitHeight
-            radius: 16
+            radius: Theme.radiusLg
             color: Theme.bgGlass
             border.color: Theme.border
             border.width: 1
@@ -514,7 +514,7 @@ PanelWindow {
                             selectionColor: Theme.accentSoft
                             selectedTextColor: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 17
+                            font.pixelSize: Math.max(8, 17 + Theme.fontOffset)
                             font.weight: Font.Normal
                             clip: true
                             onTextChanged: launcher.query = text
@@ -524,7 +524,7 @@ PanelWindow {
                                 text: "Suche nach Apps, Befehlen oder rechne …"
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 17
+                                font.pixelSize: Math.max(8, 17 + Theme.fontOffset)
                             }
 
                             Keys.onPressed: function(event) {
@@ -548,13 +548,13 @@ PanelWindow {
                             visible: searchInput.text.length > 0
                             width: 22
                             height: 22
-                            radius: 11
+                            radius: Theme.radiusMd
                             color: clearMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             Text {
                                 anchors.centerIn: parent
                                 text: "×"
                                 color: Theme.textMuted
-                                font.pixelSize: 14
+                                font.pixelSize: Math.max(8, 14 + Theme.fontOffset)
                             }
                             MouseArea {
                                 id: clearMa
@@ -608,7 +608,7 @@ PanelWindow {
                             text: modelData.title || ""
                             color: "#72847e"
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             font.letterSpacing: 0.2
                         }
@@ -617,7 +617,7 @@ PanelWindow {
                         Rectangle {
                             visible: !modelData.isHeader && modelData.kind === "calc"
                             anchors.fill: parent
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: index === launcher.selectedIndex ? "#263631" : Theme.surface
                             border.color: index === launcher.selectedIndex ? Theme.accent : Theme.borderSubtle
                             border.width: 1
@@ -632,7 +632,7 @@ PanelWindow {
                                     text: modelData.title || ""
                                     color: Theme.textMuted
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 16
+                                    font.pixelSize: Math.max(8, 16 + Theme.fontOffset)
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignLeft
                                 }
@@ -641,7 +641,7 @@ PanelWindow {
                                     text: "="
                                     color: Theme.textDim
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 18
+                                    font.pixelSize: Math.max(8, 18 + Theme.fontOffset)
                                 }
 
                                 Text {
@@ -669,7 +669,7 @@ PanelWindow {
                         Rectangle {
                             visible: !modelData.isHeader && modelData.kind !== "calc"
                             anchors.fill: parent
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: index === launcher.selectedIndex
                                    ? "#24322e"
                                    : (rowMa.containsMouse ? Theme.surfaceHover : "transparent")
@@ -699,7 +699,7 @@ PanelWindow {
 
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: 6
+                                        radius: Theme.radiusSm
                                         visible: !rowIcon.visible
                                         color: modelData.kind === "cmd" ? "#1e2c28" : (modelData.kind === "web" ? "#26221c" : "#202a27")
 
@@ -717,7 +717,7 @@ PanelWindow {
                                             text: modelData.glyph || "•"
                                             color: Theme.textMuted
                                             font.family: Theme.fontSans
-                                            font.pixelSize: 11
+                                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                             font.weight: Font.DemiBold
                                         }
                                     }
@@ -732,7 +732,7 @@ PanelWindow {
                                         text: modelData.title || ""
                                         color: Theme.text
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 13
+                                        font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                                         font.weight: index === launcher.selectedIndex ? Font.DemiBold : Font.Normal
                                         elide: Text.ElideRight
                                         Layout.maximumWidth: 290
@@ -743,7 +743,7 @@ PanelWindow {
                                         text: modelData.subtitle || ""
                                         color: "#6e807a"
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
@@ -754,7 +754,7 @@ PanelWindow {
                                     text: modelData.tag || ""
                                     color: index === launcher.selectedIndex ? Theme.textMuted : "#586862"
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 }
                             }
 
@@ -798,7 +798,7 @@ PanelWindow {
                                 text: "UrsaOS"
                                 color: "#72847e"
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: Font.Medium
                             }
                         }
@@ -813,7 +813,7 @@ PanelWindow {
                                 text: cur ? cur.actionLabel : "Öffnen"
                                 color: Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: Font.Medium
                             }
                             Rectangle {
@@ -828,7 +828,7 @@ PanelWindow {
                                     text: "↵"
                                     color: Theme.textMuted
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 }
                             }
                         }
@@ -841,7 +841,7 @@ PanelWindow {
                                 text: "Schließen"
                                 color: "#72847e"
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             }
                             Rectangle {
                                 width: 28
@@ -855,7 +855,7 @@ PanelWindow {
                                     text: "Esc"
                                     color: "#72847e"
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 9
+                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                 }
                             }
                         }

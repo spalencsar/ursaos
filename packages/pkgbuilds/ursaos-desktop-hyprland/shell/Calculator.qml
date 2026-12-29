@@ -164,7 +164,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(640, parent.width - 48)
         height: Math.min(440, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -184,7 +184,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 184
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -204,15 +204,15 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 6
                         spacing: 8
-                        Text { text: "="; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 16; font.weight: Font.Bold }
-                        Text { text: "Rechner"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "="; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 16 + Theme.fontOffset); font.weight: Font.Bold }
+                        Text { text: "Rechner"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "MODUS"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -235,7 +235,7 @@ PanelWindow {
                                 readonly property bool selected: win.activePage === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -246,7 +246,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     spacing: 9
                                     Icon { name: navItem.modelData.icon; size: 14; color: navItem.selected ? Theme.accent : Theme.textMuted }
-                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                                 }
 
                                 MouseArea {
@@ -266,7 +266,7 @@ PanelWindow {
                         text: win.copiedFlash ? "In Zwischenablage!" : "Klick kopiert Ergebnis"
                         color: win.copiedFlash ? Theme.accent : Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 10
+                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                         Layout.leftMargin: 6
                     }
                 }
@@ -291,14 +291,14 @@ PanelWindow {
                         anchors.rightMargin: 14
                         spacing: 10
 
-                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 16 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
 
                         Rectangle {
                             visible: win.activePage === "history" && win.history.length > 0
-                            Layout.preferredHeight: 26; Layout.preferredWidth: 62; radius: 7
+                            Layout.preferredHeight: 26; Layout.preferredWidth: 62; radius: Theme.radiusSm
                             color: clrMa.containsMouse ? Theme.dangerSoft : Theme.surface
                             border.color: clrMa.containsMouse ? Theme.danger : Theme.borderSubtle; border.width: 1
-                            Text { anchors.centerIn: parent; text: "Leeren"; color: clrMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Text { anchors.centerIn: parent; text: "Leeren"; color: clrMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                             MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.history = [] }
                         }
 
@@ -325,7 +325,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 82
-                        radius: 12
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: exprInput.activeFocus ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -345,7 +345,7 @@ PanelWindow {
                                 horizontalAlignment: TextInput.AlignRight
                                 color: Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 13
+                                font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                                 clip: true
                                 onTextEdited: {
                                     win.expr = text;
@@ -414,7 +414,7 @@ PanelWindow {
                                     text: kBtn.modelData
                                     color: kBtn.isEq ? Theme.accentText : (kBtn.isClear ? Theme.danger : (kBtn.isOp ? Theme.gold : Theme.text))
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 15
+                                    font.pixelSize: Math.max(8, 15 + Theme.fontOffset)
                                     font.weight: (kBtn.isEq || kBtn.isOp) ? Font.DemiBold : Font.Normal
                                 }
 
@@ -447,10 +447,10 @@ PanelWindow {
                                 id: ucChip
                                 required property string modelData
                                 readonly property bool active: win.unitCat === modelData
-                                Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 8
+                                Layout.fillWidth: true; Layout.preferredHeight: 30; radius: Theme.radiusSm
                                 color: active ? Theme.accentSoft : Theme.surface
                                 border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                Text { anchors.centerIn: parent; text: win.unitCats[ucChip.modelData].label; color: ucChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                Text { anchors.centerIn: parent; text: win.unitCats[ucChip.modelData].label; color: ucChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -465,29 +465,29 @@ PanelWindow {
 
                     // Input value
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 46; radius: 10; color: Theme.surface; border.color: Theme.border; border.width: 1
+                        Layout.fillWidth: true; Layout.preferredHeight: 46; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.border; border.width: 1
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 8
                             TextInput {
-                                Layout.fillWidth: true; text: win.unitInput; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 18; clip: true
+                                Layout.fillWidth: true; text: win.unitInput; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 18 + Theme.fontOffset); clip: true
                                 onTextEdited: win.unitInput = text
                             }
-                            Text { text: win.unitFrom; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { text: win.unitFrom; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 13 + Theme.fontOffset); font.weight: Font.DemiBold }
                         }
                     }
 
                     Flow {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: "Von:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; width: 38; height: 26; verticalAlignment: Text.AlignVCenter }
+                        Text { text: "Von:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); width: 38; height: 26; verticalAlignment: Text.AlignVCenter }
                         Repeater {
                             model: win.unitCats[win.unitCat].units
                             Rectangle {
                                 id: fUnit; required property string modelData
                                 readonly property bool active: win.unitFrom === modelData
-                                width: fuLbl.implicitWidth + 16; height: 26; radius: 7
+                                width: fuLbl.implicitWidth + 16; height: 26; radius: Theme.radiusSm
                                 color: active ? Theme.accentSoft : Theme.surface
                                 border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                Text { id: fuLbl; anchors.centerIn: parent; text: fUnit.modelData; color: fUnit.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { id: fuLbl; anchors.centerIn: parent; text: fUnit.modelData; color: fUnit.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.unitFrom = fUnit.modelData }
                             }
                         }
@@ -495,16 +495,16 @@ PanelWindow {
 
                     Flow {
                         Layout.fillWidth: true; spacing: 6
-                        Text { text: "Nach:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; width: 38; height: 26; verticalAlignment: Text.AlignVCenter }
+                        Text { text: "Nach:"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); width: 38; height: 26; verticalAlignment: Text.AlignVCenter }
                         Repeater {
                             model: win.unitCats[win.unitCat].units
                             Rectangle {
                                 id: tUnit; required property string modelData
                                 readonly property bool active: win.unitTo === modelData
-                                width: tuLbl.implicitWidth + 16; height: 26; radius: 7
+                                width: tuLbl.implicitWidth + 16; height: 26; radius: Theme.radiusSm
                                 color: active ? Theme.accentSoft : Theme.surface
                                 border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                Text { id: tuLbl; anchors.centerIn: parent; text: tUnit.modelData; color: tUnit.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                Text { id: tuLbl; anchors.centerIn: parent; text: tUnit.modelData; color: tUnit.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.unitTo = tUnit.modelData }
                             }
                         }
@@ -512,11 +512,11 @@ PanelWindow {
 
                     // Converted result
                     Rectangle {
-                        Layout.fillWidth: true; Layout.preferredHeight: 64; radius: 12; color: Theme.surface; border.color: Theme.border; border.width: 1
+                        Layout.fillWidth: true; Layout.preferredHeight: 64; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.border; border.width: 1
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                             Text { text: win.convertUnit(); color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 26; font.weight: Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
-                            Text { text: win.unitTo; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 14 }
+                            Text { text: win.unitTo; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 14 + Theme.fontOffset) }
                         }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.copyText(win.convertUnit()) }
                     }
@@ -545,7 +545,7 @@ PanelWindow {
                             visible: win.history.length === 0
                             Layout.fillWidth: true; Layout.topMargin: 32; horizontalAlignment: Text.AlignHCenter
                             text: "Noch keine Berechnungen im Verlauf."
-                            color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 12
+                            color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                         }
 
                         Repeater {
@@ -555,8 +555,8 @@ PanelWindow {
                                 Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 RowLayout {
                                     anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                                    Text { text: hRow.modelData.expr; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 11; elide: Text.ElideRight; Layout.fillWidth: true }
-                                    Text { text: "= " + hRow.modelData.result; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                    Text { text: hRow.modelData.expr; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Text { text: "= " + hRow.modelData.result; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 13 + Theme.fontOffset); font.weight: Font.DemiBold }
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor

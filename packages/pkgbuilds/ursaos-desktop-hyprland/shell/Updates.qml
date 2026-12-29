@@ -152,7 +152,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(760, parent.width - 48)
         height: Math.min(500, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -172,7 +172,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 204
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -193,14 +193,14 @@ PanelWindow {
                         Layout.bottomMargin: 6
                         spacing: 8
                         Icon { name: "refresh"; size: 15; color: Theme.accent }
-                        Text { text: "Updates"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Updates"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "ÜBERSICHT"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -222,7 +222,7 @@ PanelWindow {
                                 readonly property bool selected: win.activePage === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -233,11 +233,11 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     spacing: 9
                                     Icon { name: navItem.modelData.icon; size: 14; color: navItem.selected ? Theme.accent : Theme.textMuted }
-                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                                     Rectangle {
                                         visible: navItem.modelData.id === "pending" && win.pendingList.length > 0
                                         Layout.preferredHeight: 18; Layout.preferredWidth: cntLbl.implicitWidth + 10; radius: 9; color: Theme.accentSoft
-                                        Text { id: cntLbl; anchors.centerIn: parent; text: String(win.pendingList.length); color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                        Text { id: cntLbl; anchors.centerIn: parent; text: String(win.pendingList.length); color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold }
                                     }
                                 }
 
@@ -258,11 +258,11 @@ PanelWindow {
                             Text {
                                 text: win.checking ? "Prüfe …" : (win.pendingList.length === 0 ? "System aktuell" : (win.pendingList.length + " Update(s)"))
                                 color: win.pendingList.length === 0 ? Theme.accent : Theme.gold
-                                font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold
+                                font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold
                             }
                             Text {
                                 text: win.checkedAt.length > 0 ? ("Geprüft " + win.checkedAt) : "—"
-                                color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9
+                                color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             }
                         }
                     }
@@ -288,7 +288,7 @@ PanelWindow {
                         anchors.rightMargin: 14
                         spacing: 10
 
-                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 16 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
 
                         Rectangle {
                             width: 26; height: 26; radius: 13
@@ -342,10 +342,10 @@ PanelWindow {
                                     Rectangle {
                                         id: fChip; required property var modelData
                                         readonly property bool active: win.filterKind === modelData.id
-                                        Layout.preferredHeight: 26; width: fLbl.implicitWidth + 18; radius: 7
+                                        Layout.preferredHeight: 26; width: fLbl.implicitWidth + 18; radius: Theme.radiusSm
                                         color: active ? Theme.accentSoft : Theme.surface
                                         border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                        Text { id: fLbl; anchors.centerIn: parent; text: fChip.modelData.label; color: fChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                        Text { id: fLbl; anchors.centerIn: parent; text: fChip.modelData.label; color: fChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.filterKind = fChip.modelData.id }
                                     }
                                 }
@@ -353,12 +353,12 @@ PanelWindow {
 
                             Rectangle {
                                 visible: !win.checking && win.filteredPending().length === 0
-                                Layout.fillWidth: true; implicitHeight: 92; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: 92; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 ColumnLayout {
                                     anchors.centerIn: parent; spacing: 6
                                     Icon { Layout.alignment: Qt.AlignHCenter; name: "check"; size: 20; color: Theme.accent }
-                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Alles auf dem neuesten Stand"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Keine ausstehenden Pakete gefunden."; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11 }
+                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Alles auf dem neuesten Stand"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 13 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                    Text { Layout.alignment: Qt.AlignHCenter; text: "Keine ausstehenden Pakete gefunden."; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
                                 }
                             }
 
@@ -369,13 +369,13 @@ PanelWindow {
                                     Layout.fillWidth: true; implicitHeight: 42; radius: 9; color: Theme.surface; border.color: modelData.isUrsa ? Theme.border : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8
-                                        Text { text: uRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
+                                        Text { text: uRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
                                         Rectangle {
                                             visible: uRow.modelData.isUrsa
                                             Layout.preferredHeight: 18; Layout.preferredWidth: 48; radius: 5; color: Theme.goldSoft
-                                            Text { anchors.centerIn: parent; text: "UrsaOS"; color: Theme.gold; font.family: Theme.fontSans; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                            Text { anchors.centerIn: parent; text: "UrsaOS"; color: Theme.gold; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold }
                                         }
-                                        Text { text: uRow.modelData.old + "  →  " + uRow.modelData.new; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                        Text { text: uRow.modelData.old + "  →  " + uRow.modelData.new; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                     }
                                 }
                             }
@@ -396,10 +396,10 @@ PanelWindow {
                                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 8
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 1
-                                            Text { text: hRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
-                                            Text { text: hRow.modelData.old + " → " + hRow.modelData.new; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; elide: Text.ElideRight; Layout.fillWidth: true }
+                                            Text { text: hRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                                            Text { text: hRow.modelData.old + " → " + hRow.modelData.new; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
                                         }
-                                        Text { text: hRow.modelData.date; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                        Text { text: hRow.modelData.date; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                                     }
                                 }
                             }
@@ -424,7 +424,7 @@ PanelWindow {
                             text: "Kein Auto-Install · ein vollständiges pacman -Syu"
                             color: Theme.textDim
                             font.family: Theme.fontSans
-                            font.pixelSize: 10
+                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                         }
@@ -432,7 +432,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredHeight: 30
                             Layout.preferredWidth: 186
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: win.pendingList.length > 0 ? Theme.accent : Theme.surface
                             border.color: win.pendingList.length > 0 ? Theme.accent : Theme.border
                             border.width: 1
@@ -441,7 +441,7 @@ PanelWindow {
                                 text: "Update im Terminal starten"
                                 color: win.pendingList.length > 0 ? Theme.accentText : Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: Font.DemiBold
                             }
                             MouseArea {

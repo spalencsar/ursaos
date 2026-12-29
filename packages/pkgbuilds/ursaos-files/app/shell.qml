@@ -1113,7 +1113,7 @@ ShellRoot {
             command: [
                 "python3", "-c",
                 "import json, os\n" +
-                "p = os.path.expanduser('~/.local/state/ursaos/theme.json')\n" +
+                "p = os.path.expanduser('~/.config/ursaos/theme.json')\n" +
                 "th = 'taiga'\n" +
                 "if os.path.isfile(p):\n" +
                 "    try: th = json.load(open(p)).get('theme', 'taiga')\n" +

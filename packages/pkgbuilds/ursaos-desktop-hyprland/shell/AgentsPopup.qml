@@ -94,7 +94,7 @@ PanelWindow {
         anchors.rightMargin: 18
         width: 340
         height: Math.min(460, bodyCol.implicitHeight + 2)
-        radius: 16
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -128,21 +128,21 @@ PanelWindow {
                     ColumnLayout {
                         Layout.fillWidth: false
                         spacing: 1
-                        Text { text: "Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                         Text {
                             text: popup.installedAgents.length === 0
                                   ? "Noch keine KI-Tools installiert"
                                   : (popup.installedAgents.length + " installiert · " + popup.runningCount + " aktiv")
                             color: Theme.textDim
                             font.family: Theme.fontMono
-                            font.pixelSize: 9
+                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         }
                     }
 
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 8
+                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: Theme.radiusSm
                         color: refMa.containsMouse ? Theme.surfaceHover : Theme.surface
                         border.color: Theme.border; border.width: 1
                         Icon { anchors.centerIn: parent; name: "refresh"; size: 12; color: Theme.textMuted }
@@ -150,7 +150,7 @@ PanelWindow {
                     }
 
                     Rectangle {
-                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 8
+                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: Theme.radiusSm
                         color: addMa.containsMouse ? Theme.surfaceHover : Theme.accent
                         Icon { anchors.centerIn: parent; name: "plus"; size: 13; color: addMa.containsMouse ? Theme.text : Theme.accentText }
                         MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.openManager("install") }
@@ -177,7 +177,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 68
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -185,13 +185,13 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 12
                             spacing: 4
-                            Text { text: "Bereit für KI-Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                            Text { text: "Bereit für KI-Agenten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                             Text {
                                 Layout.fillWidth: true
                                 text: "Installiere Gemini CLI, Claude Code, Codex, OpenCode oder Ollama mit klarer Vorschau im Terminal."
                                 color: Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 wrapMode: Text.WordWrap
                             }
                         }
@@ -202,7 +202,7 @@ PanelWindow {
                         Layout.preferredHeight: 34
                         radius: 9
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: "KI-Tools öffnen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: "KI-Tools öffnen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: popup.openManager("install") }
                     }
                 }
@@ -217,7 +217,7 @@ PanelWindow {
                         readonly property var lims: agCard.modelData.limits || []
                         Layout.fillWidth: true
                         implicitHeight: agCol.implicitHeight + 20
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: agCard.modelData.running ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -239,12 +239,12 @@ PanelWindow {
                                     spacing: 0
                                     RowLayout {
                                         spacing: 6
-                                        Text { text: agCard.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                        Text { text: agCard.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
                                         Text {
                                             text: (agCard.modelData.plan && agCard.modelData.plan.length > 0) ? agCard.modelData.plan : agCard.modelData.tag
                                             color: Theme.textDim
                                             font.family: Theme.fontMono
-                                            font.pixelSize: 9
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         }
                                     }
                                     Text {
@@ -257,12 +257,12 @@ PanelWindow {
                                                     : (agCard.modelData.configured ? "Eingerichtet" : "Installiert · Login offen")))
                                         color: agCard.modelData.running ? Theme.accent : Theme.textDim
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 10
+                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     }
                                 }
 
                                 Rectangle {
-                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 7
+                                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: Theme.radiusSm
                                     color: goMa.containsMouse ? Theme.surfaceHover : Theme.bg
                                     border.color: Theme.border; border.width: 1
                                     Icon { anchors.centerIn: parent; name: "terminal"; size: 12; color: Theme.text }
@@ -286,7 +286,7 @@ PanelWindow {
                                         text: limRow.modelData.label
                                         color: Theme.textMuted
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 10
+                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                         Layout.preferredWidth: 70
                                         elide: Text.ElideRight
                                     }
@@ -312,7 +312,7 @@ PanelWindow {
                                               : (Math.round(limRow.modelData.percent || 0) + " %")
                                         color: Theme.textDim
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         horizontalAlignment: Text.AlignRight
                                         Layout.preferredWidth: 72
                                         elide: Text.ElideRight
@@ -328,11 +328,11 @@ PanelWindow {
                     visible: popup.installedAgents.length > 0
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
-                    radius: 8
+                    radius: Theme.radiusSm
                     color: mgrMa.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.color: Theme.borderSubtle
                     border.width: 1
-                    Text { anchors.centerIn: parent; text: "Agenten-Manager öffnen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                    Text { anchors.centerIn: parent; text: "Agenten-Manager öffnen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                     MouseArea { id: mgrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.openManager("overview") }
                 }
             }

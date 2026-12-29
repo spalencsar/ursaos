@@ -120,7 +120,7 @@ PanelWindow {
             id: card
             width: cardCol.implicitWidth + 32
             height: cardCol.implicitHeight + 30
-            radius: 18
+            radius: Theme.radiusLg
             color: Theme.bgGlass
             border.color: Theme.border
             border.width: 1
@@ -141,7 +141,7 @@ PanelWindow {
                         text: "Energie"
                         color: Theme.text
                         font.family: Theme.fontSans
-                        font.pixelSize: 13
+                        font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true
                     }
@@ -149,7 +149,7 @@ PanelWindow {
                         text: "Esc"
                         color: Theme.textDim
                         font.family: Theme.fontMono
-                        font.pixelSize: 10
+                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                     }
                 }
 
@@ -198,7 +198,7 @@ PanelWindow {
                                     text: parent.parent.modelData.label
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: parent.parent.active ? Font.DemiBold : Font.Normal
                                 }
 
@@ -215,7 +215,7 @@ PanelWindow {
                                         text: parent.parent.parent.modelData.key
                                         color: Theme.textDim
                                         font.family: Theme.fontMono
-                                        font.pixelSize: 9
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                     }
                                 }
                             }

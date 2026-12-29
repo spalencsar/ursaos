@@ -265,7 +265,7 @@ PanelWindow {
             id: card
             width: parent.width
             height: col.implicitHeight
-            radius: 16
+            radius: Theme.radiusLg
             color: Theme.bgGlass
             border.color: Theme.border
             border.width: 1
@@ -310,7 +310,7 @@ PanelWindow {
                             text: popup.headerTitle()
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             Layout.fillWidth: true
                         }
@@ -344,7 +344,7 @@ PanelWindow {
                                 text: popup.shellRoot.batteryPercent + " %"
                                 color: popup.shellRoot.batteryCharging ? Theme.gold : Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             }
                         }
 
@@ -391,7 +391,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 54
-                            radius: 12
+                            radius: Theme.radiusMd
                             readonly property bool netActive: popup.shellRoot.wifiConnected || popup.shellRoot.ethConnected
                             color: netActive ? "#21312c" : (wifiCardMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: netActive ? Theme.accent : Theme.borderSubtle
@@ -430,8 +430,8 @@ PanelWindow {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: popup.netTitle(); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    Text { text: popup.wifiSubtitle(); color: parent.parent.parent.netActive ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight; Layout.fillWidth: true }
+                                    Text { text: popup.netTitle(); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                    Text { text: popup.wifiSubtitle(); color: parent.parent.parent.netActive ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
                                 }
 
                                 Icon { name: "chevron-right"; size: 12; color: Theme.textDim }
@@ -442,7 +442,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 54
-                            radius: 12
+                            radius: Theme.radiusMd
                             color: popup.shellRoot.btEnabled ? "#21312c" : (btCardMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: popup.shellRoot.btEnabled ? Theme.accent : Theme.borderSubtle
                             border.width: 1
@@ -477,8 +477,8 @@ PanelWindow {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: "Bluetooth"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    Text { text: popup.shellRoot.btEnabled ? "Ein" : "Aus"; color: popup.shellRoot.btEnabled ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                    Text { text: "Bluetooth"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                    Text { text: popup.shellRoot.btEnabled ? "Ein" : "Aus"; color: popup.shellRoot.btEnabled ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 }
 
                                 Icon { name: "chevron-right"; size: 12; color: Theme.textDim }
@@ -489,7 +489,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 54
-                            radius: 12
+                            radius: Theme.radiusMd
                             color: popup.shellRoot.volumeMuted ? "#2c1e1d" : (audCardMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: popup.shellRoot.volumeMuted ? "#6e3b37" : Theme.borderSubtle
                             border.width: 1
@@ -524,8 +524,8 @@ PanelWindow {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: "Audio"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    Text { text: popup.shellRoot.volumeMuted ? "Stumm" : (popup.shellRoot.volumePercent + " %"); color: popup.shellRoot.volumeMuted ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                    Text { text: "Audio"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                    Text { text: popup.shellRoot.volumeMuted ? "Stumm" : (popup.shellRoot.volumePercent + " %"); color: popup.shellRoot.volumeMuted ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 }
 
                                 Icon { name: "chevron-right"; size: 12; color: Theme.textDim }
@@ -536,7 +536,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 54
-                            radius: 12
+                            radius: Theme.radiusMd
                             color: popup.shellRoot.powerProfile === "performance" ? "#2a2419" : (profMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: popup.shellRoot.powerProfile === "performance" ? "#6e5a36" : Theme.borderSubtle
                             border.width: 1
@@ -559,8 +559,8 @@ PanelWindow {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { text: "Energie"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                    Text { text: popup.profileLabel(); color: popup.shellRoot.powerProfile === "performance" ? Theme.gold : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                    Text { text: "Energie"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                    Text { text: popup.profileLabel(); color: popup.shellRoot.powerProfile === "performance" ? Theme.gold : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 }
                             }
 
@@ -583,14 +583,14 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 34
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: popup.shellRoot.dndEnabled ? "#2a2419" : (dndMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: popup.shellRoot.dndEnabled ? "#6e5a36" : Theme.borderSubtle
                             border.width: 1
                             RowLayout {
                                 anchors.centerIn: parent; spacing: 6
                                 Icon { name: popup.shellRoot.dndEnabled ? "bell-off" : "bell"; size: 13; color: popup.shellRoot.dndEnabled ? Theme.gold : Theme.textMuted }
-                                Text { text: "Nicht stören"; color: popup.shellRoot.dndEnabled ? Theme.gold : Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                Text { text: "Nicht stören"; color: popup.shellRoot.dndEnabled ? Theme.gold : Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                             }
                             MouseArea {
                                 id: dndMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -601,14 +601,14 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             implicitHeight: 34
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: popup.shellRoot.micMuted ? "#2c1e1d" : (micMa.containsMouse ? "#1e2724" : Theme.surface)
                             border.color: popup.shellRoot.micMuted ? "#6e3b37" : Theme.borderSubtle
                             border.width: 1
                             RowLayout {
                                 anchors.centerIn: parent; spacing: 6
                                 Icon { name: popup.shellRoot.micMuted ? "mic-off" : "mic"; size: 13; color: popup.shellRoot.micMuted ? Theme.danger : Theme.textMuted }
-                                Text { text: popup.shellRoot.micMuted ? "Mic aus" : "Mikrofon"; color: popup.shellRoot.micMuted ? Theme.danger : Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                                Text { text: popup.shellRoot.micMuted ? "Mic aus" : "Mikrofon"; color: popup.shellRoot.micMuted ? Theme.danger : Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                             }
                             MouseArea {
                                 id: micMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -622,7 +622,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 38
                             implicitHeight: 34
-                            radius: 10
+                            radius: Theme.radiusMd
                             color: shotMa.containsMouse ? "#1e2724" : Theme.surface
                             border.color: Theme.borderSubtle
                             border.width: 1
@@ -641,7 +641,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: sliderCol.implicitHeight + 22
-                        radius: 12
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -659,8 +659,8 @@ PanelWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Icon { name: popup.shellRoot.volumeMuted ? "volume-off" : "volume"; size: 12; color: Theme.textMuted }
-                                    Text { text: "Lautstärke"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium; Layout.fillWidth: true }
-                                    Text { text: popup.shellRoot.volumeMuted ? "AUS" : (popup.shellRoot.volumePercent + "%"); color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                    Text { text: "Lautstärke"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true }
+                                    Text { text: popup.shellRoot.volumeMuted ? "AUS" : (popup.shellRoot.volumePercent + "%"); color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 }
                                 Item {
                                     Layout.fillWidth: true; height: 6
@@ -691,8 +691,8 @@ PanelWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     Icon { name: "sun"; size: 12; color: Theme.gold }
-                                    Text { text: "Helligkeit"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium; Layout.fillWidth: true }
-                                    Text { text: popup.shellRoot.brightnessPercent + "%"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                    Text { text: "Helligkeit"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true }
+                                    Text { text: popup.shellRoot.brightnessPercent + "%"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                 }
                                 Item {
                                     Layout.fillWidth: true; height: 6
@@ -725,7 +725,7 @@ PanelWindow {
                         visible: popup.shellRoot.mediaActive
                         Layout.fillWidth: true
                         implicitHeight: 58
-                        radius: 12
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -745,12 +745,12 @@ PanelWindow {
                                 Layout.fillWidth: true; spacing: 1
                                 Text {
                                     text: popup.shellRoot.mediaTitle.length > 0 ? popup.shellRoot.mediaTitle : "Wiedergabe"
-                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold
+                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
                                 Text {
                                     text: popup.shellRoot.mediaArtist.length > 0 ? popup.shellRoot.mediaArtist : (popup.shellRoot.mediaPlaying ? "Läuft" : "Pausiert")
-                                    color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10
+                                    color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
                             }
@@ -792,7 +792,7 @@ PanelWindow {
                         text: "Kabelverbindung aktiv (" + popup.shellRoot.ethName + ")"
                         color: Theme.accent
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         Layout.leftMargin: 4
                     }
 
@@ -801,7 +801,7 @@ PanelWindow {
                         text: "Suche nach WLAN-Netzwerken …"
                         color: Theme.textMuted
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                         Layout.margins: 6
                     }
 
@@ -810,7 +810,7 @@ PanelWindow {
                         text: popup.shellRoot.wifiHwPresent ? "Keine Netzwerke gefunden" : "Keine WLAN-Hardware verfügbar"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                         Layout.margins: 6
                     }
 
@@ -835,7 +835,7 @@ PanelWindow {
                                 Icon { name: "wifi"; size: 13; color: parent.parent.modelData.active ? Theme.accent : Theme.textMuted }
                                 Text {
                                     text: parent.parent.modelData.ssid
-                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12
+                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     font.weight: parent.parent.modelData.active ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
@@ -843,7 +843,7 @@ PanelWindow {
                                 Text {
                                     text: parent.parent.modelData.active ? "Aktiv" : (parent.parent.modelData.signal + "%")
                                     color: parent.parent.modelData.active ? Theme.accent : Theme.textMuted
-                                    font.family: Theme.fontMono; font.pixelSize: 10
+                                    font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 }
                             }
 
@@ -871,7 +871,7 @@ PanelWindow {
                         visible: popup.pendingSsid.length > 0
                         Layout.fillWidth: true
                         implicitHeight: 68
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.accent
                         border.width: 1
@@ -880,7 +880,7 @@ PanelWindow {
                             anchors.fill: parent; anchors.margins: 9; spacing: 6
                             Text {
                                 text: "Passwort für „" + popup.pendingSsid + "“"
-                                color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10
+                                color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 elide: Text.ElideRight; Layout.fillWidth: true
                             }
                             RowLayout {
@@ -889,7 +889,7 @@ PanelWindow {
                                     id: wifiPwInput
                                     Layout.fillWidth: true
                                     echoMode: TextInput.Password
-                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12
+                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     onAccepted: {
                                         if (text.length > 0) {
                                             popup.shellRoot.runCmd("nmcli device wifi connect " + JSON.stringify(popup.pendingSsid) + " password " + JSON.stringify(text));
@@ -899,8 +899,8 @@ PanelWindow {
                                     }
                                 }
                                 Rectangle {
-                                    height: 24; width: 68; radius: 6; color: Theme.accent
-                                    Text { anchors.centerIn: parent; text: "Verbinden"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                                    height: 24; width: 68; radius: Theme.radiusSm; color: Theme.accent
+                                    Text { anchors.centerIn: parent; text: "Verbinden"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Bold }
                                     MouseArea {
                                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                         onClicked: {
@@ -935,7 +935,7 @@ PanelWindow {
                             text: "Gekoppelt"
                             color: "#72847e"
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                             Layout.fillWidth: true
                             Layout.leftMargin: 4
@@ -944,7 +944,7 @@ PanelWindow {
                         Rectangle {
                             height: 24
                             width: addBtRow.implicitWidth + 16
-                            radius: 7
+                            radius: Theme.radiusSm
                             color: popup.btScanning ? "#21312c" : (addBtMa.containsMouse ? "#222f2b" : Theme.surface)
                             border.color: popup.btScanning ? Theme.accent : Theme.border
                             border.width: 1
@@ -958,7 +958,7 @@ PanelWindow {
                                     text: popup.btScanning ? "Suche …" : "Gerät hinzufügen"
                                     color: popup.btScanning ? Theme.accent : Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 10
+                                    font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                     font.weight: Font.Medium
                                 }
                             }
@@ -978,7 +978,7 @@ PanelWindow {
                         text: "Keine gekoppelten Geräte"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 12
+                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                         Layout.leftMargin: 4
                     }
 
@@ -1005,14 +1005,14 @@ PanelWindow {
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 8
                                 Icon { name: "bluetooth"; size: 13; color: parent.parent.modelData.connected ? Theme.accent : Theme.textMuted }
-                                Text { text: parent.parent.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: parent.parent.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
                                 Text {
                                     text: parent.parent.modelData.connected ? "Verbunden" : "Verbinden"
                                     color: parent.parent.modelData.connected ? Theme.accent : Theme.textMuted
-                                    font.family: Theme.fontSans; font.pixelSize: 10
+                                    font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 }
                                 Rectangle {
-                                    width: 20; height: 20; radius: 6
+                                    width: 20; height: 20; radius: Theme.radiusSm
                                     color: btRmMa.containsMouse ? Theme.dangerSoft : "transparent"
                                     Icon { anchors.centerIn: parent; name: "close"; size: 11; color: btRmMa.containsMouse ? Theme.danger : Theme.textDim }
                                     MouseArea {
@@ -1033,7 +1033,7 @@ PanelWindow {
                         text: popup.btStatusMsg
                         color: Theme.accent
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         Layout.leftMargin: 4
                     }
 
@@ -1048,7 +1048,7 @@ PanelWindow {
                         text: popup.btScanning ? "Suche nach Bluetooth-Geräten (6 s) …" : "Verfügbare Geräte"
                         color: "#72847e"
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         Layout.leftMargin: 4
                     }
@@ -1075,13 +1075,13 @@ PanelWindow {
                                 Icon { name: "bluetooth"; size: 13; color: Theme.gold }
                                 Text {
                                     text: parent.parent.modelData.name
-                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12
+                                    color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
                                 Text {
                                     text: "Koppeln"
                                     color: Theme.accent
-                                    font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium
+                                    font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium
                                 }
                             }
 
@@ -1114,7 +1114,7 @@ PanelWindow {
                         text: "Ausgabegeräte"
                         color: "#72847e"
                         font.family: Theme.fontSans
-                        font.pixelSize: 11
+                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         Layout.leftMargin: 4
                     }
@@ -1133,12 +1133,12 @@ PanelWindow {
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                                 Icon { name: "volume"; size: 13; color: parent.parent.modelData.isDefault ? Theme.accent : Theme.textMuted }
-                                Text { text: parent.parent.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: parent.parent.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
                                 Text {
                                     visible: parent.parent.modelData.isDefault
                                     text: "Aktiv"
                                     color: Theme.accent
-                                    font.family: Theme.fontSans; font.pixelSize: 10
+                                    font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                                 }
                             }
 
@@ -1165,11 +1165,11 @@ PanelWindow {
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                             Icon { name: popup.shellRoot.micMuted ? "mic-off" : "mic"; size: 13; color: popup.shellRoot.micMuted ? Theme.danger : Theme.textMuted }
-                            Text { text: "Mikrofon"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; Layout.fillWidth: true }
+                            Text { text: "Mikrofon"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); Layout.fillWidth: true }
                             Text {
                                 text: popup.shellRoot.micMuted ? "Stumm" : (popup.shellRoot.micPercent + " %")
                                 color: popup.shellRoot.micMuted ? Theme.danger : Theme.textMuted
-                                font.family: Theme.fontMono; font.pixelSize: 10
+                                font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                         MouseArea {
@@ -1210,7 +1210,7 @@ PanelWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 implicitHeight: 28
-                                radius: 7
+                                radius: Theme.radiusSm
                                 color: pwMa.containsMouse
                                        ? (modelData.danger ? Theme.dangerSoft : Theme.surfaceHover)
                                        : "transparent"
@@ -1227,7 +1227,7 @@ PanelWindow {
                                         text: pwBtn.modelData.label
                                         color: pwBtn.modelData.danger && pwMa.containsMouse ? Theme.danger : Theme.textMuted
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                         font.weight: Font.Medium
                                     }
                                 }

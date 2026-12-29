@@ -370,7 +370,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(780, parent.width - 48)
         height: Math.min(540, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -390,7 +390,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 204
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -411,14 +411,14 @@ PanelWindow {
                         Layout.bottomMargin: 6
                         spacing: 8
                         Icon { name: "gauge"; size: 15; color: Theme.accent }
-                        Text { text: "Systemmonitor"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Systemmonitor"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "AKTIVITÄT"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -443,7 +443,7 @@ PanelWindow {
                                 readonly property bool selected: win.activePage === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -454,7 +454,7 @@ PanelWindow {
                                     anchors.rightMargin: 10
                                     spacing: 9
                                     Icon { name: navItem.modelData.icon; size: 14; color: navItem.selected ? Theme.accent : Theme.textMuted }
-                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                                 }
 
                                 MouseArea {
@@ -483,12 +483,12 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 9
                             spacing: 4
-                            RowLayout { Layout.fillWidth: true; Text { text: "CPU"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: Math.round(win.cpuPercent) + " %"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "RAM"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: Math.round(win.memPercent) + " %"; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "CPU"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: Math.round(win.cpuPercent) + " %"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "RAM"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: Math.round(win.memPercent) + " %"; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
                         }
                     }
 
-                    Text { text: "Ctrl+Shift+Esc"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9; Layout.leftMargin: 4 }
+                    Text { text: "Ctrl+Shift+Esc"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); Layout.leftMargin: 4 }
                 }
             }
 
@@ -511,7 +511,7 @@ PanelWindow {
                         anchors.rightMargin: 14
                         spacing: 10
 
-                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        Text { text: win.pageTitle(win.activePage); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 16 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
 
                         Rectangle {
                             width: 26; height: 26; radius: 13
@@ -527,10 +527,10 @@ PanelWindow {
                 // Status banner
                 Rectangle {
                     visible: win.statusMsg.length > 0
-                    Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.topMargin: 10; Layout.preferredHeight: 30; radius: 8
+                    Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; Layout.topMargin: 10; Layout.preferredHeight: 30; radius: Theme.radiusSm
                     color: win.statusError ? Theme.dangerSoft : Theme.accentSoft
                     border.color: win.statusError ? Theme.danger : Theme.accent; border.width: 1
-                    Text { anchors.verticalCenter: parent.verticalCenter; x: 12; text: win.statusMsg; color: win.statusError ? Theme.danger : Theme.accent; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                    Text { anchors.verticalCenter: parent.verticalCenter; x: 12; text: win.statusMsg; color: win.statusError ? Theme.danger : Theme.accent; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
                 }
 
                 Flickable {
@@ -559,13 +559,13 @@ PanelWindow {
 
                             // CPU Graph Card
                             Rectangle {
-                                Layout.fillWidth: true; implicitHeight: 118; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: 118; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 ColumnLayout {
                                     anchors.fill: parent; anchors.margins: 12; spacing: 6
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { text: "Prozessor (CPU)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                                        Text { text: win.cpuCores + " Kerne · " + win.cpuPercent.toFixed(1) + " %"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                        Text { text: "Prozessor (CPU)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                        Text { text: win.cpuCores + " Kerne · " + win.cpuPercent.toFixed(1) + " %"; color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                     }
                                     Canvas {
                                         id: cpuCanvas
@@ -603,13 +603,13 @@ PanelWindow {
 
                             // RAM Graph Card
                             Rectangle {
-                                Layout.fillWidth: true; implicitHeight: 112; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: 112; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 ColumnLayout {
                                     anchors.fill: parent; anchors.margins: 12; spacing: 6
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { text: "Arbeitsspeicher (RAM)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                                        Text { text: win.memText + " (" + Math.round(win.memPercent) + " %)"; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                        Text { text: "Arbeitsspeicher (RAM)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                        Text { text: win.memText + " (" + Math.round(win.memPercent) + " %)"; color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                                     }
                                     Canvas {
                                         id: memCanvas
@@ -647,13 +647,13 @@ PanelWindow {
 
                             // Network Graph Card
                             Rectangle {
-                                Layout.fillWidth: true; implicitHeight: 100; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: 100; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 ColumnLayout {
                                     anchors.fill: parent; anchors.margins: 12; spacing: 6
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { text: "Netzwerk"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                                        Text { text: "↓ " + win.fmtRate(win.netDownKBs) + "   ↑ " + win.fmtRate(win.netUpKBs); color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 }
+                                        Text { text: "Netzwerk"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                                        Text { text: "↓ " + win.fmtRate(win.netDownKBs) + "   ↑ " + win.fmtRate(win.netUpKBs); color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                     }
                                     Canvas {
                                         id: netCanvas
@@ -683,9 +683,9 @@ PanelWindow {
                             // Compact summary strip
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Load"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 9 } Text { Layout.alignment: Qt.AlignHCenter; text: win.loadAvg; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 10 } } }
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Prozesse"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 9 } Text { Layout.alignment: Qt.AlignHCenter; text: String(win.procCount); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 10 } } }
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Laufzeit"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 9 } Text { Layout.alignment: Qt.AlignHCenter; text: win.uptimeText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 10 } } }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Load"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } Text { Layout.alignment: Qt.AlignHCenter; text: win.loadAvg; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } } }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Prozesse"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } Text { Layout.alignment: Qt.AlignHCenter; text: String(win.procCount); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } } }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 44; radius: 9; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 1; Text { Layout.alignment: Qt.AlignHCenter; text: "Laufzeit"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) } Text { Layout.alignment: Qt.AlignHCenter; text: win.uptimeText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } } }
                             }
                         }
 
@@ -700,14 +700,14 @@ PanelWindow {
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
                                 Rectangle {
-                                    Layout.fillWidth: true; Layout.preferredHeight: 32; radius: 8; color: Theme.surface; border.color: pSearch.activeFocus ? Theme.accent : Theme.borderSubtle; border.width: 1
+                                    Layout.fillWidth: true; Layout.preferredHeight: 32; radius: Theme.radiusSm; color: Theme.surface; border.color: pSearch.activeFocus ? Theme.accent : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 6
                                         Icon { name: "search"; size: 12; color: Theme.textDim }
                                         Item {
                                             Layout.fillWidth: true; Layout.fillHeight: true
-                                            Text { anchors.verticalCenter: parent.verticalCenter; text: "Prozess oder PID filtern …"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; visible: pSearch.text.length === 0 }
-                                            TextInput { id: pSearch; anchors.fill: parent; verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; clip: true; onTextChanged: win.procQuery = text }
+                                            Text { anchors.verticalCenter: parent.verticalCenter; text: "Prozess oder PID filtern …"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); visible: pSearch.text.length === 0 }
+                                            TextInput { id: pSearch; anchors.fill: parent; verticalAlignment: TextInput.AlignVCenter; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); clip: true; onTextChanged: win.procQuery = text }
                                         }
                                     }
                                 }
@@ -721,10 +721,10 @@ PanelWindow {
                                     Rectangle {
                                         id: sChip; required property var modelData
                                         readonly property bool active: win.sortKey === modelData.id
-                                        Layout.preferredHeight: 32; Layout.preferredWidth: 52; radius: 8
+                                        Layout.preferredHeight: 32; Layout.preferredWidth: 52; radius: Theme.radiusSm
                                         color: active ? Theme.accentSoft : Theme.surface
                                         border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                        Text { anchors.centerIn: parent; text: sChip.modelData.label; color: sChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                        Text { anchors.centerIn: parent; text: sChip.modelData.label; color: sChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.sortKey = sChip.modelData.id }
                                     }
                                 }
@@ -734,25 +734,25 @@ PanelWindow {
                                 model: win.filteredProcs()
                                 Rectangle {
                                     id: pRow; required property var modelData
-                                    Layout.fillWidth: true; implicitHeight: 36; radius: 8; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                    Layout.fillWidth: true; implicitHeight: 36; radius: Theme.radiusSm; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 8; spacing: 8
-                                        Text { text: pRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
-                                        Text { text: String(pRow.modelData.pid); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10; Layout.preferredWidth: 54; horizontalAlignment: Text.AlignRight }
-                                        Text { text: pRow.modelData.cpu.toFixed(1) + "%"; color: pRow.modelData.cpu > 25 ? Theme.gold : Theme.accent; font.family: Theme.fontMono; font.pixelSize: 10; Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
-                                        Text { text: pRow.modelData.memMB.toFixed(0) + " MB"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10; Layout.preferredWidth: 58; horizontalAlignment: Text.AlignRight }
+                                        Text { text: pRow.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium; elide: Text.ElideRight; Layout.fillWidth: true }
+                                        Text { text: String(pRow.modelData.pid); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.preferredWidth: 54; horizontalAlignment: Text.AlignRight }
+                                        Text { text: pRow.modelData.cpu.toFixed(1) + "%"; color: pRow.modelData.cpu > 25 ? Theme.gold : Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
+                                        Text { text: pRow.modelData.memMB.toFixed(0) + " MB"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.preferredWidth: 58; horizontalAlignment: Text.AlignRight }
                                         Rectangle {
-                                            Layout.preferredHeight: 22; Layout.preferredWidth: 56; radius: 6
+                                            Layout.preferredHeight: 22; Layout.preferredWidth: 56; radius: Theme.radiusSm
                                             color: kMa.containsMouse ? Theme.dangerSoft : Theme.bg
                                             border.color: kMa.containsMouse ? Theme.danger : Theme.borderSubtle; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Beenden"; color: kMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 9 }
+                                            Text { anchors.centerIn: parent; text: "Beenden"; color: kMa.containsMouse ? Theme.danger : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                                             MouseArea { id: kMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.killPid(pRow.modelData.pid, pRow.modelData.name, false) }
                                         }
                                         Rectangle {
-                                            Layout.preferredHeight: 22; Layout.preferredWidth: 36; radius: 6
+                                            Layout.preferredHeight: 22; Layout.preferredWidth: 36; radius: Theme.radiusSm
                                             color: fMa.containsMouse ? Theme.danger : Theme.bg
                                             border.color: fMa.containsMouse ? Theme.danger : Theme.borderSubtle; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Kill"; color: fMa.containsMouse ? Theme.accentText : Theme.danger; font.family: Theme.fontMono; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                            Text { anchors.centerIn: parent; text: "Kill"; color: fMa.containsMouse ? Theme.accentText : Theme.danger; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold }
                                             MouseArea { id: fMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.killPid(pRow.modelData.pid, pRow.modelData.name, true) }
                                         }
                                     }
@@ -779,16 +779,16 @@ PanelWindow {
                                     Rectangle {
                                         id: sfChip; required property var modelData
                                         readonly property bool active: win.serviceFilter === modelData.id
-                                        Layout.preferredHeight: 28; Layout.preferredWidth: 64; radius: 7
+                                        Layout.preferredHeight: 28; Layout.preferredWidth: 64; radius: Theme.radiusSm
                                         color: active ? Theme.accentSoft : Theme.surface
                                         border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                        Text { anchors.centerIn: parent; text: sfChip.modelData.label; color: sfChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Medium }
+                                        Text { anchors.centerIn: parent; text: sfChip.modelData.label; color: sfChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.serviceFilter = sfChip.modelData.id }
                                     }
                                 }
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
-                                    Layout.preferredHeight: 28; Layout.preferredWidth: 28; radius: 7; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                    Layout.preferredHeight: 28; Layout.preferredWidth: 28; radius: Theme.radiusSm; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                     Icon { anchors.centerIn: parent; name: "refresh"; size: 12; color: Theme.textMuted }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.refreshServices() }
                                 }
@@ -807,15 +807,15 @@ PanelWindow {
                                         Rectangle { width: 8; height: 8; radius: 4; color: svcRow.active ? Theme.accent : (svcRow.failed ? Theme.danger : Theme.textDim) }
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 1
-                                            Text { text: svcRow.modelData.label; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.Medium }
-                                            Text { text: svcRow.modelData.unit + " · " + svcRow.modelData.scope; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                            Text { text: svcRow.modelData.label; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.Medium }
+                                            Text { text: svcRow.modelData.unit + " · " + svcRow.modelData.scope; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                                         }
-                                        Text { text: svcRow.active ? "Aktiv" : (svcRow.failed ? "Fehler" : "Inaktiv"); color: svcRow.active ? Theme.accent : (svcRow.failed ? Theme.danger : Theme.textDim); font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                        Text { text: svcRow.active ? "Aktiv" : (svcRow.failed ? "Fehler" : "Inaktiv"); color: svcRow.active ? Theme.accent : (svcRow.failed ? Theme.danger : Theme.textDim); font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
                                         Rectangle {
-                                            Layout.preferredHeight: 24; Layout.preferredWidth: 70; radius: 6
+                                            Layout.preferredHeight: 24; Layout.preferredWidth: 70; radius: Theme.radiusSm
                                             color: rsMa.containsMouse ? Theme.surfaceHover : Theme.bg
                                             border.color: rsMa.containsMouse ? Theme.accent : Theme.borderSubtle; border.width: 1
-                                            Text { anchors.centerIn: parent; text: "Neustart"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 10 }
+                                            Text { anchors.centerIn: parent; text: "Neustart"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                             MouseArea { id: rsMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.restartService(svcRow.modelData.unit, svcRow.modelData.scope) }
                                         }
                                     }
@@ -832,17 +832,17 @@ PanelWindow {
                             spacing: 12
 
                             Rectangle {
-                                Layout.fillWidth: true; implicitHeight: rCol.implicitHeight + 24; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                Layout.fillWidth: true; implicitHeight: rCol.implicitHeight + 24; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                 ColumnLayout {
                                     id: rCol; anchors.fill: parent; anchors.margins: 12; spacing: 10
                                     ColumnLayout {
                                         Layout.fillWidth: true; spacing: 5
-                                        RowLayout { Layout.fillWidth: true; Text { text: "Arbeitsspeicher (RAM)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.Medium; Layout.fillWidth: true } Text { text: win.memText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 } }
+                                        RowLayout { Layout.fillWidth: true; Text { text: "Arbeitsspeicher (RAM)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true } Text { text: win.memText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } }
                                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.bg; Rectangle { height: parent.height; width: Math.max(6, parent.width * Math.min(1, win.memPercent / 100.0)); radius: 3; color: Theme.accent } }
                                     }
                                     ColumnLayout {
                                         visible: win.swapText.length > 0; Layout.fillWidth: true; spacing: 5
-                                        RowLayout { Layout.fillWidth: true; Text { text: "Auslagerung (Swap)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.Medium; Layout.fillWidth: true } Text { text: win.swapText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 } }
+                                        RowLayout { Layout.fillWidth: true; Text { text: "Auslagerung (Swap)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true } Text { text: win.swapText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } }
                                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.bg; Rectangle { height: parent.height; width: Math.max(6, parent.width * Math.min(1, win.swapPercent / 100.0)); radius: 3; color: Theme.textMuted } }
                                     }
                                 }
@@ -852,10 +852,10 @@ PanelWindow {
                                 model: win.mountList
                                 Rectangle {
                                     id: mCard; required property var modelData
-                                    Layout.fillWidth: true; implicitHeight: 60; radius: 11; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                    Layout.fillWidth: true; implicitHeight: 60; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
                                     ColumnLayout {
                                         anchors.fill: parent; anchors.margins: 12; spacing: 6
-                                        RowLayout { Layout.fillWidth: true; Text { text: mCard.modelData.mount; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 12; font.weight: Font.DemiBold } Text { text: mCard.modelData.fs; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 } Item { Layout.fillWidth: true } Text { text: mCard.modelData.text; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 10 } }
+                                        RowLayout { Layout.fillWidth: true; Text { text: mCard.modelData.mount; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold } Text { text: mCard.modelData.fs; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } Item { Layout.fillWidth: true } Text { text: mCard.modelData.text; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } }
                                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 6; radius: 3; color: Theme.bg; Rectangle { height: parent.height; width: Math.max(6, parent.width * Math.min(1, mCard.modelData.pct / 100.0)); radius: 3; color: Theme.gold } }
                                     }
                                 }
@@ -872,20 +872,20 @@ PanelWindow {
 
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 8
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 54; radius: 10; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 2; Text { Layout.alignment: Qt.AlignHCenter; text: "Empfang (Down)"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 } Text { Layout.alignment: Qt.AlignHCenter; text: win.fmtRate(win.netDownKBs); color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: 13; font.weight: Font.DemiBold } } }
-                                Rectangle { Layout.fillWidth: true; implicitHeight: 54; radius: 10; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 2; Text { Layout.alignment: Qt.AlignHCenter; text: "Senden (Up)"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 } Text { Layout.alignment: Qt.AlignHCenter; text: win.fmtRate(win.netUpKBs); color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: 13; font.weight: Font.DemiBold } } }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 54; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 2; Text { Layout.alignment: Qt.AlignHCenter; text: "Empfang (Down)"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } Text { Layout.alignment: Qt.AlignHCenter; text: win.fmtRate(win.netDownKBs); color: Theme.accent; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 13 + Theme.fontOffset); font.weight: Font.DemiBold } } }
+                                Rectangle { Layout.fillWidth: true; implicitHeight: 54; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1; ColumnLayout { anchors.centerIn: parent; spacing: 2; Text { Layout.alignment: Qt.AlignHCenter; text: "Senden (Up)"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } Text { Layout.alignment: Qt.AlignHCenter; text: win.fmtRate(win.netUpKBs); color: Theme.gold; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 13 + Theme.fontOffset); font.weight: Font.DemiBold } } }
                             }
 
                             Repeater {
                                 model: win.ifaceList
                                 Rectangle {
                                     id: niCard; required property var modelData
-                                    Layout.fillWidth: true; implicitHeight: 48; radius: 10; color: Theme.surface; border.color: modelData.up ? Theme.border : Theme.borderSubtle; border.width: 1
+                                    Layout.fillWidth: true; implicitHeight: 48; radius: Theme.radiusMd; color: Theme.surface; border.color: modelData.up ? Theme.border : Theme.borderSubtle; border.width: 1
                                     RowLayout {
                                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
                                         Icon { name: niCard.modelData.kind === "WLAN" ? (niCard.modelData.up ? "wifi" : "wifi-off") : "ethernet"; size: 15; color: niCard.modelData.up ? Theme.accent : Theme.textDim }
-                                        ColumnLayout { Layout.fillWidth: true; spacing: 1; Text { text: niCard.modelData.kind; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: Font.DemiBold } Text { text: niCard.modelData.name; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 } }
-                                        Text { text: niCard.modelData.ip.length > 0 ? niCard.modelData.ip : (niCard.modelData.up ? "Verbunden" : "Getrennt"); color: niCard.modelData.up ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 11 }
+                                        ColumnLayout { Layout.fillWidth: true; spacing: 1; Text { text: niCard.modelData.kind; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold } Text { text: niCard.modelData.name; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) } }
+                                        Text { text: niCard.modelData.ip.length > 0 ? niCard.modelData.ip : (niCard.modelData.up ? "Verbunden" : "Getrennt"); color: niCard.modelData.up ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
                                     }
                                 }
                             }

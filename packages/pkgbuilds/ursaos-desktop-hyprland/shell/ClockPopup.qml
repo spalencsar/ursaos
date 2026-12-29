@@ -103,7 +103,7 @@ PanelWindow {
             id: card
             width: parent.width
             height: col.implicitHeight
-            radius: 16
+            radius: Theme.radiusLg
             color: Theme.bgGlass
             border.color: Theme.border
             border.width: 1
@@ -127,7 +127,7 @@ PanelWindow {
                         anchors.rightMargin: 12
 
                         Rectangle {
-                            width: 26; height: 26; radius: 7
+                            width: 26; height: 26; radius: Theme.radiusSm
                             color: prevMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "chevron-left"; size: 15; color: Theme.textMuted }
                             MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shiftMonth(-1) }
@@ -139,12 +139,12 @@ PanelWindow {
                             text: popup.monthNames[popup.viewMonth] + " " + popup.viewYear
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 13
+                            font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                         }
 
                         Rectangle {
-                            width: 26; height: 26; radius: 7
+                            width: 26; height: 26; radius: Theme.radiusSm
                             color: nextMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "chevron-right"; size: 15; color: Theme.textMuted }
                             MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: popup.shiftMonth(1) }
@@ -170,7 +170,7 @@ PanelWindow {
                             text: modelData
                             color: "#72847e"
                             font.family: Theme.fontSans
-                            font.pixelSize: 10
+                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             font.weight: Font.DemiBold
                         }
                     }
@@ -181,7 +181,7 @@ PanelWindow {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredHeight: 30
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: modelData.isToday ? Theme.accent : (dayMa.containsMouse && modelData.inMonth ? Theme.borderSubtle : "transparent")
 
                             Text {
@@ -191,7 +191,7 @@ PanelWindow {
                                        ? Theme.accentText
                                        : (parent.modelData.inMonth ? Theme.text : "#475651")
                                 font.family: Theme.fontSans
-                                font.pixelSize: 12
+                                font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                 font.weight: parent.modelData.isToday ? Font.Bold : Font.Normal
                             }
 
@@ -219,7 +219,7 @@ PanelWindow {
                                 text: "Heute"
                                 color: "#72847e"
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             }
                         }
 
@@ -228,7 +228,7 @@ PanelWindow {
                         Rectangle {
                             height: 22
                             width: todayLbl.implicitWidth + 16
-                            radius: 6
+                            radius: Theme.radiusSm
                             color: todayMa.containsMouse ? "#222f2b" : "transparent"
                             Text {
                                 id: todayLbl
@@ -236,7 +236,7 @@ PanelWindow {
                                 text: popup.todayDay + ". " + popup.monthNames[popup.todayMonth]
                                 color: Theme.accent
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: Font.Medium
                             }
                             MouseArea {

@@ -25,21 +25,32 @@ PanelWindow {
     WlrLayershell.exclusiveZone: -1
 
     property real reveal: 0
-    property string activeSource: "official" // "official" | "aur" | "flatpak" | "installed"
+    property string activeSource: "official" // "updates" | "ursaos" | "official" | "aur" | "flatpak" | "installed"
+    property string updateFilter: "all"      // "all" | "ursaos" | "official" | "aur" | "flatpak"
     property string query: ""
     property bool loading: false
+    property bool updatesLoading: false
     property bool detailLoading: false
+    property bool pendingAutoRoute: false
     property int installedTotal: 0
     property bool paruAvailable: false
     property bool flatpakAvailable: false
     property var items: []
+    property var pendingUpdates: []
+    property int updatesUrsaCount: 0
+    property int updatesOfficialCount: 0
+    property int updatesAurCount: 0
+    property int updatesFlatpakCount: 0
     property int totalMatches: 0
     property var selectedPkg: null
     property var pkgInfo: null
     property bool showPkgbuild: false
     property string pkgbuildText: ""
 
+    readonly property int updatesTotal: win.pendingUpdates.length
+
     function sourceTitle(src) {
+        if (src === "updates") return "Updates";
         if (src === "ursaos") return "UrsaOS Apps";
         if (src === "aur") return "AUR (Paru)";
         if (src === "flatpak") return "Flatpak";
@@ -48,6 +59,7 @@ PanelWindow {
     }
 
     function sourceSub(src) {
+        if (src === "updates") return "Ausstehende Aktualisierungen nach Quelle";
         if (src === "ursaos") return "Eigene Pakete aus dem signierten [ursaos]-Repository (z. B. BearWave, Files & Tools)";
         if (src === "aur") return "Benutzergepflegt (nicht offiziell unterstützt) · niemals als root";
         if (src === "flatpak") return "Flatpak / Flathub Anwendungen (Sandbox)";
@@ -55,7 +67,39 @@ PanelWindow {
         return "Arch Linux & UrsaOS Repositories (Pacman)";
     }
 
+    function findUpdate(name) {
+        for (var i = 0; i < win.pendingUpdates.length; i++) {
+            if (win.pendingUpdates[i].name === name) return win.pendingUpdates[i];
+        }
+        return null;
+    }
+
+    function applyUpdateFilter() {
+        var q = win.query.trim().toLowerCase();
+        var out = [];
+        for (var i = 0; i < win.pendingUpdates.length; i++) {
+            var u = win.pendingUpdates[i];
+            if (win.updateFilter !== "all" && u.source !== win.updateFilter) continue;
+            if (q.length > 0 && u.name.toLowerCase().indexOf(q) === -1 && String(u.desc || "").toLowerCase().indexOf(q) === -1) continue;
+            out.push(u);
+        }
+        win.items = out;
+        win.totalMatches = out.length;
+        win.loading = win.updatesLoading;
+    }
+
+    function runUpdatesCheck() {
+        updatesProc.running = false;
+        win.updatesLoading = true;
+        if (win.activeSource === "updates") win.loading = true;
+        updatesProc.running = true;
+    }
+
     function runSearch() {
+        if (win.activeSource === "updates") {
+            win.applyUpdateFilter();
+            return;
+        }
         searchProc.running = false;
         win.loading = true;
         searchProc.running = true;
@@ -66,6 +110,22 @@ PanelWindow {
         win.selectedPkg = pkg;
         win.showPkgbuild = false;
         win.pkgbuildText = "";
+        if (win.activeSource === "updates") {
+            win.detailLoading = false;
+            win.pkgInfo = {
+                name: pkg.name,
+                repo: pkg.repo,
+                version: pkg.oldVer + " → " + pkg.newVer,
+                desc: pkg.source === "flatpak"
+                      ? (pkg.desc || "Flatpak-Update — kann einzeln oder zusammen aktualisiert werden.")
+                      : (pkg.source === "aur"
+                         ? "AUR-Update — wird separat über paru -Sua aktualisiert."
+                         : "System-/UrsaOS-Update — wird sicher zusammen über pacman -Syu aktualisiert (kein Partial Upgrade)."),
+                size: "",
+                license: pkg.source === "flatpak" ? "Flatpak" : (pkg.source === "aur" ? "AUR" : "Pacman")
+            };
+            return;
+        }
         win.detailLoading = true;
         detailProc.running = false;
         detailProc.running = true;
@@ -90,9 +150,16 @@ PanelWindow {
     onVisibleChanged: {
         if (visible) {
             reveal = 0;
-            activeSource = win.shellRoot.packagesSource || "official";
+            var reqSrc = win.shellRoot.packagesSource || "official";
+            win.pendingAutoRoute = (reqSrc === "official");
+            win.activeSource = reqSrc;
+            win.updateFilter = "all";
+            win.selectedPkg = null;
+            win.pkgInfo = null;
+            win.showPkgbuild = false;
             openAnim.restart();
             metaProc.running = true;
+            win.runUpdatesCheck();
             win.runSearch();
             searchInput.forceActiveFocus();
         }
@@ -131,6 +198,76 @@ PanelWindow {
                 else if (s === "PARU=0") win.paruAvailable = false;
                 else if (s === "FP=1") win.flatpakAvailable = true;
                 else if (s === "FP=0") win.flatpakAvailable = false;
+            }
+        }
+    }
+
+    Process {
+        id: updatesProc
+        command: [
+            "python3", "-c",
+            "import json, os, shutil, subprocess\n" +
+            "env = dict(os.environ, LC_ALL='C')\n" +
+            "def run(cmd, t=12):\n" +
+            "    try:\n" +
+            "        r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=t)\n" +
+            "        return [l.strip() for l in r.stdout.splitlines() if l.strip()]\n" +
+            "    except Exception:\n" +
+            "        return []\n" +
+            "out = []\n" +
+            "c_ursa = c_off = c_aur = c_fp = 0\n" +
+            "sys_lines = run(['checkupdates']) if shutil.which('checkupdates') else run(['pacman', '-Qu'])\n" +
+            "for ln in sys_lines:\n" +
+            "    parts = ln.split()\n" +
+            "    if len(parts) >= 4 and parts[2] == '->':\n" +
+            "        name, old_v, new_v = parts[0], parts[1], parts[3]\n" +
+            "        is_ursa = name.startswith('ursaos-')\n" +
+            "        src = 'ursaos' if is_ursa else 'official'\n" +
+            "        if is_ursa: c_ursa += 1\n" +
+            "        else: c_off += 1\n" +
+            "        out.append({'name': name, 'ver': old_v + ' → ' + new_v, 'oldVer': old_v, 'newVer': new_v, 'repo': 'ursaos' if is_ursa else 'arch', 'source': src, 'desc': '', 'installed': True, 'isUpdate': True})\n" +
+            "if shutil.which('paru'):\n" +
+            "    for ln in run(['paru', '-Qua']):\n" +
+            "        parts = ln.split()\n" +
+            "        if len(parts) >= 4 and parts[2] == '->':\n" +
+            "            c_aur += 1\n" +
+            "            out.append({'name': parts[0], 'ver': parts[1] + ' → ' + parts[3], 'oldVer': parts[1], 'newVer': parts[3], 'repo': 'aur', 'source': 'aur', 'desc': '', 'installed': True, 'isUpdate': True})\n" +
+            "if shutil.which('flatpak'):\n" +
+            "    for ln in run(['flatpak', 'remote-ls', '--updates', '--columns=application,version,name']):\n" +
+            "        cols = ln.split('\\t')\n" +
+            "        if not cols or not cols[0]: continue\n" +
+            "        aid = cols[0].strip()\n" +
+            "        new_v = cols[1].strip() if len(cols) > 1 and cols[1].strip() else 'Update'\n" +
+            "        label = cols[2].strip() if len(cols) > 2 else ''\n" +
+            "        c_fp += 1\n" +
+            "        out.append({'name': aid, 'ver': new_v, 'oldVer': 'installiert', 'newVer': new_v, 'repo': 'flatpak', 'source': 'flatpak', 'desc': label, 'installed': True, 'isUpdate': True})\n" +
+            "print(json.dumps({'items': out, 'ursaos': c_ursa, 'official': c_off, 'aur': c_aur, 'flatpak': c_fp}))\n"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    if (!d) return;
+                    win.pendingUpdates = d.items || [];
+                    win.updatesUrsaCount = Number(d.ursaos || 0);
+                    win.updatesOfficialCount = Number(d.official || 0);
+                    win.updatesAurCount = Number(d.aur || 0);
+                    win.updatesFlatpakCount = Number(d.flatpak || 0);
+                    win.shellRoot.updatesCount = win.pendingUpdates.length;
+                    if (win.pendingAutoRoute && win.pendingUpdates.length > 0 && win.query.trim().length === 0) {
+                        win.activeSource = "updates";
+                    }
+                    win.pendingAutoRoute = false;
+                    if (win.activeSource === "updates") win.applyUpdateFilter();
+                } catch (e) {}
+            }
+        }
+        onExited: {
+            win.updatesLoading = false;
+            win.pendingAutoRoute = false;
+            if (win.activeSource === "updates") {
+                win.loading = false;
+                win.applyUpdateFilter();
             }
         }
     }
@@ -300,7 +437,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(920, parent.width - 48)
         height: Math.min(580, parent.height - 64)
-        radius: 18
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -321,7 +458,7 @@ PanelWindow {
             Rectangle {
                 Layout.preferredWidth: 214
                 Layout.fillHeight: true
-                radius: 17
+                radius: Theme.radiusLg
                 color: Theme.bg
 
                 Rectangle {
@@ -342,14 +479,14 @@ PanelWindow {
                         Layout.bottomMargin: 8
                         spacing: 8
                         Icon { name: "search"; size: 15; color: Theme.accent }
-                        Text { text: "Pakete"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: "Pakete"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 14 + Theme.fontOffset); font.weight: Font.DemiBold }
                     }
 
                     Text {
                         text: "QUELLEN"
                         color: Theme.textDim
                         font.family: Theme.fontSans
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.Bold
                         font.letterSpacing: 0.9
                         Layout.leftMargin: 10
@@ -361,6 +498,7 @@ PanelWindow {
 
                         Repeater {
                             model: [
+                                { id: "updates", label: "Updates", icon: "refresh" },
                                 { id: "ursaos", label: "UrsaOS Apps", icon: "command" },
                                 { id: "official", label: "Offiziell (Pacman)", icon: "shield" },
                                 { id: "aur", label: "AUR (Paru)", icon: "globe" },
@@ -374,7 +512,7 @@ PanelWindow {
                                 readonly property bool selected: win.activeSource === modelData.id
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: selected ? Theme.surfaceActive : (navMa.containsMouse ? Theme.surface : "transparent")
                                 border.color: selected ? Theme.border : "transparent"
                                 border.width: 1
@@ -384,13 +522,32 @@ PanelWindow {
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
                                     spacing: 9
-                                    Icon { name: navItem.modelData.icon; size: 13; color: navItem.selected ? Theme.accent : Theme.textMuted }
-                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Icon { name: navItem.modelData.icon; size: 13; color: navItem.selected ? Theme.accent : (navItem.modelData.id === "updates" && win.updatesTotal > 0 ? Theme.gold : Theme.textMuted) }
+                                    Text { text: navItem.modelData.label; color: navItem.selected ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: navItem.selected ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
+                                    Rectangle {
+                                        visible: navItem.modelData.id === "updates" && win.updatesTotal > 0
+                                        Layout.preferredHeight: 16
+                                        Layout.preferredWidth: Math.max(18, updBadge.implicitWidth + 8)
+                                        radius: Theme.radiusSm
+                                        color: Theme.goldSoft
+                                        border.color: Theme.gold
+                                        border.width: 1
+                                        Text {
+                                            id: updBadge
+                                            anchors.centerIn: parent
+                                            text: String(win.updatesTotal)
+                                            color: Theme.gold
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                            font.weight: Font.Bold
+                                        }
+                                    }
                                 }
 
                                 MouseArea {
                                     id: navMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        win.pendingAutoRoute = false;
                                         win.activeSource = navItem.modelData.id;
                                         win.selectedPkg = null;
                                         win.pkgInfo = null;
@@ -407,7 +564,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: stCol.implicitHeight + 18
-                        radius: 10
+                        radius: Theme.radiusMd
                         color: Theme.surface
                         border.color: Theme.borderSubtle
                         border.width: 1
@@ -417,9 +574,9 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.margins: 9
                             spacing: 5
-                            RowLayout { Layout.fillWidth: true; Text { text: "Installiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: String(win.installedTotal); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "Paru / AUR"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: win.paruAvailable ? "Aktiv" : "Fehlt"; color: win.paruAvailable ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
-                            RowLayout { Layout.fillWidth: true; Text { text: "Flatpak"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10; Layout.fillWidth: true } Text { text: win.flatpakAvailable ? "Aktiv" : "Fehlt"; color: win.flatpakAvailable ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Installiert"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: String(win.installedTotal); color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Paru / AUR"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: win.paruAvailable ? "Aktiv" : "Fehlt"; color: win.paruAvailable ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
+                            RowLayout { Layout.fillWidth: true; Text { text: "Flatpak"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true } Text { text: win.flatpakAvailable ? "Aktiv" : "Fehlt"; color: win.flatpakAvailable ? Theme.accent : Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold } }
                         }
                     }
                 }
@@ -448,8 +605,8 @@ PanelWindow {
                         ColumnLayout {
                             Layout.fillWidth: false
                             spacing: 1
-                            Text { text: win.sourceTitle(win.activeSource); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 15; font.weight: Font.DemiBold }
-                            Text { text: win.loading ? "Suche …" : (win.totalMatches + " Treffer"); color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 10 }
+                            Text { text: win.sourceTitle(win.activeSource); color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 15 + Theme.fontOffset); font.weight: Font.DemiBold }
+                            Text { text: win.loading ? "Suche …" : (win.totalMatches + " Treffer"); color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                         }
 
                         Item { Layout.fillWidth: true }
@@ -458,7 +615,7 @@ PanelWindow {
                         Rectangle {
                             Layout.preferredWidth: 220
                             Layout.preferredHeight: 28
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: Theme.surface
                             border.color: searchInput.activeFocus ? Theme.accent : Theme.border
                             border.width: 1
@@ -474,7 +631,7 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     color: Theme.text
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 11
+                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                     clip: true
                                     onTextChanged: {
                                         win.query = text;
@@ -486,7 +643,7 @@ PanelWindow {
                                         text: "Paket suchen …"
                                         color: Theme.textDim
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 11
+                                        font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                         visible: searchInput.text.length === 0
                                     }
                                 }
@@ -494,11 +651,17 @@ PanelWindow {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 8
+                            Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: Theme.radiusSm
                             color: refMa.containsMouse ? Theme.surfaceHover : Theme.surface
                             border.color: Theme.border; border.width: 1
                             Icon { anchors.centerIn: parent; name: "refresh"; size: 12; color: Theme.textMuted }
-                            MouseArea { id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.runSearch() }
+                            MouseArea {
+                                id: refMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (win.activeSource === "updates") win.runUpdatesCheck();
+                                    else win.runSearch();
+                                }
+                            }
                         }
 
                         Rectangle {
@@ -513,18 +676,102 @@ PanelWindow {
                 // 1px horizontal divider (§3.14)
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
 
+                // Updates filter & safe action bar
+                RowLayout {
+                    visible: win.activeSource === "updates"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 10
+                    spacing: 6
+
+                    Repeater {
+                        model: [
+                            { id: "all", label: "Alle", count: win.updatesTotal },
+                            { id: "ursaos", label: "UrsaOS", count: win.updatesUrsaCount },
+                            { id: "official", label: "Arch", count: win.updatesOfficialCount },
+                            { id: "aur", label: "AUR", count: win.updatesAurCount },
+                            { id: "flatpak", label: "Flatpak", count: win.updatesFlatpakCount }
+                        ]
+
+                        Rectangle {
+                            id: ufPill
+                            required property var modelData
+                            readonly property bool active: win.updateFilter === modelData.id
+                            visible: modelData.id === "all" || modelData.count > 0 || active
+                            Layout.preferredHeight: 24
+                            Layout.preferredWidth: ufLbl.implicitWidth + 16
+                            radius: Theme.radiusMd
+                            color: active ? Theme.accentSoft : Theme.surface
+                            border.color: active ? Theme.accent : Theme.borderSubtle
+                            border.width: 1
+                            Text {
+                                id: ufLbl
+                                anchors.centerIn: parent
+                                text: ufPill.modelData.label + " " + ufPill.modelData.count
+                                color: ufPill.active ? Theme.accent : Theme.textMuted
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                font.weight: ufPill.active ? Font.Bold : Font.Normal
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    win.updateFilter = ufPill.modelData.id;
+                                    win.selectedPkg = null;
+                                    win.pkgInfo = null;
+                                    win.applyUpdateFilter();
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        visible: (win.updatesUrsaCount + win.updatesOfficialCount) > 0
+                        Layout.preferredHeight: 26; Layout.preferredWidth: sysUpdLbl.implicitWidth + 18; radius: Theme.radiusSm
+                        color: Theme.accent
+                        Text { id: sysUpdLbl; anchors.centerIn: parent; text: "System aktualisieren"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: win.runTerminalAction("if command -v ursaos-update >/dev/null 2>&1; then ursaos-update; else sudo pacman -Syu; fi", "UrsaOS System-Update")
+                        }
+                    }
+
+                    Rectangle {
+                        visible: win.updatesAurCount > 0
+                        Layout.preferredHeight: 26; Layout.preferredWidth: aurUpdLbl.implicitWidth + 16; radius: Theme.radiusSm
+                        color: Theme.surface; border.color: Theme.gold; border.width: 1
+                        Text { id: aurUpdLbl; anchors.centerIn: parent; text: "AUR (" + win.updatesAurCount + ")"; color: Theme.gold; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: win.runTerminalAction("paru -Sua", "AUR Updates")
+                        }
+                    }
+
+                    Rectangle {
+                        visible: win.updatesFlatpakCount > 0
+                        Layout.preferredHeight: 26; Layout.preferredWidth: fpUpdLbl.implicitWidth + 16; radius: Theme.radiusSm
+                        color: Theme.surface; border.color: Theme.border; border.width: 1
+                        Text { id: fpUpdLbl; anchors.centerIn: parent; text: "Flatpaks (" + win.updatesFlatpakCount + ")"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: win.runTerminalAction("flatpak update", "Flatpak Updates")
+                        }
+                    }
+                }
+
                 // Subtle AUR hint strip
                 Rectangle {
                     visible: win.activeSource === "aur"
                     Layout.fillWidth: true
                     Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 10
-                    implicitHeight: 28; radius: 8
+                    implicitHeight: 28; radius: Theme.radiusSm
                     color: "#1cc9a66b"; border.color: Theme.gold; border.width: 1
                     Text {
                         anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                         verticalAlignment: Text.AlignVCenter
                         text: "AUR-Pakete sind benutzergepflegt (nicht offiziell unterstützt). Vor der Installation PKGBUILD prüfen."
-                        color: Theme.gold; font.family: Theme.fontSans; font.pixelSize: 10; elide: Text.ElideRight
+                        color: Theme.gold; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); elide: Text.ElideRight
                     }
                 }
 
@@ -542,12 +789,14 @@ PanelWindow {
                     delegate: Rectangle {
                         id: pRow
                         required property var modelData
+                        readonly property var pendingUpd: modelData.isUpdate ? modelData : win.findUpdate(modelData.name)
+                        readonly property bool hasUpdate: pendingUpd !== null
                         readonly property bool selected: win.selectedPkg !== null && win.selectedPkg.name === modelData.name
                         width: pkgList.width
                         height: 36
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: selected ? Theme.surfaceActive : (rMa.containsMouse ? Theme.surfaceHover : Theme.surface)
-                        border.color: selected ? Theme.accent : Theme.borderSubtle
+                        border.color: selected ? Theme.accent : (hasUpdate && !modelData.isUpdate ? Theme.gold : Theme.borderSubtle)
                         border.width: 1
 
                         RowLayout {
@@ -559,30 +808,45 @@ PanelWindow {
                                 text: pRow.modelData.name
                                 color: pRow.selected ? Theme.text : Theme.textMuted
                                 font.family: Theme.fontMono
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: pRow.selected ? Font.DemiBold : Font.Normal
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
 
                             Text {
-                                text: pRow.modelData.ver
-                                color: Theme.textDim
+                                text: pRow.hasUpdate && !pRow.modelData.isUpdate ? pRow.pendingUpd.ver : pRow.modelData.ver
+                                color: pRow.hasUpdate ? Theme.gold : Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
 
                             Rectangle {
-                                visible: pRow.modelData.installed
+                                visible: pRow.modelData.installed && !pRow.hasUpdate
                                 Layout.preferredHeight: 18; Layout.preferredWidth: iLbl.implicitWidth + 10; radius: 9
                                 color: Theme.accentSoft; border.color: Theme.accent; border.width: 1
-                                Text { id: iLbl; anchors.centerIn: parent; text: "Installiert"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                Text { id: iLbl; anchors.centerIn: parent; text: "Installiert"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold }
+                            }
+
+                            Rectangle {
+                                visible: pRow.hasUpdate
+                                Layout.preferredHeight: 18; Layout.preferredWidth: uLbl.implicitWidth + 10; radius: 9
+                                color: pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate ? Theme.accentSoft : Theme.goldSoft
+                                border.color: pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate ? Theme.accent : Theme.gold
+                                border.width: 1
+                                Text {
+                                    id: uLbl
+                                    anchors.centerIn: parent
+                                    text: (pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate) ? "UrsaOS" : "Update"
+                                    color: (pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate) ? Theme.accent : Theme.gold
+                                    font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold
+                                }
                             }
 
                             Rectangle {
                                 Layout.preferredHeight: 18; Layout.preferredWidth: repLbl.implicitWidth + 10; radius: 9
                                 color: Theme.bg; border.color: Theme.borderSubtle; border.width: 1
-                                Text { id: repLbl; anchors.centerIn: parent; text: pRow.modelData.repo; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 9 }
+                                Text { id: repLbl; anchors.centerIn: parent; text: pRow.modelData.repo; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
                             }
                         }
 
@@ -595,8 +859,10 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         visible: pkgList.count === 0
-                        text: win.loading ? "Lade Paketliste …" : "Keine passenden Pakete gefunden."
-                        color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 12
+                        text: win.loading
+                              ? (win.activeSource === "updates" ? "Prüfe auf Updates …" : "Lade Paketliste …")
+                              : (win.activeSource === "updates" ? "Alles aktuell — keine ausstehenden Updates." : "Keine passenden Pakete gefunden.")
+                        color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                     }
                 }
 
@@ -606,7 +872,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 16
                     implicitHeight: win.showPkgbuild ? 200 : 122
-                    radius: 12
+                    radius: Theme.radiusMd
                     color: Theme.surface
                     border.color: Theme.border
                     border.width: 1
@@ -624,7 +890,7 @@ PanelWindow {
                                 Layout.fillWidth: true; spacing: 1
                                 Text {
                                     text: win.selectedPkg ? (win.selectedPkg.name + (win.pkgInfo && win.pkgInfo.version ? ("  " + win.pkgInfo.version) : "")) : ""
-                                    color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 12; font.weight: Font.DemiBold
+                                    color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.DemiBold
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
                                 Text {
@@ -633,17 +899,17 @@ PanelWindow {
                                           : (win.detailLoading
                                              ? "Lade Paketinformationen …"
                                              : (win.pkgInfo ? (win.pkgInfo.desc || "Keine Beschreibung verfügbar.") : ""))
-                                    color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 11
+                                    color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                 }
                             }
 
                             Rectangle {
                                 visible: win.activeSource === "aur"
-                                Layout.preferredHeight: 28; Layout.preferredWidth: 84; radius: 8
+                                Layout.preferredHeight: 28; Layout.preferredWidth: 84; radius: Theme.radiusSm
                                 color: win.showPkgbuild ? Theme.accentSoft : Theme.bg
                                 border.color: win.showPkgbuild ? Theme.accent : Theme.border; border.width: 1
-                                Text { anchors.centerIn: parent; text: "PKGBUILD"; color: win.showPkgbuild ? Theme.accent : Theme.text; font.family: Theme.fontMono; font.pixelSize: 10; font.weight: Font.Medium }
+                                Text { anchors.centerIn: parent; text: "PKGBUILD"; color: win.showPkgbuild ? Theme.accent : Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.Medium }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -655,22 +921,30 @@ PanelWindow {
 
                             Rectangle {
                                 id: actBtn
+                                readonly property var updObj: win.selectedPkg ? (win.selectedPkg.isUpdate ? win.selectedPkg : win.findUpdate(win.selectedPkg.name)) : null
+                                readonly property bool isUpd: updObj !== null
                                 readonly property bool isInst: win.selectedPkg !== null && win.selectedPkg.installed
-                                Layout.preferredHeight: 28; Layout.preferredWidth: 102; radius: 8
-                                color: actBtn.isInst ? "#24cf6a62" : Theme.accent
-                                border.color: actBtn.isInst ? Theme.danger : "transparent"; border.width: 1
+                                Layout.preferredHeight: 28; Layout.preferredWidth: isUpd ? 136 : 102; radius: Theme.radiusSm
+                                color: actBtn.isUpd ? Theme.accent : (actBtn.isInst ? "#24cf6a62" : Theme.accent)
+                                border.color: (!actBtn.isUpd && actBtn.isInst) ? Theme.danger : "transparent"; border.width: 1
                                 Text {
                                     anchors.centerIn: parent
-                                    text: actBtn.isInst ? "Entfernen" : "Installieren"
-                                    color: actBtn.isInst ? Theme.danger : Theme.accentText
-                                    font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold
+                                    text: actBtn.isUpd
+                                          ? (actBtn.updObj.source === "flatpak" ? "App aktualisieren" : (actBtn.updObj.source === "aur" ? "AUR aktualisieren" : "System aktualisieren"))
+                                          : (actBtn.isInst ? "Entfernen" : "Installieren")
+                                    color: (!actBtn.isUpd && actBtn.isInst) ? Theme.danger : Theme.accentText
+                                    font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         if (!win.selectedPkg) return;
                                         var name = win.selectedPkg.name;
-                                        if (win.activeSource === "flatpak") {
+                                        if (actBtn.isUpd) {
+                                            if (actBtn.updObj.source === "flatpak") win.runTerminalAction("flatpak update " + name, name + " aktualisieren");
+                                            else if (actBtn.updObj.source === "aur") win.runTerminalAction("paru -Sua", "AUR Updates");
+                                            else win.runTerminalAction("if command -v ursaos-update >/dev/null 2>&1; then ursaos-update; else sudo pacman -Syu; fi", "UrsaOS System-Update");
+                                        } else if (win.activeSource === "flatpak") {
                                             if (win.selectedPkg.installed) win.runTerminalAction("flatpak uninstall " + name, name + " entfernen");
                                             else win.runTerminalAction("flatpak install " + name, name + " (Flatpak) installieren");
                                         } else if (win.selectedPkg.installed) {
@@ -690,9 +964,9 @@ PanelWindow {
                             visible: !win.showPkgbuild && win.pkgInfo !== null
                             Layout.fillWidth: true
                             spacing: 16
-                            Text { text: "Repo: " + (win.pkgInfo ? win.pkgInfo.repo : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
-                            Text { text: "Größe: " + (win.pkgInfo && win.pkgInfo.size ? win.pkgInfo.size : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10 }
-                            Text { text: "Lizenz: " + (win.pkgInfo && win.pkgInfo.license ? win.pkgInfo.license : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Text { text: "Repo: " + (win.pkgInfo ? win.pkgInfo.repo : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                            Text { text: "Größe: " + (win.pkgInfo && win.pkgInfo.size ? win.pkgInfo.size : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                            Text { text: "Lizenz: " + (win.pkgInfo && win.pkgInfo.license ? win.pkgInfo.license : "—"); color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true; elide: Text.ElideRight }
                         }
 
                         // PKGBUILD preview
@@ -700,7 +974,7 @@ PanelWindow {
                             visible: win.showPkgbuild
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: Theme.bg
                             border.color: Theme.borderSubtle; border.width: 1
                             clip: true
@@ -708,7 +982,7 @@ PanelWindow {
                                 anchors.fill: parent; anchors.margins: 8
                                 contentWidth: width; contentHeight: pbLbl.implicitHeight
                                 clip: true
-                                Text { id: pbLbl; width: parent.width; text: win.pkgbuildText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 9; wrapMode: Text.Wrap }
+                                Text { id: pbLbl; width: parent.width; text: win.pkgbuildText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); wrapMode: Text.Wrap }
                             }
                         }
                     }

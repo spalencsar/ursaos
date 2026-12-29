@@ -480,7 +480,7 @@ PanelWindow {
         anchors.rightMargin: 14
         width: 376
         height: Math.min(contentCol.implicitHeight + 32, popup.height - Theme.barHeight - 24)
-        radius: 16
+        radius: Theme.radiusLg
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
@@ -505,7 +505,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 38
                     Layout.preferredHeight: 38
-                    radius: 10
+                    radius: Theme.radiusMd
                     color: (popup.activeType !== "none") ? Theme.accent : Theme.surface
                     border.color: (popup.activeType !== "none") ? Theme.accent : Theme.border
                     border.width: 1
@@ -529,7 +529,7 @@ PanelWindow {
                                  : "Nicht verbunden")
                         color: Theme.text
                         font.family: Theme.fontSans
-                        font.pixelSize: 13
+                        font.pixelSize: Math.max(8, 13 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -540,7 +540,7 @@ PanelWindow {
                               : (popup.shellRoot.wifiEnabled ? "OFFLINE · SUCHE" : "WLAN AUS")
                         color: Theme.textDim
                         font.family: Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                     }
                 }
 
@@ -548,7 +548,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
-                    radius: 8
+                    radius: Theme.radiusSm
                     color: setMa.containsMouse ? Theme.surfaceHover : Theme.surface
                     border.color: Theme.borderSubtle
                     border.width: 1
@@ -566,7 +566,7 @@ PanelWindow {
                 Rectangle {
                     Layout.preferredWidth: 42
                     Layout.preferredHeight: 24
-                    radius: 12
+                    radius: Theme.radiusMd
                     color: popup.shellRoot.wifiEnabled ? Theme.accentSoft : Theme.surface
                     border.color: popup.shellRoot.wifiEnabled ? Theme.accent : Theme.border
                     border.width: 1
@@ -594,27 +594,27 @@ PanelWindow {
                 columnSpacing: 10
                 rowSpacing: 7
 
-                Text { text: "Ping"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11 }
-                Text { text: popup.pingText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
-                Text { text: "Paketverlust"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.leftMargin: 10 }
-                Text { text: popup.lossText; color: popup.lossText === "0%" ? Theme.accent : Theme.text; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Ping"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
+                Text { text: popup.pingText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Paketverlust"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.leftMargin: 10 }
+                Text { text: popup.lossText; color: popup.lossText === "0%" ? Theme.accent : Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
 
-                Text { text: "Empfangen"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11 }
-                Text { text: popup.rxRateText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
-                Text { text: "Senden"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.leftMargin: 10 }
-                Text { text: popup.txRateText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Empfangen"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
+                Text { text: popup.rxRateText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Senden"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.leftMargin: 10 }
+                Text { text: popup.txRateText; color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
 
-                Text { text: "Geladen"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11 }
-                Text { text: popup.rxTotalText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
-                Text { text: "Gesendet"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.leftMargin: 10 }
-                Text { text: popup.txTotalText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 11; horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Geladen"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
+                Text { text: popup.rxTotalText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
+                Text { text: "Gesendet"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.leftMargin: 10 }
+                Text { text: popup.txTotalText; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); horizontalAlignment: Text.AlignRight; Layout.fillWidth: true }
 
-                Text { text: "IP-Adresse"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11 }
+                Text { text: "IP-Adresse"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
                 Text {
                     text: popup.ipAddr
                     color: ipCopyMa.containsMouse ? Theme.accent : Theme.text
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     horizontalAlignment: Text.AlignRight
                     Layout.fillWidth: true
                     MouseArea {
@@ -625,12 +625,12 @@ PanelWindow {
                         onClicked: popup.copyText(popup.ipAddr, "IP-Adresse")
                     }
                 }
-                Text { text: "Gateway"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; Layout.leftMargin: 10 }
+                Text { text: "Gateway"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.leftMargin: 10 }
                 Text {
                     text: popup.gateway
                     color: gwCopyMa.containsMouse ? Theme.accent : Theme.text
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                     horizontalAlignment: Text.AlignRight
                     Layout.fillWidth: true
                     MouseArea {
@@ -654,7 +654,7 @@ PanelWindow {
                     text: "VPN"
                     color: Theme.textDim
                     font.family: Theme.fontMono
-                    font.pixelSize: 9
+                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                     font.weight: Font.DemiBold
                 }
 
@@ -665,7 +665,7 @@ PanelWindow {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: modelData.active ? Theme.accentSoft : (vpnMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                         border.color: modelData.active ? Theme.accent : Theme.borderSubtle
                         border.width: 1
@@ -679,7 +679,7 @@ PanelWindow {
                                 text: vpnRow.modelData.name
                                 color: vpnRow.modelData.active ? Theme.accent : Theme.text
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: vpnRow.modelData.active ? Font.DemiBold : Font.Normal
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -688,7 +688,7 @@ PanelWindow {
                                 text: vpnRow.modelData.active ? "Aktiv" : "Verbinden"
                                 color: vpnRow.modelData.active ? Theme.accent : Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 9
+                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                             }
                         }
                         MouseArea {
@@ -713,7 +713,7 @@ PanelWindow {
                     text: "DNS-ANBIETER"
                     color: Theme.textDim
                     font.family: Theme.fontMono
-                    font.pixelSize: 9
+                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                     font.weight: Font.DemiBold
                 }
 
@@ -735,7 +735,7 @@ PanelWindow {
                             readonly property bool active: popup.dnsMode === modelData.id || (modelData.id === "manual" && popup.showManualDns)
                             Layout.fillWidth: true
                             Layout.preferredHeight: 30
-                            radius: 8
+                            radius: Theme.radiusSm
                             color: active ? Theme.accentSoft : (dnsMa.containsMouse ? Theme.surfaceHover : Theme.surface)
                             border.color: active ? Theme.accent : Theme.border
                             border.width: 1
@@ -744,7 +744,7 @@ PanelWindow {
                                 text: dnsBtn.modelData.label
                                 color: dnsBtn.active ? Theme.accent : Theme.textMuted
                                 font.family: Theme.fontSans
-                                font.pixelSize: 11
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                                 font.weight: dnsBtn.active ? Font.DemiBold : Font.Normal
                             }
                             MouseArea {
@@ -775,7 +775,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: Theme.bg
                         border.color: manualDnsInput.activeFocus ? Theme.accent : Theme.border
                         border.width: 1
@@ -787,7 +787,7 @@ PanelWindow {
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.text
                             font.family: Theme.fontMono
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             text: popup.currentDns
                             clip: true
                             onAccepted: popup.applyDns("manual", manualDnsInput.text)
@@ -797,7 +797,7 @@ PanelWindow {
                                 text: "z. B. 1.1.1.1 9.9.9.9"
                                 color: Theme.textDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                     }
@@ -805,9 +805,9 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 62
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: "Setzen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: "Setzen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -830,12 +830,12 @@ PanelWindow {
                         text: "WEITERE NETZWERKE"
                         color: Theme.textDim
                         font.family: Theme.fontMono
-                        font.pixelSize: 9
+                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                         font.weight: Font.DemiBold
                         Layout.fillWidth: true
                     }
                     Rectangle {
-                        width: 22; height: 22; radius: 6
+                        width: 22; height: 22; radius: Theme.radiusSm
                         color: scanMa.containsMouse ? Theme.surfaceHover : "transparent"
                         Icon { anchors.centerIn: parent; name: "refresh"; size: 11; color: popup.wifiScanning ? Theme.accent : Theme.textDim }
                         MouseArea {
@@ -857,7 +857,7 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: Theme.bg
                         border.color: wifiPwInput.activeFocus ? Theme.accent : Theme.border
                         border.width: 1
@@ -870,7 +870,7 @@ PanelWindow {
                             echoMode: TextInput.Password
                             color: Theme.text
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             clip: true
                             onAccepted: popup.connectWifi(popup.connectSsid, wifiPwInput.text)
                             Text {
@@ -879,7 +879,7 @@ PanelWindow {
                                 text: "Passwort für " + popup.connectSsid
                                 color: Theme.textDim
                                 font.family: Theme.fontSans
-                                font.pixelSize: 10
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                             }
                         }
                     }
@@ -887,9 +887,9 @@ PanelWindow {
                     Rectangle {
                         Layout.preferredWidth: 74
                         Layout.preferredHeight: 30
-                        radius: 8
+                        radius: Theme.radiusSm
                         color: Theme.accent
-                        Text { anchors.centerIn: parent; text: "Verbinden"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        Text { anchors.centerIn: parent; text: "Verbinden"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -915,7 +915,7 @@ PanelWindow {
                             text: popup.wifiScanning ? "Suche Netzwerke …" : "Keine WLAN-Netzwerke gefunden"
                             color: Theme.textDim
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
                             Layout.topMargin: 4
                             Layout.bottomMargin: 4
                         }
@@ -927,7 +927,7 @@ PanelWindow {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 32
-                                radius: 8
+                                radius: Theme.radiusSm
                                 color: modelData.active ? Theme.accentSoft : (wMa.containsMouse ? Theme.surfaceHover : "transparent")
 
                                 RowLayout {
@@ -945,7 +945,7 @@ PanelWindow {
                                         text: wRow.modelData.ssid
                                         color: wRow.modelData.active ? Theme.accent : Theme.text
                                         font.family: Theme.fontSans
-                                        font.pixelSize: 12
+                                        font.pixelSize: Math.max(8, 12 + Theme.fontOffset)
                                         font.weight: wRow.modelData.active ? Font.DemiBold : Font.Normal
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -953,7 +953,7 @@ PanelWindow {
                                     // Disconnect button on active Wi-Fi
                                     Rectangle {
                                         visible: wRow.modelData.active
-                                        width: 60; height: 20; radius: 6
+                                        width: 60; height: 20; radius: Theme.radiusSm
                                         color: discMa.containsMouse ? Theme.danger : Theme.surface
                                         border.color: discMa.containsMouse ? Theme.danger : Theme.borderSubtle
                                         border.width: 1
@@ -962,7 +962,7 @@ PanelWindow {
                                             text: "Trennen"
                                             color: discMa.containsMouse ? Theme.text : Theme.textMuted
                                             font.family: Theme.fontSans
-                                            font.pixelSize: 9
+                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
                                         }
                                         MouseArea {
                                             id: discMa
@@ -1009,7 +1009,7 @@ PanelWindow {
                 text: popup.statusMsg
                 color: popup.statusError ? Theme.danger : Theme.accent
                 font.family: Theme.fontSans
-                font.pixelSize: 10
+                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
                 elide: Text.ElideRight
             }
         }
