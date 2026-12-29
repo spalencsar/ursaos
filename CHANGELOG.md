@@ -9,6 +9,15 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Changed
 
+- **Bar updater / Store `Updates` sync fix (`ursaos-desktop-hyprland 0.1.0-146`):**
+  unified pending update checks into a single shared state in `shell.qml`
+  (`pendingUpdates`, `updatesUrsaCount`, `updatesOfficialCount`,
+  `updatesAurCount`, `updatesFlatpakCount`, `updatesLoading`, `updatesRev`)
+  using `StdioCollector` instead of `SplitParser` and checking `checkupdates`
+  exit codes (`0`/`2`) so lock/timeout errors never overwrite known updates.
+  `Packages.qml` now binds directly to `shellRoot.pendingUpdates` so clicking
+  the bar pill shows the exact updates immediately without running a duplicate
+  `checkupdates` process or flashing „Alles aktuell“.
 - **Tileable & floating UrsaOS app windows (`ursaos-desktop-hyprland 0.1.0-135`):**
   converted `Settings.qml` (`Einstellungen`), `Packages.qml` (`Pakete`),
   `Monitor.qml` (`Systemmonitor`), `Snapshots.qml` (`Snapshots`),
@@ -64,6 +73,19 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   shortly after login and every 30 minutes.
 ### Added
 
+- **Kitty Taiga glass & framing polish (`ursaos-desktop-hyprland 0.1.0-145`):**
+  updated `terminal/kitty.conf` and `shell.qml` live `ursaos-colors.conf` sync
+  to match `Theme.bgGlass` (`background_opacity 0.90`), updated contrast palette
+  (`#edf1ee` / `#adc0b9` / `#83968f`), airy padding (`window_padding_width 16 18`),
+  `tab_bar_min_tabs 2` with rounded powerline tabs, and
+  `hide_window_decorations yes`. Verified live on `macbook` (`10.10.10.161`)
+  side-by-side with `Einstellungen` via `grim` (`0` QML warnings).
+- **`Super + M` window mode cycle (`ursaos-desktop-hyprland 0.1.0-144`):**
+  added `cycleWindowMode()` to `shell.qml` (`IpcHandler`) and bound
+  **`Super + M`** in `hypr/hyprland.lua` (plus `Settings.qml` shortcut list)
+  to cycle **Tiling → Scrolling → Floating**, showing a brief bottom-center
+  `Osd.qml` pill (`Fenstermodus: …`). Keeps `Super + L` bound to lock screen.
+  Verified live on `macbook` (`10.10.10.161`) via `grim` (`0` QML warnings).
 - **Window mode switcher + `hyprbars` floating titlebars (`ursaos-desktop-hyprland 0.1.0-143`):**
   added a **`Fenstermodus (Hyprland)`** selector in *Einstellungen → Erscheinungsbild*
   switching between **Tiling** (`general.layout = 'dwindle'`), **Scrolling**

@@ -24,6 +24,13 @@ ShellRoot {
     property bool opnsenseInstalled: false
     property string opnsenseState: "unconfigured"
     property int updatesCount: 0
+    property var pendingUpdates: []
+    property int updatesUrsaCount: 0
+    property int updatesOfficialCount: 0
+    property int updatesAurCount: 0
+    property int updatesFlatpakCount: 0
+    property bool updatesLoading: false
+    property int updatesRev: 0
     property bool locked: false
     property int switcherStep: 1
     property string agentsPage: "overview"
@@ -257,6 +264,11 @@ ShellRoot {
             "  'color14 " + p.accent + "\\n'\n" +
             "  'color7 " + p.textMuted + "\\n'\n" +
             "  'color15 " + p.text + "\\n'\n" +
+            "  'background_opacity 0.90\\n'\n" +
+            "  'window_padding_width 16 18\\n'\n" +
+            "  'tab_bar_min_tabs 2\\n'\n" +
+            "  'font_family " + String(Theme.fontMono || "Fira Code").replace(/'/g, "") + "\\n'\n" +
+            "  'font_size " + (11 + Theme.fontOffset) + "\\n'\n" +
             ")\n" +
             "open(home + '/.config/kitty/ursaos-colors.conf', 'w').write(kconf)\n" +
             // Starship live linear prompt
@@ -1270,34 +1282,88 @@ ShellRoot {
         onTriggered: root.refreshStatus()
     }
 
-    // Lightweight periodic update check (read-only, no auto-install)
+    // Single source of truth for pending updates (bar pill + Store share state, no duplicate checkupdates lock race)
+    function refreshUpdates() {
+        if (updatesCountProc.running) return;
+        root.updatesLoading = true;
+        updatesCountProc.running = true;
+    }
+
     function refreshUpdatesCount() {
-        if (!updatesCountProc.running) updatesCountProc.running = true;
+        root.refreshUpdates();
     }
 
     Process {
         id: updatesCountProc
         command: [
             "python3", "-c",
-            "import os, shutil, subprocess\n" +
+            "import json, os, shutil, subprocess\n" +
             "env = dict(os.environ, LC_ALL='C')\n" +
-            "def count_lines(cmd, t=15):\n" +
+            "def run_rc(cmd, t=20):\n" +
             "    try:\n" +
             "        r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=t)\n" +
-            "        return sum(1 for l in r.stdout.splitlines() if l.strip())\n" +
+            "        return r.returncode, [l.strip() for l in r.stdout.splitlines() if l.strip()]\n" +
             "    except Exception:\n" +
-            "        return 0\n" +
-            "n = count_lines(['checkupdates']) if shutil.which('checkupdates') else count_lines(['pacman', '-Qu'])\n" +
+            "        return -1, []\n" +
+            "out = []\n" +
+            "c_ursa = c_off = c_aur = c_fp = 0\n" +
+            "if shutil.which('checkupdates'):\n" +
+            "    rc, sys_lines = run_rc(['checkupdates'])\n" +
+            "    sys_ok = rc in (0, 2)\n" +
+            "else:\n" +
+            "    rc, sys_lines = run_rc(['pacman', '-Qu'])\n" +
+            "    sys_ok = rc in (0, 1)\n" +
+            "for ln in sys_lines:\n" +
+            "    parts = ln.split()\n" +
+            "    if len(parts) >= 4 and parts[2] == '->':\n" +
+            "        name, old_v, new_v = parts[0], parts[1], parts[3]\n" +
+            "        is_ursa = name.startswith('ursaos-')\n" +
+            "        src = 'ursaos' if is_ursa else 'official'\n" +
+            "        if is_ursa: c_ursa += 1\n" +
+            "        else: c_off += 1\n" +
+            "        out.append({'name': name, 'ver': old_v + ' → ' + new_v, 'oldVer': old_v, 'newVer': new_v, 'repo': 'ursaos' if is_ursa else 'arch', 'source': src, 'desc': '', 'installed': True, 'isUpdate': True})\n" +
             "if shutil.which('paru'):\n" +
-            "    n += count_lines(['paru', '-Qua'])\n" +
+            "    _, aur_lines = run_rc(['paru', '-Qua'])\n" +
+            "    for ln in aur_lines:\n" +
+            "        parts = ln.split()\n" +
+            "        if len(parts) >= 4 and parts[2] == '->':\n" +
+            "            c_aur += 1\n" +
+            "            out.append({'name': parts[0], 'ver': parts[1] + ' → ' + parts[3], 'oldVer': parts[1], 'newVer': parts[3], 'repo': 'aur', 'source': 'aur', 'desc': '', 'installed': True, 'isUpdate': True})\n" +
             "if shutil.which('flatpak'):\n" +
-            "    n += count_lines(['flatpak', 'remote-ls', '--updates', '--columns=application'])\n" +
-            "print(n)\n"
+            "    _, fp_lines = run_rc(['flatpak', 'remote-ls', '--updates', '--columns=application,version,name'])\n" +
+            "    for ln in fp_lines:\n" +
+            "        cols = ln.split('\\t')\n" +
+            "        if not cols or not cols[0]: continue\n" +
+            "        aid = cols[0].strip()\n" +
+            "        new_v = cols[1].strip() if len(cols) > 1 and cols[1].strip() else 'Update'\n" +
+            "        label = cols[2].strip() if len(cols) > 2 else ''\n" +
+            "        c_fp += 1\n" +
+            "        out.append({'name': aid, 'ver': new_v, 'oldVer': 'installiert', 'newVer': new_v, 'repo': 'flatpak', 'source': 'flatpak', 'desc': label, 'installed': True, 'isUpdate': True})\n" +
+            "print(json.dumps({'ok': sys_ok, 'items': out, 'ursaos': c_ursa, 'official': c_off, 'aur': c_aur, 'flatpak': c_fp}))\n"
         ]
-        stdout: SplitParser {
-            onRead: function(line) {
-                var v = parseInt(line.trim(), 10);
-                if (!isNaN(v) && v >= 0) root.updatesCount = v;
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var d = JSON.parse((this.text || "").trim() || "{}");
+                    if (d && Array.isArray(d.items)) {
+                        if (d.ok !== false || d.items.length > 0 || root.pendingUpdates.length === 0) {
+                            root.pendingUpdates = d.items;
+                            root.updatesUrsaCount = Number(d.ursaos || 0);
+                            root.updatesOfficialCount = Number(d.official || 0);
+                            root.updatesAurCount = Number(d.aur || 0);
+                            root.updatesFlatpakCount = Number(d.flatpak || 0);
+                            root.updatesCount = root.pendingUpdates.length;
+                        }
+                    }
+                } catch (e) {}
+                root.updatesLoading = false;
+                root.updatesRev += 1;
+            }
+        }
+        onExited: {
+            if (root.updatesLoading) {
+                root.updatesLoading = false;
+                root.updatesRev += 1;
             }
         }
     }
@@ -1307,7 +1373,7 @@ ShellRoot {
         interval: 8000
         running: true
         repeat: false
-        onTriggered: root.refreshUpdatesCount()
+        onTriggered: root.refreshUpdates()
     }
 
     Timer {
@@ -1315,7 +1381,7 @@ ShellRoot {
         interval: 1800000 // 30 min
         running: true
         repeat: true
-        onTriggered: root.refreshUpdatesCount()
+        onTriggered: root.refreshUpdates()
     }
 
     Variants {

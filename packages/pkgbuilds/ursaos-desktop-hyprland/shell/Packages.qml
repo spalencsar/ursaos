@@ -25,18 +25,18 @@ FloatingWindow {
     property string updateFilter: "all"      // "all" | "ursaos" | "official" | "aur" | "flatpak"
     property string query: ""
     property bool loading: false
-    property bool updatesLoading: false
+    readonly property bool updatesLoading: win.shellRoot.updatesLoading
     property bool detailLoading: false
     property bool pendingAutoRoute: false
     property int installedTotal: 0
     property bool paruAvailable: false
     property bool flatpakAvailable: false
     property var items: []
-    property var pendingUpdates: []
-    property int updatesUrsaCount: 0
-    property int updatesOfficialCount: 0
-    property int updatesAurCount: 0
-    property int updatesFlatpakCount: 0
+    readonly property var pendingUpdates: win.shellRoot.pendingUpdates
+    readonly property int updatesUrsaCount: win.shellRoot.updatesUrsaCount
+    readonly property int updatesOfficialCount: win.shellRoot.updatesOfficialCount
+    readonly property int updatesAurCount: win.shellRoot.updatesAurCount
+    readonly property int updatesFlatpakCount: win.shellRoot.updatesFlatpakCount
     property int totalMatches: 0
     property var selectedPkg: null
     property var pkgInfo: null
@@ -81,14 +81,12 @@ FloatingWindow {
         }
         win.items = out;
         win.totalMatches = out.length;
-        win.loading = win.updatesLoading;
+        win.loading = win.updatesLoading && out.length === 0;
     }
 
     function runUpdatesCheck() {
-        updatesProc.running = false;
-        win.updatesLoading = true;
-        if (win.activeSource === "updates") win.loading = true;
-        updatesProc.running = true;
+        if (win.activeSource === "updates" && win.pendingUpdates.length === 0) win.loading = true;
+        win.shellRoot.refreshUpdates();
     }
 
     function runSearch() {
@@ -155,8 +153,16 @@ FloatingWindow {
             win.showPkgbuild = false;
             openAnim.restart();
             metaProc.running = true;
-            win.runUpdatesCheck();
+            if (win.pendingAutoRoute && win.pendingUpdates.length > 0 && win.query.trim().length === 0) {
+                win.activeSource = "updates";
+                win.pendingAutoRoute = false;
+            }
             win.runSearch();
+            // Only trigger a fresh background check when we don't already have cached results
+            // (prevents duplicate checkupdates runs & empty flicker when clicking the bar pill).
+            if (win.pendingUpdates.length === 0 || reqSrc !== "updates") {
+                win.runUpdatesCheck();
+            }
             searchInput.forceActiveFocus();
         }
     }
@@ -198,68 +204,12 @@ FloatingWindow {
         }
     }
 
-    Process {
-        id: updatesProc
-        command: [
-            "python3", "-c",
-            "import json, os, shutil, subprocess\n" +
-            "env = dict(os.environ, LC_ALL='C')\n" +
-            "def run(cmd, t=12):\n" +
-            "    try:\n" +
-            "        r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=t)\n" +
-            "        return [l.strip() for l in r.stdout.splitlines() if l.strip()]\n" +
-            "    except Exception:\n" +
-            "        return []\n" +
-            "out = []\n" +
-            "c_ursa = c_off = c_aur = c_fp = 0\n" +
-            "sys_lines = run(['checkupdates']) if shutil.which('checkupdates') else run(['pacman', '-Qu'])\n" +
-            "for ln in sys_lines:\n" +
-            "    parts = ln.split()\n" +
-            "    if len(parts) >= 4 and parts[2] == '->':\n" +
-            "        name, old_v, new_v = parts[0], parts[1], parts[3]\n" +
-            "        is_ursa = name.startswith('ursaos-')\n" +
-            "        src = 'ursaos' if is_ursa else 'official'\n" +
-            "        if is_ursa: c_ursa += 1\n" +
-            "        else: c_off += 1\n" +
-            "        out.append({'name': name, 'ver': old_v + ' → ' + new_v, 'oldVer': old_v, 'newVer': new_v, 'repo': 'ursaos' if is_ursa else 'arch', 'source': src, 'desc': '', 'installed': True, 'isUpdate': True})\n" +
-            "if shutil.which('paru'):\n" +
-            "    for ln in run(['paru', '-Qua']):\n" +
-            "        parts = ln.split()\n" +
-            "        if len(parts) >= 4 and parts[2] == '->':\n" +
-            "            c_aur += 1\n" +
-            "            out.append({'name': parts[0], 'ver': parts[1] + ' → ' + parts[3], 'oldVer': parts[1], 'newVer': parts[3], 'repo': 'aur', 'source': 'aur', 'desc': '', 'installed': True, 'isUpdate': True})\n" +
-            "if shutil.which('flatpak'):\n" +
-            "    for ln in run(['flatpak', 'remote-ls', '--updates', '--columns=application,version,name']):\n" +
-            "        cols = ln.split('\\t')\n" +
-            "        if not cols or not cols[0]: continue\n" +
-            "        aid = cols[0].strip()\n" +
-            "        new_v = cols[1].strip() if len(cols) > 1 and cols[1].strip() else 'Update'\n" +
-            "        label = cols[2].strip() if len(cols) > 2 else ''\n" +
-            "        c_fp += 1\n" +
-            "        out.append({'name': aid, 'ver': new_v, 'oldVer': 'installiert', 'newVer': new_v, 'repo': 'flatpak', 'source': 'flatpak', 'desc': label, 'installed': True, 'isUpdate': True})\n" +
-            "print(json.dumps({'items': out, 'ursaos': c_ursa, 'official': c_off, 'aur': c_aur, 'flatpak': c_fp}))\n"
-        ]
-        stdout: SplitParser {
-            onRead: function(line) {
-                try {
-                    var d = JSON.parse(line);
-                    if (!d) return;
-                    win.pendingUpdates = d.items || [];
-                    win.updatesUrsaCount = Number(d.ursaos || 0);
-                    win.updatesOfficialCount = Number(d.official || 0);
-                    win.updatesAurCount = Number(d.aur || 0);
-                    win.updatesFlatpakCount = Number(d.flatpak || 0);
-                    win.shellRoot.updatesCount = win.pendingUpdates.length;
-                    if (win.pendingAutoRoute && win.pendingUpdates.length > 0 && win.query.trim().length === 0) {
-                        win.activeSource = "updates";
-                    }
-                    win.pendingAutoRoute = false;
-                    if (win.activeSource === "updates") win.applyUpdateFilter();
-                } catch (e) {}
+    Connections {
+        target: win.shellRoot
+        function onUpdatesRevChanged() {
+            if (win.pendingAutoRoute && win.pendingUpdates.length > 0 && win.query.trim().length === 0) {
+                win.activeSource = "updates";
             }
-        }
-        onExited: {
-            win.updatesLoading = false;
             win.pendingAutoRoute = false;
             if (win.activeSource === "updates") {
                 win.loading = false;
