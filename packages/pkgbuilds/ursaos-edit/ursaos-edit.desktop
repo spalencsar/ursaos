@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Editor
+Name[en]=Editor
+Comment=Schlanker Text- und Markdown-Editor für UrsaOS Taiga
+Comment[en]=Lightweight text and Markdown editor for UrsaOS Taiga
+Exec=ursaos-edit %U
+Icon=text-editor
+Terminal=false
+Type=Application
+Categories=Utility;TextEditor;Development;
+MimeType=text/plain;text/markdown;text/x-markdown;text/x-lua;text/x-shellscript;text/x-python;application/json;application/toml;application/xml;application/x-yaml;
+StartupWMClass=ursaos-edit

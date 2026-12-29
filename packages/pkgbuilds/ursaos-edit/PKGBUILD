@@ -1,0 +1,28 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-edit
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='UrsaOS Editor — lightweight Taiga text & Markdown editor'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  quickshell
+  python
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-edit" \
+    "${pkgdir}/usr/bin/ursaos-edit"
+  install -Dm644 "${startdir}/ursaos-edit.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-edit.desktop"
+
+  install -d "${pkgdir}/usr/share/ursaos/edit"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/edit/"
+  find "${pkgdir}/usr/share/ursaos/edit" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/edit" -type f -exec chmod 644 {} +
+}

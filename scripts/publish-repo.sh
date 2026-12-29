@@ -18,6 +18,8 @@ PACKAGES=(
   ursaos-taiga-installer
   ursaos-desktop-hyprland
   ursaos-files
+  ursaos-view
+  ursaos-edit
   ursaos-opnsense
 )
 

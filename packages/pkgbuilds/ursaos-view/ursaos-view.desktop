@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Bilder
+Name[en]=Images
+Comment=Schlanker Bildbetrachter für UrsaOS Taiga
+Comment[en]=Lightweight image viewer for UrsaOS Taiga
+Exec=ursaos-view %U
+Icon=image-x-generic
+Terminal=false
+Type=Application
+Categories=Graphics;Viewer;Photography;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/svg+xml;image/avif;image/bmp;image/tiff;
+StartupWMClass=ursaos-view

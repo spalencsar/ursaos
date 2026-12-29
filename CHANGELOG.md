@@ -7,6 +7,29 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ## Unreleased — 2026-12-29 (XDG config layout & Mullvad popup)
 
+### Added
+
+- **`ursaos-edit 0.1.0-2` (Taiga text & Markdown editor):** new lightweight
+  native Quickshell `FloatingWindow` editor (`ursaos-edit` +
+  `ursaos-edit.desktop` for `text/plain`, `text/markdown`, Lua, JSON, TOML,
+  YAML, Shell, Python). Features multi-tabs with unsaved dots, synchronized
+  line-number gutter, monospace editing, pure-JS Taiga-palette **syntax
+  highlighting** (`SyntaxHighlighter.js`: Config/INI/TOML, JSON/JSONC, YAML,
+  Lua, Shell, Python, QML, Markdown, Markup), word-wrap toggle, find & replace
+  (`Ctrl+F`/`Ctrl+H`), live split Markdown preview (`Ctrl+P`), inline
+  open/save-as path modal, bottom status bar (`Z/S`, lines/chars, mode,
+  `UTF-8`), hover tooltips on all toolbar icons, and live sync with
+  `~/.config/ursaos/theme.json` + `hyprbars` floating mode.
+- **`ursaos-view 0.1.0-2` (Taiga image viewer):** new lightweight native
+  Quickshell `FloatingWindow` image viewer (`ursaos-view` +
+  `ursaos-view.desktop` for `image/*` MIME types). Features zoom/pan,
+  fit ↔ 100 % toggle, `←`/`→` folder navigation, 90° view rotation,
+  transparency checkerboard toggle, collapsible info/EXIF sidebar (`I`),
+  fullscreen (`F`), clipboard copy (`Ctrl+C` via `wl-copy`), live *„Als
+  Wallpaper setzen“* (`W` via Quickshell IPC), trash (`Del` via `gio trash`),
+  and live sync with `~/.config/ursaos/theme.json` + `hyprbars` floating mode.
+  Registered in `scripts/build-package.sh` and `scripts/publish-repo.sh`.
+
 ### Changed
 
 - **Fresh-install polish (`ursaos-taiga-installer 0.3.6-2`, `ursaos-base 0.1.1-32`, `ursaos-desktop-hyprland 0.1.0-147`):**
