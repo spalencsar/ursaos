@@ -1,27 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Systemmonitor — linear 2-column task & performance monitor matching Settings/About.
+// UrsaOS Taiga Systemmonitor — tileable 2-column FloatingWindow matching Settings/About.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: win
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "monitor"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: (visible && activePage === "processes") ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    title: "Systemmonitor"
+    implicitWidth: 820
+    implicitHeight: 560
+    minimumSize: Qt.size(620, 420)
+    visible: shellRoot.monitorOpen
+    color: Theme.bgGlass
+
+    onClosed: win.shellRoot.monitorOpen = false
 
     property real reveal: 0
     property string activePage: "perf" // "perf" | "processes" | "storage" | "network"
@@ -356,30 +352,19 @@ PanelWindow {
         }
     }
 
-    // Subtle dim backdrop
-    Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: win.reveal
-        MouseArea { anchors.fill: parent; onClicked: win.shellRoot.activePopup = "" }
-    }
-
-    // Main centered 2-column window (exact linear style of Settings.qml & AboutPopup.qml)
+    // Main 2-column window (fills FloatingWindow for Hyprland tiling/floating)
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(780, parent.width - 48)
-        height: Math.min(540, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
+        Keys.onEscapePressed: win.shellRoot.monitorOpen = false
 
         RowLayout {
             anchors.fill: parent
@@ -517,7 +502,7 @@ PanelWindow {
                             width: 26; height: 26; radius: 13
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }
-                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "" }
+                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.monitorOpen = false }
                         }
                     }
                 }

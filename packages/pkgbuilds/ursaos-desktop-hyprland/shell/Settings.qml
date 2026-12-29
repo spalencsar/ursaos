@@ -1,29 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Settings — centered 2-column system settings app (Netzwerk/VPN, Benutzer/Avatar, Audio).
+// UrsaOS Taiga Settings — tileable 2-column system settings FloatingWindow.
 import QtQuick
 import QtQuick.Dialogs
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: win
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "settings"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    title: "Einstellungen"
+    implicitWidth: 820
+    implicitHeight: 580
+    minimumSize: Qt.size(620, 440)
+    visible: shellRoot.settingsOpen
+    color: Theme.bgGlass
+
+    onClosed: win.shellRoot.settingsOpen = false
 
     property real reveal: 0
     property string activePage: "network" // "network" | "users" | "audio"
@@ -931,33 +927,19 @@ PanelWindow {
         easing.type: Easing.OutCubic
     }
 
-    // Subtle dim backdrop
-    Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: win.reveal
-        MouseArea {
-            anchors.fill: parent
-            onClicked: win.shellRoot.activePopup = ""
-        }
-    }
-
-    // Main centered 2-column app window
+    // Main 2-column app window (fills FloatingWindow for Hyprland tiling/floating)
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(780, parent.width - 48)
-        height: Math.min(560, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
+        Keys.onEscapePressed: win.shellRoot.settingsOpen = false
 
         RowLayout {
             anchors.fill: parent
@@ -1194,7 +1176,7 @@ PanelWindow {
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }
                             MouseArea {
                                 id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: win.shellRoot.activePopup = ""
+                                onClicked: win.shellRoot.settingsOpen = false
                             }
                         }
                     }
@@ -3284,12 +3266,12 @@ PanelWindow {
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
                                     Text { anchors.centerIn: parent; text: "Pakete verwalten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "packages" }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.packagesOpen = true }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
                                     Text { anchors.centerIn: parent; text: "Snapshots verwalten"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "snapshots" }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.snapshotsOpen = true }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
@@ -3299,7 +3281,7 @@ PanelWindow {
                                 Rectangle {
                                     Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9; color: Theme.surface; border.color: Theme.border; border.width: 1
                                     Text { anchors.centerIn: parent; text: "Über UrsaOS"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "about" }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.aboutOpen = true }
                                 }
                             }
                         }

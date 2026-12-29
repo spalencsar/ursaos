@@ -1,28 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga About — centered linear 2-column OS info window (§3.14):
+// UrsaOS Taiga About — floating 2-column OS info FloatingWindow (§3.14):
 // Overview, OS & Links, live rendered GitHub Changelog, Licenses & Credits.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: popup
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "about"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    title: "Über UrsaOS"
+    implicitWidth: 740
+    implicitHeight: 520
+    minimumSize: Qt.size(600, 420)
+    visible: shellRoot.aboutOpen
+    color: Theme.bgGlass
+
+    onClosed: popup.shellRoot.aboutOpen = false
 
     property real reveal: 0
     property bool copied: false
@@ -405,38 +401,23 @@ PanelWindow {
         onExited: popup.changelogLoading = false
     }
 
-    // Subtle dim backdrop
-    Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: popup.reveal
-        MouseArea {
-            anchors.fill: parent
-            onClicked: popup.shellRoot.activePopup = ""
-        }
-    }
-
     Item {
         id: keyScope
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: popup.shellRoot.activePopup = ""
+        Keys.onEscapePressed: popup.shellRoot.aboutOpen = false
     }
 
-    // Main centered 2-column window (§3.14)
+    // Main 2-column window (fills FloatingWindow; floated via Hyprland window_rule)
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(732, parent.width - 48)
-        height: Math.min(508, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: popup.reveal
-        scale: 0.97 + 0.03 * popup.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
 
@@ -750,7 +731,7 @@ PanelWindow {
                             Icon { anchors.centerIn: parent; name: "close"; size: 13; color: Theme.textMuted }
                             MouseArea {
                                 id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: popup.shellRoot.activePopup = ""
+                                onClicked: popup.shellRoot.aboutOpen = false
                             }
                         }
                     }
@@ -793,12 +774,12 @@ PanelWindow {
                             LinkBtn {
                                 iconName: "refresh"
                                 label: "Updates"
-                                onTriggered: { popup.shellRoot.packagesSource = "updates"; popup.shellRoot.activePopup = "packages"; }
+                                onTriggered: { popup.shellRoot.packagesSource = "updates"; popup.shellRoot.activePopup = ""; popup.shellRoot.packagesOpen = true; }
                             }
                             LinkBtn {
                                 iconName: "settings"
                                 label: "Einstellungen"
-                                onTriggered: popup.shellRoot.activePopup = "settings"
+                                onTriggered: { popup.shellRoot.activePopup = ""; popup.shellRoot.settingsOpen = true; }
                             }
                             LinkBtn {
                                 iconName: "search"

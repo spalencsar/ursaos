@@ -1,26 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Calculator — linear 2-column calculator with history & unit conversion.
+// UrsaOS Taiga Calculator — floating 2-column FloatingWindow with history & unit conversion.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: win
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "calculator"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.exclusiveZone: -1
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    title: "Taschenrechner"
+    implicitWidth: 660
+    implicitHeight: 450
+    minimumSize: Qt.size(480, 360)
+    visible: shellRoot.calculatorOpen
+    color: Theme.bgGlass
+
+    onClosed: win.shellRoot.calculatorOpen = false
 
     property real reveal: 0
     property string activePage: "std" // "std" | "units" | "history"
@@ -153,27 +149,17 @@ PanelWindow {
     }
 
     Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: win.reveal
-        MouseArea { anchors.fill: parent; onClicked: win.shellRoot.activePopup = "" }
-    }
-
-    Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(640, parent.width - 48)
-        height: Math.min(440, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
+        Keys.onEscapePressed: win.shellRoot.calculatorOpen = false
 
         RowLayout {
             anchors.fill: parent
@@ -306,7 +292,7 @@ PanelWindow {
                             width: 26; height: 26; radius: 13
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }
-                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "" }
+                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.calculatorOpen = false }
                         }
                     }
                 }
@@ -353,7 +339,7 @@ PanelWindow {
                                 }
                                 Keys.onReturnPressed: win.appendToken("=")
                                 Keys.onEnterPressed: win.appendToken("=")
-                                Keys.onEscapePressed: win.shellRoot.activePopup = ""
+                                Keys.onEscapePressed: win.shellRoot.calculatorOpen = false
                             }
 
                             Text {

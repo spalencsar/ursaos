@@ -9,6 +9,18 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Changed
 
+- **Tileable & floating UrsaOS app windows (`ursaos-desktop-hyprland 0.1.0-135`):**
+  converted `Settings.qml` (`Einstellungen`), `Packages.qml` (`Pakete`),
+  `Monitor.qml` (`Systemmonitor`), `Snapshots.qml` (`Snapshots`),
+  `AboutPopup.qml` (`Über UrsaOS`), and `Calculator.qml` (`Taschenrechner`) from
+  fullscreen `PanelWindow` overlays into real Wayland `FloatingWindow` XDG
+  toplevels (single instance outside `Variants`, independent `*Open` state in
+  `shell.qml`). Added Hyprland `hl.window_rule` (`ursaos-float-utilities`) so
+  `Über UrsaOS` and `Taschenrechner` open compact/floating/centered while
+  `Settings`, `Packages`, `Monitor`, and `Snapshots` tile naturally side by
+  side (still movable/resizable via `Super + LMB/RMB`). Also fixed a null-guard
+  warning in `Packages.qml` update badge rendering. Verified live on `macbook`
+  (`10.10.10.161`) via `hyprctl clients -j` (`0` QML warnings).
 - **Unified XDG config layout (`ursaos-desktop-hyprland 0.1.0-126`, `ursaos-files 0.3.0-9`):**
   moved user configs out of `~/.local/state/ursaos/` into `~/.config/ursaos/`
   (`theme.json`, `wallpaper.txt`, `idle.json`, `hypr-settings.json`) and

@@ -191,6 +191,14 @@ hl.window_rule({
     no_focus = true,
 })
 
+-- Compact UrsaOS utility apps open floating & centered (still movable/resizable via Super+mouse)
+hl.window_rule({
+    name   = "ursaos-float-utilities",
+    match  = { class = "^org\\.quickshell$", title = "^(Über UrsaOS|Taschenrechner)$" },
+    float  = true,
+    center = true,
+})
+
 -- Persistent user overrides written by UrsaOS Settings (Displays, Input, Gaps)
 local ursaos_user_cfg = (os.getenv("HOME") or "") .. "/.config/hypr/ursaos-user.lua"
 local uf = io.open(ursaos_user_cfg, "r")

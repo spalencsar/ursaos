@@ -1,28 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Pakete — strict §3.14 linear 2-column Pacman & AUR manager.
+// UrsaOS Taiga Pakete — tileable 2-column Pacman, AUR & Flatpak FloatingWindow.
 // Transparent user-initiated installs/removals in visible kitty terminal (§3.8).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: win
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "packages"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.exclusiveZone: -1
+    title: "Pakete"
+    implicitWidth: 940
+    implicitHeight: 600
+    minimumSize: Qt.size(640, 440)
+    visible: shellRoot.packagesOpen
+    color: Theme.bgGlass
+
+    onClosed: win.shellRoot.packagesOpen = false
 
     property real reveal: 0
     property string activeSource: "official" // "updates" | "ursaos" | "official" | "aur" | "flatpak" | "installed"
@@ -140,7 +136,7 @@ PanelWindow {
     }
 
     function runTerminalAction(cmd, title) {
-        win.shellRoot.activePopup = "";
+        win.shellRoot.packagesOpen = false;
         Quickshell.execDetached([
             "kitty", "-T", title || "UrsaOS Pakete", "-e", "sh", "-c",
             cmd + "; echo; printf 'Fertig. Enter zum Schliessen... '; read _"
@@ -423,31 +419,19 @@ PanelWindow {
         }
     }
 
-    // Subtle dim backdrop
-    Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: win.reveal
-        MouseArea { anchors.fill: parent; onClicked: win.shellRoot.activePopup = "" }
-    }
-
-    // Outer §3.14 rounded 2-column window (zero hard shadows)
+    // Outer 2-column window (fills FloatingWindow for Hyprland tiling/floating)
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(920, parent.width - 48)
-        height: Math.min(580, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
-        Keys.onEscapePressed: win.shellRoot.activePopup = ""
+        Keys.onEscapePressed: win.shellRoot.packagesOpen = false
 
         RowLayout {
             anchors.fill: parent
@@ -668,7 +652,7 @@ PanelWindow {
                             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }
-                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "" }
+                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.packagesOpen = false }
                         }
                     }
                 }
@@ -830,15 +814,16 @@ PanelWindow {
 
                             Rectangle {
                                 visible: pRow.hasUpdate
+                                readonly property bool isUrsaUpd: pRow.hasUpdate && pRow.pendingUpd.source === "ursaos" && Boolean(pRow.modelData.isUpdate)
                                 Layout.preferredHeight: 18; Layout.preferredWidth: uLbl.implicitWidth + 10; radius: 9
-                                color: pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate ? Theme.accentSoft : Theme.goldSoft
-                                border.color: pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate ? Theme.accent : Theme.gold
+                                color: isUrsaUpd ? Theme.accentSoft : Theme.goldSoft
+                                border.color: isUrsaUpd ? Theme.accent : Theme.gold
                                 border.width: 1
                                 Text {
                                     id: uLbl
                                     anchors.centerIn: parent
-                                    text: (pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate) ? "UrsaOS" : "Update"
-                                    color: (pRow.pendingUpd.source === "ursaos" && pRow.modelData.isUpdate) ? Theme.accent : Theme.gold
+                                    text: parent.isUrsaUpd ? "UrsaOS" : "Update"
+                                    color: parent.isUrsaUpd ? Theme.accent : Theme.gold
                                     font.family: Theme.fontSans; font.pixelSize: Math.max(8, 9 + Theme.fontOffset); font.weight: Font.DemiBold
                                 }
                             }

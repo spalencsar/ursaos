@@ -1,27 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// UrsaOS Taiga Snapshots — linear 2-column Btrfs/Snapper manager with Limine sync.
+// UrsaOS Taiga Snapshots — tileable 2-column Btrfs/Snapper FloatingWindow with Limine sync.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "."
 
-PanelWindow {
+FloatingWindow {
     id: win
     required property var shellRoot
 
-    visible: shellRoot.activePopup === "snapshots"
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    WlrLayershell.exclusiveZone: -1
+    title: "Snapshots"
+    implicitWidth: 880
+    implicitHeight: 580
+    minimumSize: Qt.size(640, 420)
+    visible: shellRoot.snapshotsOpen
+    color: Theme.bgGlass
+
+    onClosed: win.shellRoot.snapshotsOpen = false
 
     property real reveal: 0
     property string filterKind: "all" // "all" | "manual" | "updates" | "timeline"
@@ -297,32 +293,20 @@ PanelWindow {
         }
     }
 
-    // Subtle dim backdrop
-    Rectangle {
-        anchors.fill: parent
-        color: "#48000000"
-        opacity: win.reveal
-        MouseArea { anchors.fill: parent; onClicked: win.shellRoot.activePopup = "" }
-    }
-
-    // Centered linear 2-column window
+    // Main 2-column window (fills FloatingWindow for Hyprland tiling/floating)
     Rectangle {
         id: card
-        anchors.centerIn: parent
-        width: Math.min(860, parent.width - 48)
-        height: Math.min(560, parent.height - 64)
-        radius: Theme.radiusLg
+        anchors.fill: parent
+        radius: 0
         color: Theme.bgGlass
         border.color: Theme.border
         border.width: 1
         clip: true
         opacity: win.reveal
-        scale: 0.97 + 0.03 * win.reveal
-        transformOrigin: Item.Center
 
         MouseArea { anchors.fill: parent }
 
-        Keys.onEscapePressed: win.shellRoot.activePopup = ""
+        Keys.onEscapePressed: win.shellRoot.snapshotsOpen = false
 
         RowLayout {
             anchors.fill: parent
@@ -552,7 +536,7 @@ PanelWindow {
                             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
                             color: closeMa.containsMouse ? Theme.surfaceHover : "transparent"
                             Icon { anchors.centerIn: parent; name: "close"; size: 14; color: Theme.textMuted }
-                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.activePopup = "" }
+                            MouseArea { id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.snapshotsOpen = false }
                         }
                     }
                 }

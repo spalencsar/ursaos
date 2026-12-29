@@ -9,8 +9,15 @@ import "."
 ShellRoot {
     id: root
 
-    // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "settings" | "weather"
+    // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "weather"
+    // Standalone FloatingWindow apps (tileable/movable via Hyprland)
     property string activePopup: ""
+    property bool settingsOpen: false
+    property bool packagesOpen: false
+    property bool aboutOpen: false
+    property bool monitorOpen: false
+    property bool snapshotsOpen: false
+    property bool calculatorOpen: false
     property bool mullvadAvailable: false
     property bool mullvadConnected: false
     property string mullvadLocation: ""
@@ -906,12 +913,12 @@ ShellRoot {
         function toggleSettings(): void { root.togglePopup("settings"); }
         function toggleMonitor(): void { root.togglePopup("monitor"); }
         function toggleClipboard(): void { root.togglePopup("clipboard"); }
-        function toggleUpdates(): void { root.packagesSource = "updates"; root.togglePopup("packages"); }
+        function toggleUpdates(): void { root.packagesSource = "updates"; root.activePopup = ""; root.packagesOpen = true; }
         function toggleSnapshots(): void { root.togglePopup("snapshots"); }
         function toggleAgentsPopup(): void { root.togglePopup("agentsPopup"); }
         function toggleAgents(): void { root.agentsPage = "overview"; root.togglePopup("agents"); }
         function togglePackages(): void { root.packagesSource = "official"; root.togglePopup("packages"); }
-        function togglePackagesAur(): void { root.packagesSource = "aur"; root.togglePopup("packages"); }
+        function togglePackagesAur(): void { root.packagesSource = "aur"; root.activePopup = ""; root.packagesOpen = true; }
         function toggleCalculator(): void { root.togglePopup("calculator"); }
         function toggleScreenshot(): void { root.togglePopup("screenshot"); }
         function toggleLauncher(): void { root.togglePopup("launcher"); }
@@ -1009,6 +1016,36 @@ ShellRoot {
     property string mediaArtist: ""
 
     function togglePopup(name) {
+        if (name === "settings") {
+            root.activePopup = "";
+            root.settingsOpen = !root.settingsOpen;
+            return;
+        }
+        if (name === "packages") {
+            root.activePopup = "";
+            root.packagesOpen = !root.packagesOpen;
+            return;
+        }
+        if (name === "about") {
+            root.activePopup = "";
+            root.aboutOpen = !root.aboutOpen;
+            return;
+        }
+        if (name === "monitor") {
+            root.activePopup = "";
+            root.monitorOpen = !root.monitorOpen;
+            return;
+        }
+        if (name === "snapshots") {
+            root.activePopup = "";
+            root.snapshotsOpen = !root.snapshotsOpen;
+            return;
+        }
+        if (name === "calculator") {
+            root.activePopup = "";
+            root.calculatorOpen = !root.calculatorOpen;
+            return;
+        }
         root.activePopup = (root.activePopup === name) ? "" : name;
         if (root.activePopup === "control") {
             root.refreshStatus();
@@ -1244,34 +1281,17 @@ ShellRoot {
         }
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        AboutPopup {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    AboutPopup {
+        shellRoot: root
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Settings {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    // Standalone tileable FloatingWindow (single instance across monitors)
+    Settings {
+        shellRoot: root
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Monitor {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    Monitor {
+        shellRoot: root
     }
 
     Variants {
@@ -1294,14 +1314,8 @@ ShellRoot {
         }
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Snapshots {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    Snapshots {
+        shellRoot: root
     }
 
     Variants {
@@ -1324,24 +1338,13 @@ ShellRoot {
         }
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Packages {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    // Standalone tileable FloatingWindow (single instance across monitors)
+    Packages {
+        shellRoot: root
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Calculator {
-            required property var modelData
-            screen: modelData
-            shellRoot: root
-        }
+    Calculator {
+        shellRoot: root
     }
 
     Variants {
