@@ -1472,6 +1472,24 @@ ShellRoot {
         onTriggered: root.refreshUpdates()
     }
 
+    // Debounced auto-refresh whenever pacman finishes an install/upgrade/remove
+    // so the bar indicator drops to 0 right after `pacman -Syu` or `ursaos-update`.
+    Timer {
+        id: pacmanLogRefreshTimer
+        interval: 4000
+        running: false
+        repeat: false
+        onTriggered: root.refreshUpdates()
+    }
+
+    FileView {
+        id: pacmanLogWatch
+        path: "/var/log/pacman.log"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: pacmanLogRefreshTimer.restart()
+    }
+
     Variants {
         model: Quickshell.screens
 

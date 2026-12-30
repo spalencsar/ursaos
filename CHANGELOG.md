@@ -111,6 +111,11 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   - Remove live-ISO `/etc/motd` („UrsaOS Taiga Installer“) during target cleanup so installed systems no longer show the installer banner on SSH/console login.
   - Rebuild `ursaos-base` (`0.1.1-32`) so `/etc/skel/.config/fish/config.fish` drops the `fastfetch` autostart (source was already updated, repo package was stale).
   - Stage Taiga `kitty.conf` to `/etc/skel/.config/kitty/kitty.conf` and run `ursaos-apply-taiga-terminal` once on first `hyprland.start` (marker `~/.local/state/ursaos/taiga-terminal.done`) so fresh installs immediately get Taiga Kitty, Starship & Fastfetch styling.
+- **Bar updater auto-refresh (`ursaos-desktop-hyprland 0.1.0-153`):**
+  watches `/var/log/pacman.log` via `FileView` (`watchChanges: true`, 4 s
+  debounce timer) in `shell.qml` so the bar update indicator clears
+  immediately after `pacman -Syu` / `ursaos-update` finishes instead of
+  waiting up to 30 minutes for the next poll.
 - **Bar updater / Store `Updates` sync fix (`ursaos-desktop-hyprland 0.1.0-146`):**
   unified pending update checks into a single shared state in `shell.qml`
   (`pendingUpdates`, `updatesUrsaCount`, `updatesOfficialCount`,
