@@ -276,7 +276,9 @@ def local_activity(agent_id: str) -> tuple[int, int]:
         return count_recent_files(home / ".claude" / "projects", (".jsonl",))
     if agent_id == "codex":
         return count_recent_files(home / ".codex" / "sessions", (".jsonl",))
-    if agent_id in ("gemini", "agy"):
+    if agent_id == "agy":
+        return count_recent_files(home / ".gemini" / "antigravity" / "conversations", (".db", ".pb", ".jsonl"))
+    if agent_id == "gemini":
         return count_recent_files(home / ".gemini", (".json", ".jsonl"))
     if agent_id == "opencode":
         return count_recent_files(home / ".local" / "share" / "opencode", (".json", ".db"))
@@ -309,20 +311,26 @@ def main() -> None:
     installed: list[dict[str, Any]] = []
     running = 0
     for bid, name, tag, cfg, cmd in AGENTS:
-        if not shutil.which(bid):
+        bins = [bid]
+        if bid == "agy":
+            bins = ["agy", "antigravity", "antigravity-ide"]
+        elif bid == "hermes":
+            bins = ["hermes", "hermes-agent"]
+        found_bin = next((b for b in bins if shutil.which(b)), None)
+        has_cfg = os.path.exists(os.path.expanduser(cfg))
+        if not found_bin and not (bid == "agy" and has_cfg):
             continue
-        run = is_running(bid)
+        run = any(is_running(b) for b in bins)
         if run:
             running += 1
-        has_cfg = os.path.exists(os.path.expanduser(cfg))
         plan, limits = get_limits_cached(bid)
         s24, s7 = local_activity(bid)
         installed.append({
             "id": bid,
-            "name": name,
+            "name": "Antigravity" if (bid == "agy" and found_bin in ("antigravity", "antigravity-ide")) else name,
             "tag": tag,
             "plan": plan,
-            "cmd": cmd,
+            "cmd": found_bin or cmd,
             "running": run,
             "configured": has_cfg,
             "limits": limits,

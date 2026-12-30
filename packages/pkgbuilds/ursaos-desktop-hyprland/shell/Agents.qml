@@ -102,7 +102,7 @@ PanelWindow {
             provider: "Nous Research",
             source: "AUR",
             desc: "Hermes KI-Agent für das Terminal.",
-            installCmd: "if command -v paru >/dev/null 2>&1; then paru -S hermes-cli || paru -S hermes-agent; else echo 'Hinweis: Paru/AUR ist optional (nicht installiert).'; fi",
+            installCmd: "if command -v paru >/dev/null 2>&1; then paru -S hermes-agent; else echo 'Hinweis: Paru/AUR ist optional (nicht installiert).'; fi",
             runCmd: "hermes"
         },
         {
@@ -163,7 +163,7 @@ PanelWindow {
             provider: "Nous Research",
             source: "AUR",
             kind: "cmd",
-            installCmd: "if command -v paru >/dev/null 2>&1; then paru -S hermes-desktop || paru -S hermes-app; else echo 'Hinweis: Paru/AUR ist optional (nicht installiert).'; fi",
+            installCmd: "if command -v paru >/dev/null 2>&1; then paru -S hermes-agent-desktop-bin || paru -S hermes-agent-desktop; else echo 'Hinweis: Paru/AUR ist optional (nicht installiert).'; fi",
             runCmd: "hermes-desktop",
             desc: "Hermes Desktop-App (optional via AUR / Paru)."
         },

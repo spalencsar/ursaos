@@ -9,6 +9,12 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Agents app fixes (`ursaos-desktop-hyprland 0.1.0-166`):**
+  fixed Hermes AUR package names (`hermes-agent`,
+  `hermes-agent-desktop-bin` / `hermes-agent-desktop` instead of nonexistent
+  `hermes-cli`/`hermes-desktop`/`hermes-app`) in `Agents.qml`, and updated
+  `collect-agents-usage.py` to detect `antigravity-ide`/`antigravity` and
+  count real Antigravity session activity under `~/.gemini/antigravity/conversations/`.
 - **Prevent spurious `shell.qml not found` reload popup on updates (`ursaos-desktop-hyprland 0.1.0-165`):**
   set `Quickshell.watchFiles = false` on `ShellRoot` so `pacman` replacing
   `/usr/share/ursaos/shell/shell.qml` during upgrades no longer triggers a
