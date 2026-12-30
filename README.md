@@ -5,9 +5,10 @@ An **Arch Linux–based rolling distribution** featuring the **Taiga** desktop
 with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 
 > **Status:** `Taiga` is in active development. Offline UEFI VM and bare-metal
-> USB install (**unencrypted Btrfs** and **LUKS2**) have passed, including
-> reboot on **AMD Ryzen 7 4700G**. The previous KDE Plasma Beta 3 line is
-> archived under branch `archive/plasma-beta3` and tag `v0.1.0-beta.3`.
+> USB installs (**unencrypted Btrfs** and **LUKS2**) have passed on
+> **AMD Ryzen 7 4700G**, **MacBookAir7,2** (Apple EFI, LUKS2), and
+> **HP Pavilion Desktop TP01-1xxx** (LUKS2). The previous KDE Plasma Beta 3
+> line is archived under branch `archive/plasma-beta3` and tag `v0.1.0-beta.3`.
 >
 > **ISO Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) · Checksums on [GitHub Releases](https://github.com/spalencsar/ursaos/releases/tag/v0.2.0-alpha.2) · Listed on [DistroWatch](https://distrowatch.com/table.php?distribution=ursaos)
 
@@ -18,9 +19,13 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 - **Desktop:** Hyprland (`0.57+` Lua config) + pure-QML **Quickshell** shell
   with the unified UrsaOS **Taiga** design language (`#101514`, `#5db89e`,
   `#c9a66b`, `Inter` / `Fira Code`), animated screensaver with idle lock.
-- **Native Apps:** `ursaos-files 0.3.0-8` (dual-pane, GVfs/network shares,
-  context menu, multi-select, drag & drop, properties, open-with, trash
-  restore/delete/empty), System Settings, Task Manager, Snapshots manager,
+- **Native Apps:** `ursaos-files 0.3.0-13` (dual-pane, GVfs/network shares,
+  context menu incl. extract/compress, multi-select, drag & drop with ghost
+  badge, conflict/merge dialog, live progress bar, folder sizes, properties,
+  open-with, trash restore/delete/empty + NFS fallback), `ursaos-view`,
+  `ursaos-edit`, `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
+  `ursaos-deskify`, `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`,
+  native `PolkitDialog.qml`, System Settings, Task Manager, Snapshots manager,
   Packages/Store (`pacman` / `AUR` / `Flatpak`), Agents usage/install center,
   Launcher, Overview switcher (`Super+Tab`).
 - **Shell:** Fish with Starship prompt, `bat` abbreviation, and `pkgfile`
@@ -34,8 +39,10 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
-  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-114`,
-  `ursaos-files 0.3.0-8`).
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-164`,
+  `hyprland-plugin-hyprbars 0.57.2-4.1`, `ursaos-files 0.3.0-13`,
+  `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
+  `ursaos-taiga-installer 0.3.6-3`).
 
 ---
 

@@ -6,15 +6,23 @@
   `[multilib]`, manual `ursaos-update`
 - [x] Signed custom package repository (`repo.ursaos.dev`) and `ursaos-keyring`
 - [x] SourceForge hosting for ISOs > 2 GiB
-- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-114`, Hyprland
+- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-164`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI,
+  `hyprland-plugin-hyprbars 0.57.2-4.1` Floating titlebars,
+  `bluez`/`bluez-utils`/`pipewire-pulse`/`gnome-keyring` defaults,
+  `/etc/xdg/mimeapps.list`, `ursaos-audio-default`, `ursaos-screenshot` +
+  `Print` binding, native `PolkitDialog.qml`, `ursaos-pinentry 0.1.0-4`,
   animated screensaver without auto-lock, `Papirus-Dark`, §3.14 SDDM &
   `LockScreen.qml`, floating `NetworkPopup.qml`, responsive `WeatherPopup.qml`
   with bar hint, redesigned `AboutPopup.qml` with live rendered GitHub
   Changelog & clickable Licenses/Credits, keyboard backlight + OSD)
-- [x] Native file manager (`ursaos-files 0.3.0-8`, dual-pane, GVfs/network,
-  responsive tiling, context menu, multi-select, drag & drop, copy/cut/paste,
-  properties, open-with, trash restore/delete/empty)
+- [x] Native file manager (`ursaos-files 0.3.0-13`, dual-pane, GVfs/network,
+  responsive tiling, context menu incl. extract/compress, multi-select, drag
+  & drop with ghost badge, conflict/merge dialog, live progress bar, folder
+  sizes, properties, open-with, trash restore/delete/empty + NFS fallback)
+- [x] Native Taiga §3.14 apps: `ursaos-view`, `ursaos-edit`,
+  `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`, `ursaos-deskify`,
+  `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`
 - [x] Limine bootloader + Snapper (`snap-pac`) + `ursaos-btrfs-overlayfs`
   (`ursaos-taiga-boot 0.1.0-5`), snapshot boot verified on `MacBookAir7,2` (`#82`)
 - [x] Direct offline `gum` TUI installer (`ursaos-taiga-installer 0.3.6-1`) with
@@ -28,15 +36,17 @@
   `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
-- [x] Signed package repo updated 2026-12-28 (`ursaos-desktop-hyprland 0.1.0-114`,
-  `ursaos-files 0.3.0-8`)
+- [x] Signed package repo updated 2026-12-30 (`ursaos-desktop-hyprland 0.1.0-164`,
+  `hyprland-plugin-hyprbars 0.57.2-4.1`, `ursaos-files 0.3.0-13`,
+  `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
+  `ursaos-taiga-installer 0.3.6-3`)
 
 ## Next
 
 - [x] Bare-metal USB install of `v0.2.0-alpha.2` on **AMD Ryzen 7 4700G**
   (unencrypted Btrfs and LUKS2, install + reboot)
-- [ ] Interactive checks: `Super+L` PAM unlock, `pkexec` prompt, OpenVPN `.ovpn`
-  import, Bluetooth pairing, live OAuth agent usage after login
-- [ ] Additional Taiga §3.14 apps as needed (image viewer, notes/editor, archive
-  manager, PDF viewer)
+- [x] Bare-metal USB install on **MacBookAir7,2** (Apple EFI, LUKS2) and
+  **HP Pavilion Desktop TP01-1xxx** (LUKS2)
+- [ ] Interactive checks: `Super+L` PAM unlock, OpenVPN `.ovpn` import,
+  live OAuth agent usage after login
 - [ ] Move from `v0.2.0-alpha.2` toward first Beta once remaining checks pass
