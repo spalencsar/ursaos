@@ -17,6 +17,7 @@ PACKAGES=(
   ursaos-taiga-boot
   ursaos-taiga-installer
   ursaos-desktop-hyprland
+  hyprland-plugin-hyprbars
   ursaos-files
   ursaos-view
   ursaos-edit
