@@ -42,6 +42,7 @@ gptfdisk
 grml-zsh-config
 grub
 grub-btrfs
+gvfs
 hdparm
 htop
 hyperv
@@ -127,6 +128,7 @@ tmux
 tpm2-tools
 tpm2-tss
 udftools
+upower
 ursaos-base
 ursaos-bearhub
 ursaos-bearwave
@@ -149,8 +151,8 @@ wireless-regdb
 wireless_tools
 wpa_supplicant
 wvdial
-xdg-desktop-portal-gnome
 xdg-desktop-portal-gtk
+xdg-user-dirs
 xdg-utils
 xfsprogs
 xl2tpd

@@ -18,6 +18,14 @@ TAIGA_PACKAGES=(
   ursaos-taiga-installer
   ursaos-desktop-hyprland
   ursaos-files
+  ursaos-view
+  ursaos-edit
+  ursaos-archive
+  ursaos-pdf
+  ursaos-media
+  ursaos-deskify
+  ursaos-webapps
+  ursaos-netmount
 )
 
 die() { echo "error: $*" >&2; exit 1; }

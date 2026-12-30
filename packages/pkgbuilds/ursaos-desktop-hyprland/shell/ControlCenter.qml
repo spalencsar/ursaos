@@ -1145,7 +1145,7 @@ PanelWindow {
                             MouseArea {
                                 id: sRowMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    popup.shellRoot.runCmd("wpctl set-default " + modelData.id);
+                                    popup.shellRoot.runCmd("ursaos-audio-default " + modelData.id);
                                     sinkDelayRefresh.restart();
                                 }
                             }

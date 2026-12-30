@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-archive
 pkgver=0.1.0
-pkgrel=2
+pkgrel=7
 pkgdesc='UrsaOS Archive — lightweight Taiga archive manager'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'

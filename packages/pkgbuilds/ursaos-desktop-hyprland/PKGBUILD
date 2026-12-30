@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=153
+pkgrel=158
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -22,6 +22,9 @@ depends=(
   playerctl
   hyprpolkitagent
   networkmanager-openvpn
+  bluez
+  bluez-utils
+  pipewire-pulse
   kitty
   fzf
   sddm
@@ -41,12 +44,16 @@ package() {
     "${pkgdir}/usr/bin/ursaos-pkg-install"
   install -Dm755 "${startdir}/ursaos-aur-install" \
     "${pkgdir}/usr/bin/ursaos-aur-install"
+  install -Dm755 "${startdir}/ursaos-audio-default" \
+    "${pkgdir}/usr/bin/ursaos-audio-default"
   install -Dm644 "${startdir}/ursaos-hyprland.desktop" \
     "${pkgdir}/usr/share/wayland-sessions/ursaos-hyprland.desktop"
   install -Dm644 "${startdir}/ursaos-files.desktop" \
     "${pkgdir}/usr/share/ursaos/applications/io.github.spalencsar.OmarchyFiles.desktop"
   install -Dm644 "${startdir}/udev/90-ursaos-backlight.rules" \
     "${pkgdir}/usr/lib/udev/rules.d/90-ursaos-backlight.rules"
+  install -Dm644 "${startdir}/mimeapps.list" \
+    "${pkgdir}/etc/xdg/mimeapps.list"
 
   install -d "${pkgdir}/usr/share/ursaos/themes/taiga"
   install -Dm644 "${startdir}/theme/colors.toml" \

@@ -68,13 +68,25 @@ ShellRoot {
         property bool showTrashConfirm: false
         property var trashTargets: []
         property string trashAction: "trash" // "trash" | "delete" | "empty"
+        property string trashHint: ""
+        property bool showConflictModal: false
+        property var conflictList: []
+        property bool conflictHasDirs: false
+        property string conflictKind: ""
+        property var conflictReq: null
         property string pendingOp: ""
         property string pendingArg1: ""
         property string pendingArg2: ""
         property string pendingArg3: ""
         property string pendingBatchKind: ""
         property string pendingBatchMode: ""
+        property string pendingBatchReqJson: ""
         property string opResult: ""
+        property bool opProgressActive: false
+        property string opProgressLabel: ""
+        property string opProgressItem: ""
+        property string opProgressDetail: ""
+        property int opProgressPct: 0
 
         // Internal clipboard for copy/cut/paste (multi-select)
         property string clipMode: "" // "" | "copy" | "cut"
@@ -83,6 +95,13 @@ ShellRoot {
         // Drag & drop
         property var dragPaths: []
         property string dropHoverPath: ""
+        property bool dragWasActive: false
+        property bool dragActiveUi: false
+        property string dragLabel: ""
+        property real dragGhostX: 0
+        property real dragGhostY: 0
+        property int pendingCollapseIdx: -1
+        property var pendingCollapseItem: null
 
         // Context menu
         property bool ctxOpen: false
@@ -468,10 +487,26 @@ ShellRoot {
             win.pendingOp = "batch";
             win.pendingBatchKind = kind;
             win.pendingBatchMode = String(req.mode || "");
-            win.pendingArg1 = JSON.stringify(req);
+            win.pendingBatchReqJson = JSON.stringify(req);
+            win.pendingArg1 = win.pendingBatchReqJson;
             win.pendingArg2 = "";
             win.pendingArg3 = "";
             opProc.running = true;
+        }
+
+        function resolveConflict(action) {
+            var req = win.conflictReq;
+            var kind = win.conflictKind;
+            win.showConflictModal = false;
+            win.conflictList = [];
+            win.conflictHasDirs = false;
+            win.conflictReq = null;
+            win.conflictKind = "";
+            if (!req || !action) return;
+            var nextReq = {};
+            for (var k in req) nextReq[k] = req[k];
+            nextReq.conflict = action;
+            win.runBatch(kind, nextReq);
         }
 
         function setClip(mode, items) {
@@ -534,24 +569,25 @@ ShellRoot {
             win.closeContext();
             win.trashTargets = items.slice();
             win.trashAction = "trash";
+            win.trashHint = "";
             win.showTrashConfirm = true;
         }
 
         function askDeleteItems(items) {
-            if (!items || items.length === 0 || !win.isTrashView || opProc.running) return;
+            if (!items || items.length === 0 || win.isNetworkActive || opProc.running) return;
             win.closeContext();
             win.trashTargets = items.slice();
             win.trashAction = "delete";
+            win.trashHint = "";
             win.showTrashConfirm = true;
         }
 
         function askEmptyTrash() {
-            if (!win.isTrashView || opProc.running) return;
+            if (win.isNetworkActive || opProc.running) return;
             win.closeContext();
-            var list = win.activePane === 0 ? win.p0Entries : win.p1Entries;
-            if (list.length === 0) { win.setFeedback("Papierkorb ist leer.", false); return; }
             win.trashTargets = [];
             win.trashAction = "empty";
+            win.trashHint = "";
             win.showTrashConfirm = true;
         }
 
@@ -609,6 +645,46 @@ ShellRoot {
             if (!win.isSelected(idx, item.path)) win.setPaneSelection(idx, [item], item, item.path);
             var sel = win.selectionForPane(idx);
             win.dragPaths = sel.map(function(it) { return it.path; });
+            win.dragLabel = sel.length > 1 ? (sel.length + " Elemente") : (item.name || "");
+            win.dragActiveUi = win.dragPaths.length > 0;
+        }
+
+        function finishDrag(dragProxy) {
+            var target = win.dropHoverPath;
+            var paths = (win.dragPaths || []).slice();
+            if (dragProxy) {
+                try { dragProxy.Drag.drop(); } catch (e) {}
+                dragProxy.x = 0;
+                dragProxy.y = 0;
+            }
+            win.dragActiveUi = false;
+            win.dragLabel = "";
+            win.dropHoverPath = "";
+            win.dragPaths = [];
+            if (target && paths.length > 0) {
+                win.dropPathsOnFolder(target, paths);
+            }
+        }
+
+        function dropPathsOnFolder(destPath, rawPaths) {
+            win.dropHoverPath = "";
+            if (!destPath || destPath === win.trashDir || destPath === "network://") return;
+            if (!rawPaths || rawPaths.length === 0 || win.isNetworkActive) return;
+            var dest = String(destPath).replace(/\/+$/, "");
+            if (dest === "") dest = "/";
+            var paths = [];
+            var seen = {};
+            for (var i = 0; i < rawPaths.length; i++) {
+                var p = String(rawPaths[i] || "").replace(/\/+$/, "");
+                if (!p || seen[p] || p === dest) continue;
+                var ix = p.lastIndexOf("/");
+                var parent = ix <= 0 ? "/" : p.slice(0, ix);
+                if (parent === dest) continue;
+                seen[p] = true;
+                paths.push(p);
+            }
+            if (paths.length === 0) return;
+            win.runBatch("move", { op: "move", mode: "cut", paths: paths, dest: dest });
         }
 
         function fileUrl(p) {
@@ -730,6 +806,22 @@ ShellRoot {
             win.setFeedback("Öffne mit " + a.name + " …", false);
         }
 
+        function isArchiveName(name) {
+            var n = String(name || "").toLowerCase();
+            return n.endsWith(".zip") || n.endsWith(".tar") || n.endsWith(".tar.gz") || n.endsWith(".tgz")
+                || n.endsWith(".tar.bz2") || n.endsWith(".tbz2") || n.endsWith(".tar.xz") || n.endsWith(".txz")
+                || n.endsWith(".tar.zst") || n.endsWith(".tzst") || n.endsWith(".7z") || n.endsWith(".rar") || n.endsWith(".iso");
+        }
+
+        function formatBytes(b) {
+            var n = Number(b) || 0;
+            if (n < 1024) return n + " B";
+            var units = ["KiB", "MiB", "GiB", "TiB"];
+            var u = -1;
+            do { n /= 1024; u++; } while (n >= 1024 && u < units.length - 1);
+            return n.toFixed(1).replace(".", ",") + " " + units[u];
+        }
+
         function openContext(x, y, item) {
             win.ctxItem = item || null;
             var items = [];
@@ -758,12 +850,23 @@ ShellRoot {
             } else if (item) {
                 m.push({ id: "open", label: "Öffnen", icon: item.isDir ? "folder" : "file-text", shortcut: "Enter", disabled: multi });
                 if (!item.isDir && !multi) m.push({ id: "openWith", label: "Öffnen mit …", icon: "grid", shortcut: "" });
+                if (!win.isNetworkActive) {
+                    if (!item.isDir && !multi && win.isArchiveName(item.name)) {
+                        m.push({ sep: true });
+                        m.push({ id: "extractHere", label: "Hier entpacken", icon: "archive", shortcut: "" });
+                        m.push({ id: "openArchive", label: "Im Archivmanager öffnen", icon: "package", shortcut: "" });
+                    }
+                    m.push({ sep: true });
+                    m.push({ id: "compressZip", label: "Als ZIP komprimieren", icon: "archive", shortcut: "" });
+                    m.push({ id: "compressTarZst", label: "Als TAR.ZST komprimieren", icon: "archive", shortcut: "" });
+                }
                 m.push({ sep: true });
                 m.push({ id: "cut", label: "Ausschneiden", icon: "scissors", shortcut: "Strg+X" });
                 m.push({ id: "copy", label: "Kopieren", icon: "copy", shortcut: "Strg+C" });
                 m.push({ id: "duplicate", label: "Duplizieren", icon: "copy-plus", shortcut: "Strg+D" });
                 m.push({ id: "rename", label: "Umbenennen", icon: "edit", shortcut: "F2", disabled: multi });
                 m.push({ id: "trash", label: "In den Papierkorb", icon: "trash", shortcut: "Entf", danger: true });
+                m.push({ id: "deleteForever", label: multi ? ("Endgültig löschen (" + items.length + ")") : "Endgültig löschen", icon: "trash", shortcut: "Shift+Entf", danger: true });
                 m.push({ sep: true });
                 m.push({ id: "copyPath", label: multi ? "Pfade kopieren" : "Pfad kopieren", icon: "copy", shortcut: "" });
                 m.push({ id: "props", label: "Eigenschaften", icon: "info", shortcut: "Strg+I" });
@@ -787,16 +890,33 @@ ShellRoot {
 
         function closeContext() { win.ctxOpen = false; }
 
+        function openTrashSidebarContext(x, y) {
+            win.ctxItem = null;
+            win.ctxItems = [];
+            var m = [
+                { id: "openTrash", label: "Papierkorb öffnen", icon: "trash", shortcut: "" },
+                { sep: true },
+                { id: "emptyTrash", label: "Papierkorb leeren", icon: "trash", shortcut: "", danger: true }
+            ];
+            var h = 12 + 30 + 9 + 30;
+            win.ctxEntries = m;
+            win.ctxX = Math.max(8, Math.min(x, rootCard.width - win.ctxW - 8));
+            win.ctxY = Math.max(8, Math.min(y, rootCard.height - h - 8));
+            win.ctxOpen = true;
+        }
+
         function contextAction(id) {
             var it = win.ctxItem;
             var items = (win.ctxItems && win.ctxItems.length > 0) ? win.ctxItems.slice() : (it ? [it] : []);
             win.ctxOpen = false;
             if (id === "mkdir") {
                 win.showMkdir = true; win.showRename = false; win.showNewFile = false;
-                mkdirInput.text = ""; mkdirInput.forceActiveFocus();
+                mkdirInput.text = ""; Qt.callLater(function() { mkdirInput.forceActiveFocus(); });
             } else if (id === "newfile") {
                 win.showNewFile = true; win.showRename = false; win.showMkdir = false;
-                newFileInput.text = ""; newFileInput.forceActiveFocus();
+                newFileInput.text = ""; Qt.callLater(function() { newFileInput.forceActiveFocus(); });
+            } else if (id === "openTrash") {
+                win.navigatePane(win.activePane, win.trashDir, true);
             } else if (id === "paste") {
                 win.pasteClipboard();
             } else if (id === "refresh") {
@@ -815,6 +935,15 @@ ShellRoot {
             } else if (it) {
                 if (id === "open") win.openItem(win.activePane, it);
                 else if (id === "openWith") win.openWithPicker(it);
+                else if (id === "extractHere") {
+                    win.runBatch("extract", { op: "extract", paths: [it.path], dest: win.currentPath });
+                } else if (id === "openArchive") {
+                    Quickshell.execDetached(["ursaos-archive", it.path]);
+                } else if (id === "compressZip") {
+                    win.runBatch("compress", { op: "compress", format: "zip", paths: items.map(function(x) { return x.path; }), dest: win.currentPath });
+                } else if (id === "compressTarZst") {
+                    win.runBatch("compress", { op: "compress", format: "tar.zst", paths: items.map(function(x) { return x.path; }), dest: win.currentPath });
+                }
                 else if (id === "cut") win.setClip("cut", items);
                 else if (id === "copy") win.setClip("copy", items);
                 else if (id === "duplicate") win.duplicateItems(items);
@@ -875,16 +1004,112 @@ ShellRoot {
             "print(os.path.basename(dst))\n"
 
         readonly property string batchPy:
-            "import json, os, shutil, subprocess, sys, urllib.parse\n" +
+            "import json, os, shutil, subprocess, sys, time, urllib.parse\n" +
             "req = json.loads(sys.argv[1])\n" +
             "op = req.get('op', '')\n" +
             "paths = [p.rstrip('/') for p in req.get('paths', [])]\n" +
             "dest = req.get('dest', '') or '/'\n" +
             "mode = req.get('mode', 'copy')\n" +
+            "conflict = req.get('conflict', '')\n" +
+            "last_emit = [0.0]\n" +
+            "def _emit(label, item, done, total, pct=None):\n" +
+            "    now = time.monotonic()\n" +
+            "    if pct is None:\n" +
+            "        pct = int(done * 100 / total) if total > 0 else 0\n" +
+            "    if now - last_emit[0] < 0.08 and pct not in (0, 100, -1):\n" +
+            "        return\n" +
+            "    last_emit[0] = now\n" +
+            "    print('PROGRESS ' + json.dumps({'label': label, 'item': item, 'done': done, 'total': total, 'pct': pct}), flush=True)\n" +
+            "def _measure(plist):\n" +
+            "    total = 0; count = 0\n" +
+            "    for p in plist:\n" +
+            "        if os.path.isdir(p) and not os.path.islink(p):\n" +
+            "            for root, dirs, files in os.walk(p, followlinks=False):\n" +
+            "                for fn in files:\n" +
+            "                    fp = os.path.join(root, fn)\n" +
+            "                    try:\n" +
+            "                        st = os.lstat(fp)\n" +
+            "                        total += st.st_size; count += 1\n" +
+            "                    except OSError: pass\n" +
+            "        else:\n" +
+            "            try:\n" +
+            "                st = os.lstat(p)\n" +
+            "                total += st.st_size; count += 1\n" +
+            "            except OSError: pass\n" +
+            "    return total, max(count, 1)\n" +
+            "def _remove_path(p):\n" +
+            "    if os.path.isdir(p) and not os.path.islink(p): shutil.rmtree(p)\n" +
+            "    elif os.path.lexists(p): os.remove(p)\n" +
+            "def _copy_file_prog(src, dst, stats, label, total_bytes):\n" +
+            "    if os.path.islink(src):\n" +
+            "        if os.path.lexists(dst): os.remove(dst)\n" +
+            "        os.symlink(os.readlink(src), dst)\n" +
+            "        stats['copied'] += 1\n" +
+            "        return\n" +
+            "    name = os.path.basename(src)\n" +
+            "    with open(src, 'rb') as fi, open(dst, 'wb') as fo:\n" +
+            "        while True:\n" +
+            "            buf = fi.read(1048576)\n" +
+            "            if not buf: break\n" +
+            "            fo.write(buf)\n" +
+            "            stats['done'] += len(buf)\n" +
+            "            _emit(label, name, stats['done'], total_bytes)\n" +
+            "    try: shutil.copystat(src, dst, follow_symlinks=False)\n" +
+            "    except OSError: pass\n" +
+            "    stats['copied'] += 1\n" +
+            "    _emit(label, name, stats['done'], total_bytes)\n" +
+            "def _copy_merge(src, dst, overwrite, stats, label, total_bytes):\n" +
+            "    if os.path.isdir(src) and not os.path.islink(src):\n" +
+            "        if os.path.lexists(dst) and not (os.path.isdir(dst) and not os.path.islink(dst)):\n" +
+            "            if not overwrite: stats['skipped'] += 1; return\n" +
+            "            _remove_path(dst)\n" +
+            "        os.makedirs(dst, exist_ok=True)\n" +
+            "        for name in os.listdir(src):\n" +
+            "            _copy_merge(os.path.join(src, name), os.path.join(dst, name), overwrite, stats, label, total_bytes)\n" +
+            "    else:\n" +
+            "        if os.path.lexists(dst):\n" +
+            "            if not overwrite:\n" +
+            "                try: stats['done'] += os.lstat(src).st_size\n" +
+            "                except OSError: pass\n" +
+            "                stats['skipped'] += 1; return\n" +
+            "            _remove_path(dst)\n" +
+            "        _copy_file_prog(src, dst, stats, label, total_bytes)\n" +
+            "def _move_merge(src, dst, overwrite, stats, label, total_bytes):\n" +
+            "    if os.path.isdir(src) and not os.path.islink(src):\n" +
+            "        if os.path.lexists(dst):\n" +
+            "            if not (os.path.isdir(dst) and not os.path.islink(dst)):\n" +
+            "                if not overwrite: stats['skipped'] += 1; return\n" +
+            "                _remove_path(dst)\n" +
+            "                shutil.move(src, dst)\n" +
+            "                stats['moved'] += 1\n" +
+            "                return\n" +
+            "            for name in os.listdir(src):\n" +
+            "                _move_merge(os.path.join(src, name), os.path.join(dst, name), overwrite, stats, label, total_bytes)\n" +
+            "            try:\n" +
+            "                if not os.listdir(src): os.rmdir(src)\n" +
+            "            except OSError: pass\n" +
+            "        else:\n" +
+            "            _emit(label, os.path.basename(src), stats['done'], total_bytes)\n" +
+            "            shutil.move(src, dst)\n" +
+            "            stats['moved'] += 1\n" +
+            "    else:\n" +
+            "        sz = 0\n" +
+            "        try: sz = os.lstat(src).st_size\n" +
+            "        except OSError: pass\n" +
+            "        if os.path.lexists(dst):\n" +
+            "            if not overwrite:\n" +
+            "                stats['done'] += sz; stats['skipped'] += 1; return\n" +
+            "            _remove_path(dst)\n" +
+            "        _emit(label, os.path.basename(src), stats['done'], total_bytes)\n" +
+            "        shutil.move(src, dst)\n" +
+            "        stats['done'] += sz; stats['moved'] += 1\n" +
+            "        _emit(label, os.path.basename(src), stats['done'], total_bytes)\n" +
             "if op in ('paste', 'move'):\n" +
             "    dest = dest.rstrip('/') or '/'\n" +
             "    dest_abs = os.path.abspath(dest)\n" +
             "    seen = set()\n" +
+            "    conflicts = []\n" +
+            "    has_dirs = False\n" +
             "    for src in paths:\n" +
             "        dst = os.path.join(dest, os.path.basename(src))\n" +
             "        if os.path.abspath(dst) == os.path.abspath(src):\n" +
@@ -893,20 +1118,66 @@ ShellRoot {
             "            src_abs = os.path.abspath(src)\n" +
             "            if dest_abs == src_abs or dest_abs.startswith(src_abs + os.sep):\n" +
             "                print('Ordner kann nicht in sich selbst verschoben werden.'); sys.exit(1)\n" +
-            "        if os.path.exists(dst):\n" +
-            "            print('Ziel existiert bereits: ' + os.path.basename(dst)); sys.exit(1)\n" +
             "        if dst in seen:\n" +
             "            print('Mehrere Elemente mit demselben Namen.'); sys.exit(1)\n" +
             "        seen.add(dst)\n" +
+            "        if os.path.lexists(dst):\n" +
+            "            conflicts.append(os.path.basename(dst))\n" +
+            "            if os.path.isdir(dst) or os.path.isdir(src): has_dirs = True\n" +
+            "    if conflicts and conflict == '':\n" +
+            "        print(json.dumps({'ok': False, 'conflict': True, 'conflicts': conflicts, 'hasDirs': has_dirs, 'count': len(paths)}))\n" +
+            "        sys.exit(0)\n" +
+            "    overwrite = (conflict == 'overwrite')\n" +
+            "    is_move = (mode == 'cut' or op == 'move')\n" +
+            "    label = 'Verschiebe …' if is_move else 'Kopiere …'\n" +
+            "    total_bytes, _ = _measure(paths)\n" +
+            "    _emit(label, os.path.basename(paths[0]) if paths else '', 0, total_bytes, 0)\n" +
+            "    stats = {'copied': 0, 'moved': 0, 'skipped': 0, 'done': 0}\n" +
             "    for src in paths:\n" +
             "        dst = os.path.join(dest, os.path.basename(src))\n" +
-            "        if mode == 'cut' or op == 'move':\n" +
-            "            shutil.move(src, dst)\n" +
-            "        elif os.path.isdir(src) and not os.path.islink(src):\n" +
-            "            shutil.copytree(src, dst)\n" +
+            "        if is_move:\n" +
+            "            _move_merge(src, dst, overwrite, stats, label, total_bytes)\n" +
             "        else:\n" +
-            "            shutil.copy2(src, dst)\n" +
-            "    print(json.dumps({'ok': True, 'count': len(paths)}))\n" +
+            "            _copy_merge(src, dst, overwrite, stats, label, total_bytes)\n" +
+            "    _emit(label, '', total_bytes, total_bytes, 100)\n" +
+            "    print(json.dumps({'ok': True, 'count': len(paths), 'skipped': stats['skipped']}))\n" +
+            "elif op == 'extract':\n" +
+            "    src = paths[0]\n" +
+            "    dest = dest.rstrip('/') or '/'\n" +
+            "    name = os.path.basename(src)\n" +
+            "    _emit('Entpacke …', name, 0, 0, -1)\n" +
+            "    low = name.lower()\n" +
+            "    if low.endswith('.7z') and shutil.which('7z'):\n" +
+            "        r = subprocess.run(['7z', 'x', '-y', '-o' + dest, src], capture_output=True, text=True)\n" +
+            "    elif low.endswith('.rar') and shutil.which('unrar'):\n" +
+            "        r = subprocess.run(['unrar', 'x', '-o+', src, dest + '/'], capture_output=True, text=True)\n" +
+            "    else:\n" +
+            "        r = subprocess.run(['bsdtar', '-xf', src, '-C', dest], capture_output=True, text=True)\n" +
+            "    if r.returncode != 0:\n" +
+            "        print((r.stderr or r.stdout or 'Entpacken fehlgeschlagen.').strip().splitlines()[-1]); sys.exit(1)\n" +
+            "    print(json.dumps({'ok': True, 'count': 1, 'name': name}))\n" +
+            "elif op == 'compress':\n" +
+            "    fmt = req.get('format', 'zip')\n" +
+            "    dest = dest.rstrip('/') or '/'\n" +
+            "    if not paths: print('Keine Auswahl.'); sys.exit(1)\n" +
+            "    base_name = os.path.basename(paths[0]) if len(paths) == 1 else 'Archiv'\n" +
+            "    ext = '.zip' if fmt == 'zip' else '.tar.zst'\n" +
+            "    out = os.path.join(dest, base_name + ext)\n" +
+            "    idx = 2\n" +
+            "    while os.path.exists(out):\n" +
+            "        out = os.path.join(dest, f'{base_name} ({idx}){ext}')\n" +
+            "        idx += 1\n" +
+            "    _emit('Komprimiere …', os.path.basename(out), 0, 0, -1)\n" +
+            "    parent_dir = os.path.dirname(os.path.abspath(paths[0])) or '/'\n" +
+            "    rel_names = [os.path.basename(p) for p in paths]\n" +
+            "    if fmt == 'zip':\n" +
+            "        cmd = ['bsdtar', '-a', '-cf', out, '-C', parent_dir] + rel_names\n" +
+            "    else:\n" +
+            "        cmd = ['bsdtar', '--zstd', '-cf', out, '-C', parent_dir] + rel_names\n" +
+            "    r = subprocess.run(cmd, capture_output=True, text=True)\n" +
+            "    if r.returncode != 0:\n" +
+            "        print((r.stderr or r.stdout or 'Komprimieren fehlgeschlagen.').strip().splitlines()[-1]); sys.exit(1)\n" +
+            "    print(json.dumps({'ok': True, 'count': len(paths), 'name': os.path.basename(out)}))\n" +
             "elif op == 'duplicate':\n" +
             "    names = []\n" +
             "    for src in paths:\n" +
@@ -929,7 +1200,9 @@ ShellRoot {
             "    r = subprocess.run(['gio', 'trash'] + paths, capture_output=True, text=True)\n" +
             "    if r.returncode != 0:\n" +
             "        lines = [l for l in (r.stderr or '').strip().splitlines() if l.strip()]\n" +
-            "        print(lines[0] if lines else 'In den Papierkorb verschieben fehlgeschlagen.'); sys.exit(1)\n" +
+            "        err = lines[0] if lines else 'Papierkorb wird auf diesem Laufwerk nicht unterstützt.'\n" +
+            "        print(json.dumps({'ok': False, 'trashUnsupported': True, 'error': err, 'paths': paths}))\n" +
+            "        sys.exit(0)\n" +
             "    print(json.dumps({'ok': True, 'count': len(paths)}))\n" +
             "elif op in ('delete', 'restore', 'empty'):\n" +
             "    trash = os.path.expanduser('~/.local/share/Trash')\n" +
@@ -991,13 +1264,20 @@ ShellRoot {
             "    print('Unbekannte Aktion.'); sys.exit(1)\n"
 
         readonly property string propsPy:
-            "import datetime, grp, json, os, pwd, stat, sys\n" +
+            "import datetime, grp, json, os, pwd, stat, sys, time\n" +
             "p = sys.argv[1]\n" +
             "st = os.lstat(p)\n" +
             "name = os.path.basename(p.rstrip('/')) or '/'\n" +
             "is_dir = stat.S_ISDIR(st.st_mode)\n" +
             "is_link = stat.S_ISLNK(st.st_mode)\n" +
             "kind = 'Ordner' if is_dir else ('Symlink' if is_link else 'Datei')\n" +
+            "def _fmt(b):\n" +
+            "    n = float(b)\n" +
+            "    if n < 1024: return f'{int(b):,}'.replace(',', '.') + ' Bytes'\n" +
+            "    for u in ('KiB', 'MiB', 'GiB', 'TiB'):\n" +
+            "        n /= 1024.0\n" +
+            "        if n < 1024.0 or u == 'TiB':\n" +
+            "            return f'{n:.1f}'.replace('.', ',') + ' ' + u + '  (' + f'{int(b):,}'.replace(',', '.') + ' Bytes)'\n" +
             "rows = [{'label': 'Name', 'value': name}, {'label': 'Pfad', 'value': p}]\n" +
             "if is_link:\n" +
             "    try: rows.append({'label': 'Ziel', 'value': os.readlink(p)})\n" +
@@ -1005,9 +1285,24 @@ ShellRoot {
             "if not is_dir:\n" +
             "    ext = os.path.splitext(name)[1].lstrip('.')\n" +
             "    rows.append({'label': 'Typ', 'value': kind + (' · ' + ext.upper() if ext else '')})\n" +
-            "    rows.append({'label': 'Größe', 'value': f'{st.st_size:,}'.replace(',', '.') + ' Bytes'})\n" +
+            "    rows.append({'label': 'Größe', 'value': _fmt(st.st_size)})\n" +
             "else:\n" +
             "    rows.append({'label': 'Typ', 'value': kind})\n" +
+            "    if not is_link:\n" +
+            "        total = 0; n_files = 0; n_dirs = 0; partial = False\n" +
+            "        deadline = time.monotonic() + 4.0\n" +
+            "        try:\n" +
+            "            for root, dirs, files in os.walk(p, followlinks=False):\n" +
+            "                n_dirs += len(dirs)\n" +
+            "                for fn in files:\n" +
+            "                    n_files += 1\n" +
+            "                    try: total += os.lstat(os.path.join(root, fn)).st_size\n" +
+            "                    except OSError: pass\n" +
+            "                if time.monotonic() > deadline:\n" +
+            "                    partial = True; break\n" +
+            "        except OSError: pass\n" +
+            "        rows.append({'label': 'Größe', 'value': ('≥ ' if partial else '') + _fmt(total)})\n" +
+            "        rows.append({'label': 'Inhalt', 'value': f'{n_files} Dateien, {n_dirs} Ordner' + (' (teilweise)' if partial else '')})\n" +
             "rows.append({'label': 'Geändert', 'value': datetime.datetime.fromtimestamp(st.st_mtime).strftime('%d.%m.%Y %H:%M:%S')})\n" +
             "rows.append({'label': 'Rechte', 'value': stat.filemode(st.st_mode) + '  (' + oct(st.st_mode & 0o7777)[2:] + ')'})\n" +
             "try: owner = pwd.getpwuid(st.st_uid).pw_name\n" +
@@ -1199,6 +1494,12 @@ ShellRoot {
         Process {
             id: netMountProc
             command: ["gio", "mount", win.pendingNetUri]
+            stderr: SplitParser {
+                onRead: function(line) {
+                    var s = line.trim();
+                    if (s.length > 0 && win.opResult.length === 0) win.opResult = s;
+                }
+            }
             onExited: function(code) {
                 win.netConnecting = false;
                 if (code === 0) {
@@ -1237,10 +1538,31 @@ ShellRoot {
             stdout: SplitParser {
                 onRead: function(line) {
                     var s = line.trim();
-                    if (s.length > 0) win.opResult = s;
+                    if (s.indexOf("PROGRESS ") === 0) {
+                        try {
+                            var pr = JSON.parse(s.slice(9));
+                            win.opProgressActive = true;
+                            win.opProgressLabel = pr.label || "Arbeite …";
+                            win.opProgressItem = pr.item || "";
+                            win.opProgressPct = typeof pr.pct === "number" ? pr.pct : 0;
+                            if (pr.total > 0) win.opProgressDetail = win.formatBytes(pr.done || 0) + " / " + win.formatBytes(pr.total);
+                            else win.opProgressDetail = "";
+                        } catch (e) {}
+                    } else if (s.length > 0) {
+                        win.opResult = s;
+                    }
+                }
+            }
+            stderr: SplitParser {
+                onRead: function(line) {
+                    var s = line.trim();
+                    if (s.length > 0 && win.opResult.length === 0) win.opResult = s;
                 }
             }
             onExited: function(code) {
+                win.opProgressActive = false;
+                win.opProgressPct = 0;
+                win.opProgressDetail = "";
                 if (code === 0) {
                     if (win.pendingOp === "mkdir") {
                         win.showMkdir = false;
@@ -1257,20 +1579,46 @@ ShellRoot {
                     } else if (win.pendingOp === "batch") {
                         var res = {};
                         try { res = JSON.parse(win.opResult) || {}; } catch (e) {}
+                        if (res.conflict === true) {
+                            win.conflictList = res.conflicts || [];
+                            win.conflictHasDirs = !!res.hasDirs;
+                            win.conflictKind = win.pendingBatchKind;
+                            try { win.conflictReq = JSON.parse(win.pendingBatchReqJson); } catch (e2) { win.conflictReq = null; }
+                            win.showConflictModal = true;
+                            return;
+                        }
+                        if (res.trashUnsupported === true) {
+                            var tp = res.paths || [];
+                            win.trashTargets = tp.map(function(p) {
+                                var b = String(p).replace(/\/+$/, "");
+                                var ix = b.lastIndexOf("/");
+                                return { path: p, name: ix >= 0 ? b.slice(ix + 1) : b };
+                            });
+                            win.trashAction = "delete";
+                            win.trashHint = "Papierkorb wird auf diesem Laufwerk (z. B. NFS/SMB) nicht unterstützt. Stattdessen endgültig löschen?";
+                            win.showTrashConfirm = true;
+                            return;
+                        }
                         var n = res.count || 0;
+                        var sk = res.skipped || 0;
+                        var skSuffix = sk > 0 ? (" (" + sk + " übersprungen)") : "";
                         if (win.pendingBatchKind === "paste") {
                             if (win.pendingBatchMode === "cut") {
                                 win.clipMode = "";
                                 win.clipPaths = [];
-                                win.setFeedback(n > 1 ? ("Verschoben (" + n + ").") : "Verschoben.", false);
+                                win.setFeedback((n > 1 ? ("Verschoben (" + n + ")") : "Verschoben") + skSuffix + ".", false);
                             } else {
-                                win.setFeedback(n > 1 ? ("Eingefügt (" + n + ").") : "Eingefügt.", false);
+                                win.setFeedback((n > 1 ? ("Eingefügt (" + n + ")") : "Eingefügt") + skSuffix + ".", false);
                             }
                         } else if (win.pendingBatchKind === "move") {
-                            win.setFeedback(n > 1 ? ("Verschoben (" + n + ").") : "Verschoben.", false);
+                            win.setFeedback((n > 1 ? ("Verschoben (" + n + ")") : "Verschoben") + skSuffix + ".", false);
                         } else if (win.pendingBatchKind === "duplicate") {
                             var names = res.names || [];
                             win.setFeedback(n === 1 && names.length === 1 ? ("Dupliziert als " + names[0]) : (n + " Elemente dupliziert."), false);
+                        } else if (win.pendingBatchKind === "extract") {
+                            win.setFeedback("Entpackt: " + (res.name || "Archiv"), false);
+                        } else if (win.pendingBatchKind === "compress") {
+                            win.setFeedback("Archiv erstellt: " + (res.name || ""), false);
                         } else if (win.pendingBatchKind === "trash") {
                             win.setPaneSelected(win.activePane, null);
                             win.setFeedback(n > 1 ? (n + " Elemente in den Papierkorb verschoben.") : "In den Papierkorb verschoben.", false);
@@ -1684,16 +2032,55 @@ ShellRoot {
                                 drag.target: rowDragProxy
                                 drag.axis: Drag.XAndYAxis
                                 drag.threshold: 8
-                                drag.onActiveChanged: { if (drag.active) win.beginDrag(pane.paneIndex, row.modelData); }
+                                drag.onActiveChanged: {
+                                    if (drag.active) {
+                                        win.pendingCollapseItem = null;
+                                        win.dragWasActive = true;
+                                        win.beginDrag(pane.paneIndex, row.modelData);
+                                    } else {
+                                        rowDragProxy.x = 0;
+                                        rowDragProxy.y = 0;
+                                    }
+                                }
+                                onPositionChanged: function(mouse) {
+                                    if (win.dragActiveUi) {
+                                        var gp = rowMa.mapToItem(rootCard, mouse.x, mouse.y);
+                                        win.dragGhostX = gp.x;
+                                        win.dragGhostY = gp.y;
+                                    }
+                                }
                                 onPressed: function(mouse) {
                                     win.activePane = pane.paneIndex;
+                                    rootCard.forceActiveFocus();
+                                    win.dragWasActive = false;
+                                    win.pendingCollapseItem = null;
                                     if (mouse.button === Qt.RightButton) {
                                         win.rightClickItem(pane.paneIndex, row.modelData);
                                         var p = rowMa.mapToItem(rootCard, mouse.x, mouse.y);
                                         win.openContext(p.x, p.y, row.modelData);
                                     } else {
-                                        win.handleItemClick(pane.paneIndex, row.modelData, mouse.modifiers);
+                                        var gp = rowMa.mapToItem(rootCard, mouse.x, mouse.y);
+                                        win.dragGhostX = gp.x;
+                                        win.dragGhostY = gp.y;
+                                        var hasMod = ((mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) !== 0);
+                                        if (!hasMod && win.isSelected(pane.paneIndex, row.modelData.path) && win.selectionForPane(pane.paneIndex).length > 1) {
+                                            win.pendingCollapseIdx = pane.paneIndex;
+                                            win.pendingCollapseItem = row.modelData;
+                                        } else {
+                                            win.handleItemClick(pane.paneIndex, row.modelData, mouse.modifiers);
+                                        }
                                     }
+                                }
+                                onReleased: function(mouse) {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        if (win.dragWasActive || win.dragActiveUi) {
+                                            win.finishDrag(rowDragProxy);
+                                        } else if (win.pendingCollapseItem) {
+                                            win.setPaneSelection(win.pendingCollapseIdx, [win.pendingCollapseItem], win.pendingCollapseItem, win.pendingCollapseItem.path);
+                                        }
+                                    }
+                                    win.pendingCollapseItem = null;
+                                    win.dragWasActive = false;
                                 }
                                 onDoubleClicked: function(mouse) {
                                     if (mouse.button === Qt.LeftButton) win.openItem(pane.paneIndex, row.modelData);
@@ -1824,16 +2211,55 @@ ShellRoot {
                                 drag.target: gridDragProxy
                                 drag.axis: Drag.XAndYAxis
                                 drag.threshold: 8
-                                drag.onActiveChanged: { if (drag.active) win.beginDrag(pane.paneIndex, gCard.modelData); }
+                                drag.onActiveChanged: {
+                                    if (drag.active) {
+                                        win.pendingCollapseItem = null;
+                                        win.dragWasActive = true;
+                                        win.beginDrag(pane.paneIndex, gCard.modelData);
+                                    } else {
+                                        gridDragProxy.x = 0;
+                                        gridDragProxy.y = 0;
+                                    }
+                                }
+                                onPositionChanged: function(mouse) {
+                                    if (win.dragActiveUi) {
+                                        var gp = gMa.mapToItem(rootCard, mouse.x, mouse.y);
+                                        win.dragGhostX = gp.x;
+                                        win.dragGhostY = gp.y;
+                                    }
+                                }
                                 onPressed: function(mouse) {
                                     win.activePane = pane.paneIndex;
+                                    rootCard.forceActiveFocus();
+                                    win.dragWasActive = false;
+                                    win.pendingCollapseItem = null;
                                     if (mouse.button === Qt.RightButton) {
                                         win.rightClickItem(pane.paneIndex, gCard.modelData);
                                         var p = gMa.mapToItem(rootCard, mouse.x, mouse.y);
                                         win.openContext(p.x, p.y, gCard.modelData);
                                     } else {
-                                        win.handleItemClick(pane.paneIndex, gCard.modelData, mouse.modifiers);
+                                        var gp = gMa.mapToItem(rootCard, mouse.x, mouse.y);
+                                        win.dragGhostX = gp.x;
+                                        win.dragGhostY = gp.y;
+                                        var hasMod = ((mouse.modifiers & (Qt.ControlModifier | Qt.ShiftModifier)) !== 0);
+                                        if (!hasMod && win.isSelected(pane.paneIndex, gCard.modelData.path) && win.selectionForPane(pane.paneIndex).length > 1) {
+                                            win.pendingCollapseIdx = pane.paneIndex;
+                                            win.pendingCollapseItem = gCard.modelData;
+                                        } else {
+                                            win.handleItemClick(pane.paneIndex, gCard.modelData, mouse.modifiers);
+                                        }
                                     }
+                                }
+                                onReleased: function(mouse) {
+                                    if (mouse.button === Qt.LeftButton) {
+                                        if (win.dragWasActive || win.dragActiveUi) {
+                                            win.finishDrag(gridDragProxy);
+                                        } else if (win.pendingCollapseItem) {
+                                            win.setPaneSelection(win.pendingCollapseIdx, [win.pendingCollapseItem], win.pendingCollapseItem, win.pendingCollapseItem.path);
+                                        }
+                                    }
+                                    win.pendingCollapseItem = null;
+                                    win.dragWasActive = false;
                                 }
                                 onDoubleClicked: function(mouse) {
                                     if (mouse.button === Qt.LeftButton) win.openItem(pane.paneIndex, gCard.modelData);
@@ -1887,6 +2313,11 @@ ShellRoot {
                     event.accepted = true;
                     return;
                 }
+                if (win.showConflictModal) {
+                    if (event.key === Qt.Key_Escape) win.resolveConflict("");
+                    event.accepted = true;
+                    return;
+                }
                 if (win.showTrashConfirm) {
                     if (event.key === Qt.Key_Escape) win.showTrashConfirm = false;
                     event.accepted = true;
@@ -1910,14 +2341,18 @@ ShellRoot {
                     searchInput.forceActiveFocus();
                 } else if (event.key === Qt.Key_A && ctrl) {
                     win.selectAll();
+                    event.accepted = true;
                 } else if (event.key === Qt.Key_C && ctrl) {
                     var ci = win.selectedItems();
                     if (ci.length > 0) win.setClip("copy", ci);
+                    event.accepted = true;
                 } else if (event.key === Qt.Key_X && ctrl) {
                     var xi = win.selectedItems();
                     if (xi.length > 0) win.setClip("cut", xi);
+                    event.accepted = true;
                 } else if (event.key === Qt.Key_V && ctrl) {
                     win.pasteClipboard();
+                    event.accepted = true;
                 } else if (event.key === Qt.Key_D && ctrl) {
                     var di = win.selectedItems();
                     if (di.length > 0) win.duplicateItems(di);
@@ -1926,13 +2361,17 @@ ShellRoot {
                     if (pi.length > 0) win.showPropertiesMulti(pi);
                 } else if (event.key === Qt.Key_N && ctrl && shift) {
                     win.showMkdir = true; win.showRename = false; win.showNewFile = false;
-                    mkdirInput.text = ""; mkdirInput.forceActiveFocus();
+                    mkdirInput.text = ""; Qt.callLater(function() { mkdirInput.forceActiveFocus(); });
                 } else if (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier)) {
                     win.goBack();
                 } else if (event.key === Qt.Key_Right && (event.modifiers & Qt.AltModifier)) {
                     win.goForward();
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (win.showMkdir || win.showNewFile || win.showRename) return;
                     if (win.selectedItem) win.openItem(win.activePane, win.selectedItem);
+                } else if (event.key === Qt.Key_Delete && shift && win.selectedItem) {
+                    var di2 = win.selectedItems();
+                    if (di2.length > 0) win.askDeleteItems(di2);
                 } else if (event.key === Qt.Key_Backspace) {
                     if (!win.isNetworkActive && win.currentPath !== "/") {
                         var cp = win.currentPath.replace(/\/+$/, "");
@@ -2041,7 +2480,20 @@ ShellRoot {
                                         Icon { name: sItem.modelData.icon; size: 13; color: sItem.active ? Theme.accent : Theme.textMuted }
                                         Text { text: sItem.modelData.label; color: sItem.active ? Theme.text : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 12; font.weight: sItem.active ? Font.DemiBold : Font.Medium; Layout.fillWidth: true }
                                     }
-                                    MouseArea { id: sMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.navigatePane(win.activePane, sItem.modelData.path, true) }
+                                    MouseArea {
+                                        id: sMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        onClicked: function(mouse) {
+                                            if (mouse.button === Qt.RightButton) {
+                                                if (sItem.modelData.id === "trash") {
+                                                    var sp = sMa.mapToItem(rootCard, mouse.x, mouse.y);
+                                                    win.openTrashSidebarContext(sp.x, sp.y);
+                                                }
+                                            } else {
+                                                win.navigatePane(win.activePane, sItem.modelData.path, true);
+                                            }
+                                        }
+                                    }
                                     DropArea {
                                         anchors.fill: parent
                                         enabled: sItem.droppable
@@ -2209,7 +2661,7 @@ ShellRoot {
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                    onClicked: { win.showMkdir = !win.showMkdir; win.showRename = false; win.showNewFile = false; if (win.showMkdir) mkdirInput.forceActiveFocus(); }
+                                    onClicked: { win.showMkdir = !win.showMkdir; win.showRename = false; win.showNewFile = false; if (win.showMkdir) { mkdirInput.text = ""; Qt.callLater(function() { mkdirInput.forceActiveFocus(); }); } }
                                 }
                             }
 
@@ -2253,13 +2705,13 @@ ShellRoot {
                             anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 8; spacing: 8
                             TextInput {
                                 id: mkdirInput; Layout.fillWidth: true; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 12; clip: true
-                                onAccepted: if (text.trim().length > 0) win.runOp("mkdir", win.currentPath + "/" + text.trim(), "")
+                                onAccepted: if (text.trim().length > 0) win.runOp("mkdir", win.currentPath.replace(/\/+$/, "") + "/" + text.trim(), "")
                                 Text { anchors.fill: parent; verticalAlignment: Text.AlignVCenter; text: "Neuer Ordnername …"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: 11; visible: mkdirInput.text.length === 0 }
                             }
                             Rectangle {
                                 Layout.preferredHeight: 28; Layout.preferredWidth: 76; radius: 7; color: Theme.accent
                                 Text { anchors.centerIn: parent; text: "Erstellen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (mkdirInput.text.trim().length > 0) win.runOp("mkdir", win.currentPath + "/" + mkdirInput.text.trim(), "") }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (mkdirInput.text.trim().length > 0) win.runOp("mkdir", win.currentPath.replace(/\/+$/, "") + "/" + mkdirInput.text.trim(), "") }
                             }
                         }
                     }
@@ -2825,7 +3277,11 @@ ShellRoot {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
-                        text: win.trashAction === "empty"
+                        text: win.trashHint.length > 0
+                              ? (win.trashHint + "\n\n" + (win.trashTargets.length > 1
+                                 ? (win.trashTargets.length + " Elemente werden endgültig gelöscht.")
+                                 : ("„" + (win.trashTargets.length === 1 ? win.trashTargets[0].name : "Element") + "“ wird endgültig gelöscht.")))
+                              : (win.trashAction === "empty"
                               ? "Alle Elemente im Papierkorb werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden."
                               : (win.trashAction === "delete"
                                  ? (win.trashTargets.length > 1
@@ -2835,7 +3291,7 @@ ShellRoot {
                                     ? (win.trashTargets.length + " Elemente werden in den Papierkorb verschoben. Du kannst sie im Papierkorb wiederherstellen.")
                                     : (win.trashTargets.length === 1
                                        ? ("„" + win.trashTargets[0].name + "“ wird in den Papierkorb verschoben. Du kannst es im Papierkorb wiederherstellen.")
-                                       : "Wird in den Papierkorb verschoben.")))
+                                       : "Wird in den Papierkorb verschoben."))))
                         color: Theme.textMuted
                         font.family: Theme.fontSans
                         font.pixelSize: 11
@@ -2864,6 +3320,232 @@ ShellRoot {
                             color: trOkMa.containsMouse ? Qt.darker(Theme.danger, 1.15) : Theme.danger
                             Text { anchors.centerIn: parent; text: win.trashAction === "empty" ? "Leeren" : (win.trashAction === "delete" ? "Endgültig löschen" : "In den Papierkorb"); color: Theme.bg; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
                             MouseArea { id: trOkMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.confirmTrashAction() }
+                        }
+                    }
+                }
+            }
+            // Visible floating drag ghost badge (§3.14)
+            Rectangle {
+                visible: win.dragActiveUi && win.dragLabel.length > 0
+                z: 95
+                x: Math.max(8, Math.min(win.dragGhostX + 14, rootCard.width - width - 8))
+                y: Math.max(8, Math.min(win.dragGhostY + 12, rootCard.height - height - 8))
+                width: dragGhostRow.implicitWidth + 20
+                height: 30
+                radius: 10
+                color: Theme.accentSoft
+                border.color: Theme.accent
+                border.width: 1
+                opacity: 0.95
+                RowLayout {
+                    id: dragGhostRow
+                    anchors.centerIn: parent
+                    spacing: 7
+                    Icon { name: win.dragPaths.length > 1 ? "copy" : "file"; size: 13; color: Theme.accent }
+                    Text {
+                        text: win.dragLabel
+                        color: Theme.text
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideMiddle
+                        Layout.maximumWidth: 220
+                    }
+                }
+            }
+
+            // Floating operation progress pill (§3.14)
+            Rectangle {
+                visible: win.opProgressActive
+                z: 65
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 44
+                width: Math.min(420, rootCard.width - 48)
+                height: progCol.implicitHeight + 18
+                radius: 12
+                color: Theme.bgGlass
+                border.color: Theme.border
+                border.width: 1
+
+                ColumnLayout {
+                    id: progCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Text {
+                            text: win.opProgressLabel
+                            color: Theme.text
+                            font.family: Theme.fontSans
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: win.opProgressItem
+                            color: Theme.textMuted
+                            font.family: Theme.fontSans
+                            font.pixelSize: 11
+                            elide: Text.ElideMiddle
+                        }
+                        Text {
+                            text: win.opProgressPct >= 0 ? (win.opProgressPct + "%") : ""
+                            color: Theme.accent
+                            font.family: Theme.fontMono
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 5
+                        radius: 3
+                        color: Theme.surface
+                        clip: true
+
+                        Rectangle {
+                            height: parent.height
+                            radius: 3
+                            color: Theme.accent
+                            width: win.opProgressPct >= 0
+                                   ? Math.max(4, parent.width * Math.min(1, Math.max(0, win.opProgressPct / 100)))
+                                   : parent.width * 0.32
+                            x: {
+                                if (win.opProgressPct >= 0) return 0;
+                                return progAnim.offset * (parent.width - width);
+                            }
+                            Behavior on width { enabled: win.opProgressPct >= 0; NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            Item {
+                                id: progAnim
+                                property real offset: 0
+                                SequentialAnimation on offset {
+                                    running: win.opProgressActive && win.opProgressPct < 0
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 0; to: 1; duration: 900; easing.type: Easing.InOutQuad }
+                                    NumberAnimation { from: 1; to: 0; duration: 900; easing.type: Easing.InOutQuad }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: win.opProgressDetail.length > 0
+                        text: win.opProgressDetail
+                        color: Theme.textDim
+                        font.family: Theme.fontMono
+                        font.pixelSize: 10
+                    }
+                }
+            }
+
+            // Conflict confirmation backdrop
+            Rectangle {
+                visible: win.showConflictModal
+                anchors.fill: parent
+                z: 77
+                color: "#66000000"
+                MouseArea { anchors.fill: parent; onClicked: win.resolveConflict("") }
+            }
+
+            // Conflict confirmation dialog (overwrite / skip / merge)
+            Rectangle {
+                visible: win.showConflictModal
+                z: 78
+                anchors.centerIn: parent
+                width: Math.min(440, rootCard.width - 48)
+                height: conflictCol.implicitHeight + 24
+                radius: 16
+                color: Theme.bgGlass
+                border.color: Theme.border
+                border.width: 1
+
+                ColumnLayout {
+                    id: conflictCol
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 6
+                        Layout.rightMargin: 2
+                        spacing: 8
+                        Icon { name: "alert-triangle"; size: 15; color: Theme.gold }
+                        Text {
+                            text: win.conflictHasDirs ? "Ordner / Dateien bereits vorhanden" : "Dateien bereits vorhanden"
+                            color: Theme.text
+                            font.family: Theme.fontSans
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            width: 26; height: 26; radius: 13
+                            color: cfCloseMa.containsMouse ? Theme.surfaceHover : "transparent"
+                            Icon { anchors.centerIn: parent; name: "close"; size: 13; color: Theme.textMuted }
+                            MouseArea { id: cfCloseMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.resolveConflict("") }
+                        }
+                    }
+
+                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 6
+                        Layout.rightMargin: 6
+                        text: {
+                            var cl = win.conflictList || [];
+                            var head = cl.length === 1
+                                ? ("„" + cl[0] + "“ existiert bereits im Zielordner.")
+                                : (cl.length + " Elemente existieren bereits im Zielordner:\n" + cl.slice(0, 5).join(", ") + (cl.length > 5 ? " … und " + (cl.length - 5) + " weitere" : ""));
+                            var tail = win.conflictHasDirs
+                                ? "\n\nOrdner werden zusammengeführt. Sollen vorhandene Dateien überschrieben oder übersprungen werden?"
+                                : "\n\nSollen vorhandene Dateien überschrieben oder übersprungen werden?";
+                            return head + tail;
+                        }
+                        color: Theme.textMuted
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        spacing: 8
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredHeight: 30
+                            Layout.preferredWidth: 88
+                            radius: 8
+                            color: cfCancelMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                            border.color: Theme.border
+                            border.width: 1
+                            Text { anchors.centerIn: parent; text: "Abbrechen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                            MouseArea { id: cfCancelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.resolveConflict("") }
+                        }
+                        Rectangle {
+                            Layout.preferredHeight: 30
+                            Layout.preferredWidth: 108
+                            radius: 8
+                            color: cfSkipMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                            border.color: Theme.border
+                            border.width: 1
+                            Text { anchors.centerIn: parent; text: "Überspringen"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.Medium }
+                            MouseArea { id: cfSkipMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.resolveConflict("skip") }
+                        }
+                        Rectangle {
+                            Layout.preferredHeight: 30
+                            Layout.preferredWidth: 116
+                            radius: 8
+                            color: cfOkMa.containsMouse ? Qt.darker(Theme.accent, 1.1) : Theme.accent
+                            Text { anchors.centerIn: parent; text: "Überschreiben"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            MouseArea { id: cfOkMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.resolveConflict("overwrite") }
                         }
                     }
                 }

@@ -20,10 +20,14 @@ limine
 snapper
 snap-pac
 networkmanager
+bluez
+bluez-utils
+pipewire-pulse
 sddm
 fish
 quickshell
 hyprland
+hyprland-plugin-hyprbars
 chromium
 squashfs-tools
 parted

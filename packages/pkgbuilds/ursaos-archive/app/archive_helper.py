@@ -9,6 +9,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
+
+
+def normalize_path(p: str) -> str:
+    s = (p or "").strip()
+    if s.startswith("file://"):
+        s = urllib.parse.unquote(urllib.parse.urlparse(s).path)
+    return os.path.expanduser(s)
 
 
 def strip_archive_ext(name: str) -> str:
@@ -32,12 +40,21 @@ def is_safe_member(p: str) -> bool:
 def is_pw_error(stderr: str) -> bool:
     s = (stderr or "").lower()
     return any(tok in s for tok in (
-        "passphrase", "password", "encrypted", "wrong password",
-        "bad password", "passwort", "cannot open encrypted",
+        "passphrase required",
+        "incorrect passphrase",
+        "wrong passphrase",
+        "wrong password",
+        "bad password",
+        "password required",
+        "enter password",
+        "cannot open encrypted",
+        "decryption failed",
+        "need a passphrase",
     ))
 
 
 def list_archive(path: str, password: str) -> dict:
+    path = normalize_path(path)
     if not os.path.isfile(path):
         return {"ok": False, "error": "Archiv nicht gefunden."}
     low = path.lower()
@@ -46,7 +63,10 @@ def list_archive(path: str, password: str) -> dict:
 
     if low.endswith(".rar") and shutil.which("unrar") and password:
         cmd = ["unrar", "lb", f"-p{password}", path]
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=20)
+        try:
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": "Zeitüberschreitung beim Lesen des Archivs (>10 Min.)."}
         if r.returncode != 0:
             if is_pw_error(r.stderr + r.stdout):
                 return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
@@ -59,7 +79,10 @@ def list_archive(path: str, password: str) -> dict:
 
     if low.endswith(".7z") and shutil.which("7z"):
         cmd = ["7z", "l", "-slt", f"-p{password}" if password else "-p", "-y", path]
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25)
+        try:
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600)
+        except subprocess.TimeoutExpired:
+            return {"ok": False, "error": "Zeitüberschreitung beim Lesen des Archivs (>10 Min.)."}
         if r.returncode != 0:
             if is_pw_error(r.stderr + r.stdout):
                 return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
@@ -97,11 +120,14 @@ def list_archive(path: str, password: str) -> dict:
     if password:
         cmd.insert(2, "--passphrase")
         cmd.insert(3, password)
-    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25, env={**os.environ, "LC_ALL": "C"})
+    try:
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=600, env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "Zeitüberschreitung beim Lesen des Archivs (>10 Min.)."}
     if r.returncode != 0:
-        if is_pw_error(r.stderr + r.stdout):
+        if is_pw_error(r.stderr):
             return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
-        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:220] or "Archiv konnte nicht gelesen werden."}
+        return {"ok": False, "error": (r.stderr or "").strip()[:220] or "Archiv konnte nicht gelesen werden."}
 
     # Parse `bsdtar -tvf` output: perms links owner group size month day time/year name
     line_re = re.compile(r"^([d\-lbcps])[rwxstST\-]{9}[+@.]?\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\S+\s+\S+\s+(.*)$")
@@ -121,6 +147,23 @@ def list_archive(path: str, password: str) -> dict:
             continue
         entries.append({"path": clean + ("/" if is_dir else ""), "size": int(sz_s), "isDir": is_dir})
 
+    # Fallback: if verbose output was non-empty but regex didn't match, use plain listing
+    if not entries and r.stdout.strip():
+        cmd2 = ["bsdtar", "-tf", path]
+        if password:
+            cmd2.insert(2, "--passphrase")
+            cmd2.insert(3, password)
+        r2 = subprocess.run(cmd2, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=25, env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
+        if r2.returncode == 0:
+            for ln in r2.stdout.splitlines():
+                p = ln.strip().lstrip("./").replace("\\", "/")
+                if not p or not is_safe_member(p):
+                    continue
+                is_dir = p.endswith("/")
+                clean = p.rstrip("/")
+                if clean:
+                    entries.append({"path": clean + ("/" if is_dir else ""), "size": 0, "isDir": is_dir})
+
     return {"ok": True, "path": path, "archiveSize": size, "entries": entries, "backend": "bsdtar"}
 
 
@@ -135,7 +178,7 @@ def extract_archive(path: str, dest: str, members: list, password: str) -> dict:
         cmd = ["unrar", "x", "-o+", f"-p{password}" if password else "-p-", path]
         cmd.extend(safe_members)
         cmd.append(dest.rstrip("/") + "/")
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180)
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=None)
         if r.returncode != 0:
             if is_pw_error(r.stderr + r.stdout):
                 return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
@@ -145,7 +188,7 @@ def extract_archive(path: str, dest: str, members: list, password: str) -> dict:
     if low.endswith(".7z") and shutil.which("7z"):
         cmd = ["7z", "x", "-y", f"-o{dest}", f"-p{password}" if password else "-p", path]
         cmd.extend(safe_members)
-        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180)
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=None)
         if r.returncode != 0:
             if is_pw_error(r.stderr + r.stdout):
                 return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
@@ -162,11 +205,11 @@ def extract_archive(path: str, dest: str, members: list, password: str) -> dict:
         cmd.extend(["--passphrase", password])
     if safe_members:
         cmd.extend(safe_members)
-    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, env={**os.environ, "LC_ALL": "C"})
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=None, env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
     if r.returncode != 0:
-        if is_pw_error(r.stderr + r.stdout):
+        if is_pw_error(r.stderr):
             return {"ok": False, "needPassword": True, "error": "Passwort erforderlich oder falsch."}
-        return {"ok": False, "error": (r.stderr or r.stdout).strip()[:220] or "Entpacken fehlgeschlagen."}
+        return {"ok": False, "error": (r.stderr or "").strip()[:220] or "Entpacken fehlgeschlagen."}
     return {"ok": True, "dest": dest}
 
 
@@ -198,7 +241,7 @@ def create_archive(src: str, dest: str, fmt: str) -> dict:
         if not dest.lower().endswith(".tar.zst"):
             dest += ".tar.zst"
         cmd = ["bsdtar", "--zstd", "-cf", dest, "-C", parent, base]
-    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=180, env={**os.environ, "LC_ALL": "C"})
+    r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=None, env={**os.environ, "LC_ALL": "C.UTF-8", "LANG": "C.UTF-8"})
     if r.returncode != 0:
         return {"ok": False, "error": (r.stderr or r.stdout).strip()[:220] or "Erstellen fehlgeschlagen."}
     return {"ok": True, "path": dest}
@@ -225,7 +268,7 @@ def main():
         res = create_archive(req.get("src", ""), req.get("dest", ""), req.get("format", "tar.zst"))
     else:
         res = {"ok": False, "error": f"Unbekannte Operation: {op}"}
-    print(json.dumps(res))
+    print(json.dumps(res), flush=True)
 
 
 if __name__ == "__main__":

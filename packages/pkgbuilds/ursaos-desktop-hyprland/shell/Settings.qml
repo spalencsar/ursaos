@@ -1884,7 +1884,7 @@ FloatingWindow {
                                                 elide: Text.ElideRight; Layout.fillWidth: true
                                                 MouseArea {
                                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: win.runAction("wpctl set-default " + sinkRow.modelData.id, "Ausgabegerät gewechselt.", "Wechsel fehlgeschlagen", "audio")
+                                                    onClicked: win.runAction("ursaos-audio-default " + sinkRow.modelData.id, "Ausgabegerät gewechselt.", "Wechsel fehlgeschlagen", "audio")
                                                 }
                                             }
                                             Text { text: sinkRow.modelData.muted ? "Stumm" : (sinkRow.modelData.vol + "%"); color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
@@ -2139,11 +2139,30 @@ FloatingWindow {
                                     radius: Theme.radiusMd; color: Theme.surface
                                     border.color: modelData.disabled ? Theme.borderSubtle : Theme.border; border.width: 1
 
+                                    function validScales(res) {
+                                        var parts = String(res || "").split("x");
+                                        var w = parseInt(parts[0], 10);
+                                        var h = parseInt(parts[1], 10);
+                                        if (!w || !h) return [1.0, 1.25, 1.5, 2.0];
+                                        var out = [];
+                                        for (var n = 120; n <= 240; n++) {
+                                            if ((w * 120) % n === 0 && (h * 120) % n === 0) {
+                                                out.push(Number((n / 120).toFixed(6)));
+                                            }
+                                        }
+                                        return out.length > 0 ? out : [1.0, 1.25, 1.5, 2.0];
+                                    }
+
+                                    function formatScale(s) {
+                                        if (Math.abs(s - Math.round(s)) < 0.001) return Math.round(s).toFixed(1) + "×";
+                                        return Number(Number(s).toFixed(2)) + "×";
+                                    }
+
                                     function applyMonitor(res, hz, scale, transform) {
                                         var rule = modelData.name + "," + res + "@" + hz + "," + modelData.x + "x" + modelData.y + "," + scale + ",transform," + transform;
                                         win.persistHypr({ monitor: { name: modelData.name, res: res, hz: hz, x: modelData.x, y: modelData.y, scale: scale, transform: transform } });
                                         win.runAction("hyprctl keyword monitor " + win.shEscape(rule),
-                                                      modelData.name + " gespeichert & aktiv (" + res.replace("x", "×") + " @ " + hz + " Hz, " + scale + "×).",
+                                                      modelData.name + " gespeichert & aktiv (" + res.replace("x", "×") + " @ " + hz + " Hz, " + dispCard.formatScale(scale) + ").",
                                                       "Monitor-Einstellung fehlgeschlagen", "displays");
                                     }
 
@@ -2270,18 +2289,19 @@ FloatingWindow {
                                             visible: !dispCard.modelData.disabled
                                             Layout.fillWidth: true; spacing: 8
                                             Text { text: "Skalierung"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
-                                            RowLayout {
+                                            Flow {
+                                                Layout.fillWidth: true
                                                 spacing: 6
                                                 Repeater {
-                                                    model: [1.0, 1.25, 1.5, 1.75, 2.0]
+                                                    model: dispCard.validScales(dispCard.modelData.res)
                                                     Rectangle {
                                                         id: scChip
                                                         required property real modelData
-                                                        readonly property bool active: Math.abs(dispCard.modelData.scale - modelData) < 0.05
-                                                        Layout.preferredHeight: 26; Layout.preferredWidth: 48; radius: Theme.radiusSm
+                                                        readonly property bool active: Math.abs(dispCard.modelData.scale - modelData) < 0.015
+                                                        width: 52; height: 26; radius: Theme.radiusSm
                                                         color: active ? Theme.accentSoft : Theme.bg
                                                         border.color: active ? Theme.accent : Theme.border; border.width: 1
-                                                        Text { anchors.centerIn: parent; text: scChip.modelData + "×"; color: scChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                        Text { anchors.centerIn: parent; text: dispCard.formatScale(scChip.modelData); color: scChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                                         MouseArea {
                                                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                             onClicked: dispCard.applyMonitor(dispCard.modelData.res, dispCard.modelData.hz, scChip.modelData, dispCard.modelData.transform)

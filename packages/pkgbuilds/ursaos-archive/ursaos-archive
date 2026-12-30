@@ -2,10 +2,18 @@
 set -euo pipefail
 
 if [[ $# -ge 1 && -n "${1:-}" ]]; then
-  target="$1"
-  target="${target#file://}"
-  if [[ -e "$target" ]]; then
-    export URSAOS_ARCHIVE_FILE="$(realpath "$target" 2>/dev/null || printf '%s' "$target")"
+  target="$(python3 -c 'import os, sys, urllib.parse
+s = sys.argv[1].strip()
+if s.startswith("file://"):
+    p = urllib.parse.unquote(urllib.parse.urlparse(s).path)
+else:
+    p = s
+p = os.path.expanduser(p)
+if os.path.exists(p):
+    print(os.path.realpath(p))
+' "$1" 2>/dev/null || true)"
+  if [[ -n "$target" ]]; then
+    export URSAOS_ARCHIVE_FILE="$target"
   fi
 fi
 

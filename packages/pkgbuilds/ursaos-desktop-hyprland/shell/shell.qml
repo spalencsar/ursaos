@@ -244,7 +244,14 @@ ShellRoot {
             "    try:\n" +
             "        raw = subprocess.check_output(['hyprctl', 'clients', '-j'], text=True, stderr=subprocess.DEVNULL)\n" +
             "        clients = json.loads(raw)\n" +
+            "        mons = []\n" +
+            "        try:\n" +
+            "            mons = json.loads(subprocess.check_output(['hyprctl', 'monitors', '-j'], text=True, stderr=subprocess.DEVNULL))\n" +
+            "        except Exception:\n" +
+            "            mons = []\n" +
+            "        mon_by_id = {m.get('id'): m for m in mons}\n" +
             "        keep_float = {'Über UrsaOS', 'Taschenrechner'}\n" +
+            "        cascade = 0\n" +
             "        for c in clients:\n" +
             "            addr = c.get('address')\n" +
             "            if not addr: continue\n" +
@@ -254,6 +261,29 @@ ShellRoot {
             "            if is_fl != want_fl:\n" +
             "                cmd = f'hl.dsp.window.float({{ action = \"toggle\", window = \"address:{addr}\" }})'\n" +
             "                subprocess.run(['hyprctl', 'dispatch', cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
+            "            if wm == 'floating' and title not in keep_float:\n" +
+            "                m = mon_by_id.get(c.get('monitor')) or (mons[0] if mons else None)\n" +
+            "                if m:\n" +
+            "                    sc = float(m.get('scale') or 1.0)\n" +
+            "                    mw = int((m.get('width') or 1920) / sc)\n" +
+            "                    mh = int((m.get('height') or 1080) / sc)\n" +
+            "                    mx = int(m.get('x') or 0)\n" +
+            "                    my = int(m.get('y') or 0)\n" +
+            "                else:\n" +
+            "                    mw, mh, mx, my = 1920, 1080, 0, 0\n" +
+            "                tw = min(1160, int(mw * 0.72))\n" +
+            "                th = min(740, int(mh * 0.74))\n" +
+            "                sz = c.get('size') or [tw, th]\n" +
+            "                rw = min(int(sz[0]), tw) if int(sz[0]) > 200 else tw\n" +
+            "                rh = min(int(sz[1]), th) if int(sz[1]) > 150 else th\n" +
+            "                if rw < 640: rw = tw\n" +
+            "                if rh < 420: rh = th\n" +
+            "                off = (cascade % 5) * 32 - 64\n" +
+            "                cascade += 1\n" +
+            "                px = mx + max(24, (mw - rw) // 2 + off)\n" +
+            "                py = my + max(52, (mh - rh) // 2 + off)\n" +
+            "                subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.resize({{ exact = true, x = {rw}, y = {rh}, window = \"address:{addr}\" }})'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
+            "                subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.move({{ exact = true, x = {px}, y = {py}, window = \"address:{addr}\" }})'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
             "    except Exception:\n" +
             "        pass\n";
         Quickshell.execDetached(["python3", "-c", py, JSON.stringify(patchObj)]);

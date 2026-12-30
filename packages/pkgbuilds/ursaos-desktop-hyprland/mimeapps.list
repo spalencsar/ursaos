@@ -1,0 +1,59 @@
+[Default Applications]
+# UrsaOS Taiga default application associations
+
+# File manager
+inode/directory=ursaos-files.desktop
+
+# PDF viewer
+application/pdf=ursaos-pdf.desktop
+
+# Image viewer
+image/png=ursaos-view.desktop
+image/jpeg=ursaos-view.desktop
+image/webp=ursaos-view.desktop
+image/gif=ursaos-view.desktop
+image/svg+xml=ursaos-view.desktop
+image/avif=ursaos-view.desktop
+image/bmp=ursaos-view.desktop
+image/tiff=ursaos-view.desktop
+
+# Archive manager
+application/zip=ursaos-archive.desktop
+application/x-tar=ursaos-archive.desktop
+application/gzip=ursaos-archive.desktop
+application/x-compressed-tar=ursaos-archive.desktop
+application/x-xz-compressed-tar=ursaos-archive.desktop
+application/x-zstd-compressed-tar=ursaos-archive.desktop
+application/x-bzip-compressed-tar=ursaos-archive.desktop
+application/x-7z-compressed=ursaos-archive.desktop
+application/vnd.rar=ursaos-archive.desktop
+application/x-rar=ursaos-archive.desktop
+application/x-iso9660-image=ursaos-archive.desktop
+
+# Media player (audio & video)
+video/mp4=ursaos-media.desktop
+video/x-matroska=ursaos-media.desktop
+video/webm=ursaos-media.desktop
+video/quicktime=ursaos-media.desktop
+video/x-msvideo=ursaos-media.desktop
+video/mpeg=ursaos-media.desktop
+video/ogg=ursaos-media.desktop
+audio/mpeg=ursaos-media.desktop
+audio/flac=ursaos-media.desktop
+audio/ogg=ursaos-media.desktop
+audio/opus=ursaos-media.desktop
+audio/wav=ursaos-media.desktop
+audio/mp4=ursaos-media.desktop
+audio/aac=ursaos-media.desktop
+
+# Text & Markdown editor
+text/plain=ursaos-edit.desktop
+text/markdown=ursaos-edit.desktop
+text/x-markdown=ursaos-edit.desktop
+text/x-lua=ursaos-edit.desktop
+text/x-shellscript=ursaos-edit.desktop
+text/x-python=ursaos-edit.desktop
+application/json=ursaos-edit.desktop
+application/toml=ursaos-edit.desktop
+application/xml=ursaos-edit.desktop
+application/x-yaml=ursaos-edit.desktop

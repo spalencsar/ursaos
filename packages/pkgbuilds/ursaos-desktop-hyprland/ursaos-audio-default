@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Set default PipeWire/WirePlumber audio sink, unmute it, and move active streams.
+set -euo pipefail
+
+id="${1:-}"
+if [[ -z "$id" ]]; then
+  echo "usage: ursaos-audio-default <wpctl-sink-id>" >&2
+  exit 1
+fi
+
+wpctl set-default "$id"
+wpctl set-mute "$id" 0 >/dev/null 2>&1 || true
+
+# Resolve PipeWire node.name for moving already-running PulseAudio/PipeWire streams
+node_name="$(wpctl inspect "$id" 2>/dev/null | awk -F'"' '/node\.name/{print $2; exit}' || true)"
+
+if [[ -n "$node_name" ]] && command -v pactl >/dev/null 2>&1; then
+  pactl list short sink-inputs 2>/dev/null | awk '{print $1}' | while read -r si; do
+    [[ -n "$si" ]] || continue
+    pactl move-sink-input "$si" "$node_name" >/dev/null 2>&1 || true
+  done
+fi

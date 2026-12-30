@@ -11,6 +11,7 @@ ShellRoot {
 
     property string archivePath: ""
     property string archivePassword: ""
+    property string errorText: ""
     property var allEntries: []
     property int archiveSize: 0
     property string backendName: ""
@@ -133,18 +134,33 @@ ShellRoot {
     function runHelper(req) {
         root.busy = true;
         root.pendingReqJson = JSON.stringify(req);
-        helperProc.running = false;
         helperProc.lastOp = req.op || "";
-        helperProc.running = true;
+        if (helperProc.running) {
+            helperProc.running = false;
+            Qt.callLater(function() { helperProc.running = true; });
+        } else {
+            helperProc.running = true;
+        }
+    }
+
+    function normalizePath(p) {
+        var s = String(p || "").trim();
+        if (s.indexOf("file://") === 0) {
+            try { s = decodeURIComponent(s.slice(7)); } catch (e) { s = s.slice(7); }
+        }
+        return s;
     }
 
     function openArchive(path, pw) {
-        root.archivePath = path;
+        var p = root.normalizePath(path);
+        if (!p) { root.showToast("Kein Archivpfad angegeben."); return; }
+        root.archivePath = p;
         root.archivePassword = (pw !== undefined) ? pw : "";
+        root.errorText = "";
         root.currentDir = "";
         root.query = "";
         root.clearSelection();
-        root.runHelper({ op: "list", path: path, password: root.archivePassword });
+        root.runHelper({ op: "list", path: p, password: root.archivePassword });
     }
 
     function extractAll() {
@@ -305,9 +321,11 @@ ShellRoot {
         ]
         stdout: StdioCollector {
             onStreamFinished: {
+                var initFile = "";
                 try {
                     var d = JSON.parse((this.text || "").trim() || "{}");
                     if (d.home) root.homeDir = d.home;
+                    initFile = d.initFile || "";
                     var t = d.theme || {};
                     if (t.theme) Theme.applyPalette(t.theme);
                     if (t.fontSans) Theme.fontSans = t.fontSans;
@@ -317,12 +335,11 @@ ShellRoot {
                     var h = d.hypr || {};
                     if (h.windowMode) root.windowMode = h.windowMode;
                     root.hyprbarsInstalled = Boolean(d.hyprbars);
-
-                    if (!themeProc.initialized) {
-                        themeProc.initialized = true;
-                        if (d.initFile) root.openArchive(d.initFile, "");
-                    }
                 } catch (e) {}
+                if (!themeProc.initialized) {
+                    themeProc.initialized = true;
+                    if (initFile) root.openArchive(initFile, "");
+                }
             }
         }
     }
@@ -331,10 +348,18 @@ ShellRoot {
     Process {
         id: helperProc
         property string lastOp: ""
-        command: ["python3", "/usr/share/ursaos/archive/archive_helper.py"]
+        command: ["python3", "-u", "/usr/share/ursaos/archive/archive_helper.py"]
         stdinEnabled: true
         onStarted: {
             helperProc.write(root.pendingReqJson + "\n");
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                var err = (this.text || "").trim();
+                if (err.length > 0 && !root.toastText) {
+                    root.showToast(err.split("\n")[0].slice(0, 140));
+                }
+            }
         }
         stdout: StdioCollector {
             onStreamFinished: {
@@ -357,9 +382,11 @@ ShellRoot {
                     return;
                 }
                 if (!d.ok) {
-                    root.showToast(d.error || "Aktion fehlgeschlagen");
+                    root.errorText = d.error || "Aktion fehlgeschlagen";
+                    root.showToast(root.errorText);
                     return;
                 }
+                root.errorText = "";
                 if (helperProc.lastOp === "list") {
                     root.allEntries = Array.isArray(d.entries) ? d.entries : [];
                     root.archiveSize = Number(d.archiveSize || 0);
@@ -377,7 +404,7 @@ ShellRoot {
         onExited: root.busy = false
     }
 
-    Timer { id: toastTimer; interval: 2600; repeat: false; onTriggered: root.toastText = "" }
+    Timer { id: toastTimer; interval: 6000; repeat: false; onTriggered: root.toastText = "" }
     Timer { id: themePollTimer; interval: 4000; running: true; repeat: true; onTriggered: if (!themeProc.running) themeProc.running = true }
 
     Component.onCompleted: themeProc.running = true
@@ -647,10 +674,59 @@ ShellRoot {
                         }
                     }
 
+                    // Loading state
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        visible: root.archivePath !== "" && root.busy
+                        spacing: 8
+                        VIcon { Layout.alignment: Qt.AlignHCenter; name: "archive"; size: 32; color: Theme.accent }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Lese Archiv …"
+                            color: Theme.text
+                            font.family: Theme.fontSans
+                            font.pixelSize: Math.max(10, 14 + Theme.fontOffset)
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Bei großen .tar.gz-Archiven kann das einen Moment dauern."
+                            color: Theme.textDim
+                            font.family: Theme.fontSans
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                        }
+                    }
+
+                    // Persistent error state (never disappears before you can read it)
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: Math.min(540, parent.width - 64)
+                        visible: !root.busy && root.errorText !== "" && root.allEntries.length === 0
+                        spacing: 8
+                        VIcon { Layout.alignment: Qt.AlignHCenter; name: "close"; size: 28; color: Theme.danger }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: "Archiv konnte nicht geöffnet werden"
+                            color: Theme.danger
+                            font.family: Theme.fontSans
+                            font.pixelSize: Math.max(10, 14 + Theme.fontOffset)
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WrapAnywhere
+                            text: root.errorText
+                            color: Theme.textMuted
+                            font.family: Theme.fontMono
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                        }
+                    }
+
                     // Empty state
                     ColumnLayout {
                         anchors.centerIn: parent
-                        visible: root.archivePath === ""
+                        visible: root.archivePath === "" && !root.busy && root.errorText === ""
                         spacing: 10
                         VIcon { Layout.alignment: Qt.AlignHCenter; name: "archive"; size: 36; color: Theme.textDim }
                         Text {

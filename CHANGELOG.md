@@ -9,6 +9,110 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Floating mode window sizing & cascading (`ursaos-desktop-hyprland 0.1.0-158`):**
+  switching to `Floating` via `Super+M` or Settings now resizes oversized
+  tiled windows down to at most `1160×740` (or `72%×74%` of the monitor's
+  logical size) and places them centered with a slight cascade offset.
+- **`ursaos-audio-default` (`ursaos-desktop-hyprland 0.1.0-157`):**
+  switching audio output in `ControlCenter.qml` and `Settings.qml` now
+  unmutes the target sink and moves active PulseAudio/PipeWire streams via
+  `pactl move-sink-input` instead of only calling `wpctl set-default`.
+- **`hyprland-plugin-hyprbars 0.57.2-4.1` staged in `packages/repo/`:**
+  built and added `hyprland-plugin-hyprbars` to the local `[ursaos]` repo
+  and `archiso/taiga/packages.add` so Floating-mode draggable titlebars
+  (`◫ / □ / ✕`, drag without holding `Super`) are included on fresh Taiga
+  installs without requiring a manual AUR build.
+- **`pipewire-pulse` included by default (`ursaos-desktop-hyprland 0.1.0-156`):**
+  added `pipewire-pulse` to `depends` and `archiso/taiga/packages.add` so
+  PulseAudio-based apps, browsers, and tools work out of the box alongside
+  native PipeWire.
+- **System-wide Taiga `mimeapps.list` (`ursaos-desktop-hyprland 0.1.0-155`):**
+  staged `/etc/xdg/mimeapps.list` mapping `application/pdf` → `ursaos-pdf`,
+  `inode/directory` → `ursaos-files`, `image/*` → `ursaos-view`, archives →
+  `ursaos-archive`, `audio/*` & `video/*` → `ursaos-media`, and text/code →
+  `ursaos-edit` so PDFs and media open in Taiga apps instead of alphabetically
+  falling back to `chromium.desktop`.
+
+### Fixed
+
+- **`ursaos-files 0.3.0-13` (mkdir focus, NFS delete fallback & sidebar trash menu):**
+  fixed inline `Neuer Ordner` focus via `Qt.callLater` (and prevented
+  `rootCard` from catching `Enter` while inline inputs are open), added
+  `stderr` reporting to `opProc`, normalized `mkdir` target paths, added
+  automatic `Endgültig löschen` fallback when `gio trash` is unsupported
+  (e.g. NFS/SMB) plus `Shift+Entf` / context menu `Endgültig löschen`, and
+  added right-click `Papierkorb leeren` on the sidebar `Papierkorb` entry.
+- **`ursaos-files 0.3.0-12` (working mouse drag & drop + ghost badge):**
+  fixed internal drag & drop to sidebar `Orte`, subfolders, and across
+  split-view panes by calling `Drag.drop()` on release with a direct
+  `dropPathsOnFolder()` fallback (previously `Drag.drop()` was never called,
+  so drops silently did nothing), plus a floating Taiga drag ghost badge
+  tracking the cursor across the entire window.
+- **`ursaos-archive 0.1.0-7` (UTF-8 filename support for `bsdtar`):**
+  switched `LC_ALL` from `C` (ASCII-only) to `C.UTF-8` across all
+  `bsdtar` invocations in `archive_helper.py`, fixing
+  `Pathname can't be converted from UTF-8 to current locale` on archives
+  containing umlauts or non-ASCII filenames.
+- **`ursaos-archive 0.1.0-6` (persistent loading & error views):**
+  added visible loading and persistent wrapped error states in the main
+  view (plus a 6s toast duration) so large archives show progress and
+  `bsdtar` errors remain readable.
+- **`ursaos-archive 0.1.0-5` (false-positive password prompt fix):**
+  narrowed `is_pw_error()` to real passphrase/password error phrases and
+  stopped scanning `bsdtar` `stdout` (which caused false password prompts
+  whenever any archive member filename contained `password`/`encrypted` on
+  a non-zero exit).
+- **`ursaos-archive 0.1.0-4` (large archive timeouts):** raised
+  `list_archive` timeout from 25s to 600s with proper `TimeoutExpired`
+  handling and removed the 180s timeout cap for `extract`/`create` so
+  multi-gigabyte archives (e.g. 15 GB `.tar.gz`) no longer abort silently.
+- **`ursaos-archive 0.1.0-3` (URI decoding & reliable archive loading):**
+  URL-decoded `file://` arguments in both the `ursaos-archive` launcher
+  wrapper (`urllib.parse.unquote`) and `shell.qml` (fixing `%20`/umlauts
+  from `%U`), added a `bsdtar -tf` fallback when verbose regex matching
+  returns empty, moved `initFile` launch outside the theme `try/catch`,
+  switched `helperProc` to `python3 -u` with `stderr` error surfacing and
+  `Qt.callLater` restart safety.
+- **`ursaos-files 0.3.0-11` (archive context menu, folder sizes & progress bar):**
+  added `Hier entpacken`, `Im Archivmanager öffnen` (`ursaos-archive`),
+  `Als ZIP komprimieren`, and `Als TAR.ZST komprimieren` to the context menu
+  (`bsdtar` + optional `7z`/`unrar`), recursive folder size + file/folder
+  counts to `Eigenschaften` (4s safety deadline, human-readable + exact
+  bytes), and a live §3.14 floating progress bar for copy/move (chunked
+  1 MiB copy with byte/percent readout) and extract/compress (indeterminate).
+- **`ursaos-files 0.3.0-10` (multi-select drag & conflict/merge dialog):**
+  fixed `Strg+A` + drag-and-drop collapsing the selection back to a single
+  item on `onPressed` (now deferred to `onReleased` when no drag occurred,
+  with `rootCard.forceActiveFocus()` and drag proxy position reset in both
+  list and grid views), and added a §3.14 conflict dialog
+  (*Abbrechen / Überspringen / Überschreiben*) with recursive folder merge
+  (`_copy_merge` / `_move_merge`) instead of aborting on existing targets.
+- **Dynamic valid display scale presets (`ursaos-desktop-hyprland 0.1.0-154`):**
+  replaced the static scale list in `Settings.qml` with `validScales(res)`,
+  computing only exact Hyprland `1/120` fractional scales for the active
+  monitor resolution (e.g. `1.0×`, `1.07×`, `1.25×`, `1.33×`, `1.6×`,
+  `1.67×`, `2.0×` on `2560×1440`), rendered in a wrapping `Flow` with
+  compact rounded labels while applying the exact 6-decimal factor.
+- **Bluetooth out of the box (`ursaos-desktop-hyprland 0.1.0-154`,
+  `ursaos-taiga-installer 0.3.6-3`):** added `bluez` and `bluez-utils` to
+  `ursaos-desktop-hyprland`'s `depends` and `archiso/taiga/packages.add`, and
+  enabled `bluetooth.service` in `ursaos-taiga-install` (previously only
+  `bluez-libs` was installed, so `bluetoothctl` and `bluetooth.service` were
+  missing on both HP Pavilion Desktop TP01-1xxx and MacBookAir7,2).
+
+### Removed
+
+- **`xdg-desktop-portal-gnome` from `archiso/profile/packages.x86_64`:**
+  removed the leftover GNOME portal backend that pulled in `nautilus`
+  (GNOME Files) and its dependency tree on fresh Taiga installs.
+  Taiga already ships `xdg-desktop-portal-hyprland` and
+  `xdg-desktop-portal-gtk`. Explicitly added `gvfs` (used by
+  `ursaos-files` via `gio mount` / `$XDG_RUNTIME_DIR/gvfs`, pulls in
+  `udisks2`), `upower`, and `xdg-user-dirs` to `packages.x86_64` so they
+  stay installed without `nautilus`.
+
+### Added
+
 - **`ursaos-netmount 0.1.0-2` (Taiga Netzwerk-Laufwerke):** packaged
   `netmount` CLI/`gum`-TUI (unmodified from `nfsmount`) together with a
   native Taiga §3.14 2-column Quickshell `FloatingWindow` frontend
