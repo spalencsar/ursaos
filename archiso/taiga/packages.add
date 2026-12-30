@@ -20,6 +20,7 @@ limine
 snapper
 snap-pac
 networkmanager
+gnome-keyring
 bluez
 bluez-utils
 pipewire-pulse

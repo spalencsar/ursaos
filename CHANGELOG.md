@@ -9,6 +9,10 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`gnome-keyring` included by default (`ursaos-desktop-hyprland 0.1.0-164`):**
+  added `gnome-keyring` to `depends` and `archiso/taiga/packages.add` so
+  browsers (Brave/Chromium) and desktop apps can store and decrypt cookies,
+  tokens, and passwords via Secret Service out of the box.
 - **`PolkitDialog.qml` polish (`ursaos-desktop-hyprland 0.1.0-163`) & `ursaos-pinentry 0.1.0-2`:**
   fixed word-wrapping (`Text.WordWrap` instead of `WrapAnywhere`), width
   (`500px`), and German `Passwort` prompt translation in `PolkitDialog.qml`;

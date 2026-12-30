@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=163
+pkgrel=164
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -21,6 +21,7 @@ depends=(
   brightnessctl
   playerctl
   hyprpolkitagent
+  gnome-keyring
   networkmanager-openvpn
   bluez
   bluez-utils
