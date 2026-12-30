@@ -9,6 +9,18 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`ursaos-netmount 0.1.0-2` (Taiga Netzwerk-Laufwerke):** packaged
+  `netmount` CLI/`gum`-TUI (unmodified from `nfsmount`) together with a
+  native Taiga §3.14 2-column Quickshell `FloatingWindow` frontend
+  (`ursaos-netmount` + `ursaos-netmount.desktop`). Lists `/etc/fstab`
+  `netmount` entries with live `findmnt` status without root, creates/removes
+  NFS & SMB systemd-automount shares via `pkexec` and a stdin-JSON helper
+  (`netmount_helper.py`, SMB passwords written atomically as root-owned
+  `0600` files under `/etc/netmount/credentials` without touching argv/env),
+  offers one-click *„In Dateien öffnen“* (`ursaos-files`), manual
+  mount/unmount, delete confirmation modal, Systemcheck, and terminal TUI
+  shortcut. Registered in `scripts/build-package.sh`, `scripts/publish-repo.sh`,
+  and `archiso/taiga/packages.add`.
 - **`ursaos-deskify 0.1.1alpha4-1` + `ursaos-webapps 0.1.0-1` (Web-App Generator):**
   packaged Deskify CLI/TUI (`ursaos-deskify`, provides `deskify`) and added a
   thin native Taiga §3.14 2-column Quickshell `FloatingWindow` frontend

@@ -25,6 +25,7 @@ PACKAGES=(
   ursaos-media
   ursaos-deskify
   ursaos-webapps
+  ursaos-netmount
   ursaos-opnsense
 )
 

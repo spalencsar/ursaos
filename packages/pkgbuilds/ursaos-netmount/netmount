@@ -1,0 +1,817 @@
+#!/usr/bin/env bash
+# netmount — NFS- und SMB-Shares in /etc/fstab eintragen und per systemd-Automount einhaengen.
+# Aufruf ohne sudo: das Script holt sich root selbst ueber den absoluten Pfad.
+
+FSTAB=${NETMOUNT_FSTAB:-/etc/fstab}
+CRED_DIR=/etc/netmount/credentials
+LOCK_FILE=${NETMOUNT_LOCKFILE:-/run/lock/netmount.lock}
+# Only the TUI sets this shell-local handoff. Ignore an inherited environment value.
+unset SMB_TUI_PASSWORD
+
+die() { printf 'netmount: %s\n' "$*" >&2; exit 1; }
+info() { printf '%s\n' "$*" >&2; }
+
+usage() {
+  cat <<'EOF'
+netmount — NFS- und SMB-Shares in /etc/fstab, eingehaengt per systemd-Automount
+
+Aufruf:
+  netmount add nfs <host:/pfad> <mountpoint> [Optionen]
+  netmount add smb <//host/freigabe> <mountpoint> [Optionen]
+  netmount tui
+  netmount remove <mountpoint>
+  netmount list
+
+Optionen:
+  --ro                     nur lesen (Standard: rw)
+  --vers VERSION           NFS: 4.2, 4.1, 4 oder 3. SMB: 3.1.1, 3.0 oder 2.1
+  --mount-timeout SEK      Timeout fuer den Mount-Start (Standard: 30)
+  --idle-timeout ZEIT      nach Leerlauf aushaengen, z.B. 10min
+                           Standard: gemountet lassen, bis umount oder Reboot
+  --options OPTS           weitere Optionen, kommagetrennt
+  --no-probe               Version nicht testen; --vers ist dann Pflicht
+  --dry-run                nichts schreiben, Zeile nur anzeigen
+
+Nur SMB:
+  --user NAME              Pflicht, ausser bei --guest oder --credentials
+  --domain DOM
+  --guest
+  --credentials DATEI      vorhandene Datei (root, Modus 600) statt Passwortfrage
+  --uid N                  Standard: der User, der sudo ausgeloest hat
+  --gid N
+  --file-mode MODE         Standard: 0664
+  --dir-mode MODE          Standard: 0775
+
+Mountpoint ist ein absoluter Pfad. Ein abschliessender / wird entfernt.
+Ausgeschlossen sind /, Systempfade wie /etc, /usr, /boot und das Home-Verzeichnis selbst.
+SMB-Passwoerter landen in /etc/netmount/credentials (Modus 600), nicht in der fstab.
+Ohne Terminal braucht SMB eine vorhandene --credentials-Datei; Passwoerter aus
+der Umgebung werden bewusst nicht akzeptiert.
+Eintrag loeschen: netmount remove <mountpoint>
+Gefuehrte Einrichtung: netmount tui (braucht gum aus dem Paket gum)
+
+Beispiele:
+  netmount add nfs 10.10.10.2:/volume1/backup/borg/ursaos/ursaos-borg /mnt/backup
+  netmount add smb //10.10.10.2/backup /mnt/backup-smb --user sebastian
+EOF
+}
+
+need_value() {
+  local flag=$1 have=$2
+  [[ $have -ge 2 ]] || die "$flag braucht einen Wert"
+}
+
+normalize_mountpoint() {
+  local -n dest=$1
+  local cleaned=$dest part rest
+  [[ $cleaned == /* ]] || die "Mountpoint muss absolut sein: $cleaned"
+  [[ $cleaned != *[[:space:]]* ]] || die "Leerzeichen im Mountpoint gehen nicht: $cleaned"
+  while [[ $cleaned != / && $cleaned == */ ]]; do
+    cleaned=${cleaned%/}
+  done
+  rest=${cleaned#/}
+  while [[ -n $rest ]]; do
+    part=${rest%%/*}
+    [[ -n $part && $part != . && $part != .. ]] || die "Mountpoint ungueltig: $cleaned"
+    [[ $rest == */* ]] || break
+    rest=${rest#*/}
+  done
+  case $cleaned in
+    /|/boot|/etc|/usr|/bin|/sbin|/lib|/lib64|/proc|/sys|/dev|/run|/root|/home|/opt|/tmp|/var|/srv|/mnt|/media)
+      die "Dieser Pfad darf kein Mountpoint sein: $cleaned"
+      ;;
+    /boot/*|/etc/*|/usr/*|/bin/*|/sbin/*|/lib/*|/lib64/*|/proc/*|/sys/*|/dev/*|/run/*|/root/*)
+      die "Mountpoint liegt unter einem Systempfad: $cleaned"
+      ;;
+    /home/*)
+      [[ $cleaned == /home/*/* ]] || die "Mountpoint darf nicht das Home-Verzeichnis selbst sein: $cleaned"
+      ;;
+  esac
+  dest=$cleaned
+}
+
+validate_nfs_source() {
+  local src=$1
+  [[ $src =~ ^(\[[A-Za-z0-9:.%_-]+\]|[A-Za-z0-9._-]+):/[^[:space:]]+$ ]] || die "NFS-Quelle muss host:/absoluter/pfad sein: $src"
+}
+
+validate_smb_source() {
+  local src=$1
+  [[ $src =~ ^//(\[[A-Za-z0-9:.%_-]+\]|[A-Za-z0-9._-]+)/[^/[:space:]][^[:space:]]*$ ]] || die "SMB-Quelle muss //host/freigabe sein: $src"
+}
+
+validate_nfs_vers() {
+  local vers=$1
+  [[ $vers =~ ^(3|4|4\.[0-2])$ ]] || die "NFS-Version nicht unterstuetzt: $vers (4.2, 4.1, 4 oder 3)"
+}
+
+validate_smb_vers() {
+  local vers=$1
+  [[ $vers =~ ^(2\.1|3|3\.0|3\.1\.1)$ ]] || die "SMB-Version nicht unterstuetzt: $vers (3.1.1, 3.0 oder 2.1)"
+}
+
+validate_extra() {
+  local extra=$1
+  [[ $extra != *[[:space:]]* ]] || die "--options darf keine Leerzeichen enthalten"
+  [[ $extra != ,* && $extra != *, ]] || die "--options ungueltig: $extra"
+  local part
+  local IFS=,
+  for part in $extra; do
+    case $part in
+      ''|nfsvers=*|vers=*|proto=*|credentials=*|password=*|guest|user=*|username=*|uid=*|gid=*|file_mode=*|dir_mode=*|iocharset=*|nosuid|nodev|_netdev|noauto|nofail|rw|ro|hard|soft|x-systemd.automount|x-systemd.automount=*|x-systemd.mount-timeout=*|x-systemd.idle-timeout=*)
+        die "Option setzt das Script selbst: $part"
+        ;;
+    esac
+  done
+}
+
+validate_idle() {
+  local idle=$1
+  [[ -z $idle || $idle =~ ^[0-9]+(ms|s|min|h)?$ ]] || die "--idle-timeout ungueltig: $idle"
+}
+
+validate_mode() {
+  local name=$1 mode=$2
+  [[ $mode =~ ^[0-7]{3,4}$ ]] || die "$name muss ein Oktalwert sein: $mode"
+}
+
+fstab_has_target() {
+  local target=$1
+  awk -v target="$target" '
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    $2 == target { found = 1 }
+    END { exit found ? 0 : 1 }
+  ' "$FSTAB"
+}
+
+fstab_has_root() {
+  local file=$1
+  awk '
+    /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+    $2 == "/" { found = 1 }
+    END { exit found ? 0 : 1 }
+  ' "$file"
+}
+
+commit_fstab() {
+  local tmp=$1
+  [[ -s $tmp ]] || die "neue fstab waere leer, $FSTAB nicht geaendert"
+  fstab_has_root "$tmp" || die "Root-Eintrag fehlt, $FSTAB nicht geaendert"
+  cp -a "$FSTAB" "${FSTAB}.netmount-bak"
+  if [[ $EUID -eq 0 ]]; then
+    install -m 644 -o root -g root "$tmp" "$FSTAB"
+  else
+    install -m 644 "$tmp" "$FSTAB"
+  fi
+  rm -f "$tmp"
+}
+
+append_fstab() {
+  local comment=$1 entry=$2
+  local tmp orig_bytes
+  tmp=$(mktemp)
+  cp -a "$FSTAB" "$tmp"
+  orig_bytes=$(wc -c < "$FSTAB")
+  orig_bytes=${orig_bytes//[[:space:]]/}
+  printf '\n%s\n%s\n' "$comment" "$entry" >> "$tmp"
+  head -c "$orig_bytes" "$tmp" | cmp -s - "$FSTAB" || die "fstab-Anfang wuerde sich aendern, Abbruch"
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    info "dry-run, $FSTAB bleibt unveraendert. Eingetragen wuerde:"
+    printf '\n%s\n%s\n' "$comment" "$entry"
+    rm -f "$tmp"
+    return 0
+  fi
+  commit_fstab "$tmp"
+}
+
+drop_fstab_entry() {
+  local target=$1
+  local tmp line field2 skipping=0 removed=0 pending
+  tmp=$(mktemp)
+  : > "$tmp"
+  while IFS= read -r line || [[ -n $line ]]; do
+    if [[ $skipping -eq 1 ]]; then
+      skipping=0
+      field2=$(awk '{print $2}' <<<"$line")
+      if [[ $field2 == "$target" ]]; then
+        removed=1
+        continue
+      fi
+      printf '%s\n' "$pending" >> "$tmp"
+      printf '%s\n' "$line" >> "$tmp"
+      continue
+    fi
+    if [[ $line == "# netmount "*" target=${target} creds="* ]]; then
+      pending=$line
+      skipping=1
+      continue
+    fi
+    printf '%s\n' "$line" >> "$tmp"
+  done < "$FSTAB"
+  [[ $skipping -eq 0 ]] || die "netmount-Eintrag fuer $target ist unvollstaendig"
+  [[ $removed -eq 1 ]] || die "kein netmount-Eintrag fuer $target"
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    info "dry-run, Eintrag fuer $target wuerde entfernt"
+    rm -f "$tmp"
+    return 0
+  fi
+  commit_fstab "$tmp"
+}
+
+validate_removable_entry() {
+  local target=$1
+  local line field2 pending="" waiting=0 count=0
+  REMOVAL_CREDS=""
+  while IFS= read -r line || [[ -n $line ]]; do
+    if [[ $waiting -eq 1 ]]; then
+      field2=$(awk '{print $2}' <<<"$line")
+      [[ $field2 == "$target" ]] || die "netmount-Eintrag fuer $target hat keine passende folgende Zeile"
+      ((count += 1))
+      REMOVAL_CREDS=${pending##* creds=}
+      waiting=0
+      continue
+    fi
+    if [[ $line == "# netmount "*" target=${target} creds="* ]]; then
+      pending=$line
+      waiting=1
+    fi
+  done < "$FSTAB"
+  [[ $waiting -eq 0 ]] || die "netmount-Eintrag fuer $target ist unvollstaendig"
+  [[ $count -eq 1 ]] || die "erwartet genau einen vollstaendigen netmount-Eintrag fuer $target, gefunden: $count"
+}
+
+comment_for() {
+  local kind=$1 src=$2 mnt=$3 creds=$4
+  printf '# netmount type=%s source=%s target=%s creds=%s' "$kind" "$src" "$mnt" "$creds"
+}
+
+entry_for() {
+  local src=$1 mnt=$2 fstype=$3 opts=$4
+  printf '%s\t%s\t%s\t%s\t0 0' "$src" "$mnt" "$fstype" "$opts"
+}
+
+join_opts() {
+  local IFS=,
+  printf '%s' "$*"
+}
+
+nfs_permanent_opts() {
+  local access=$1 vers=$2 mount_timeout=$3 idle=$4 extra=$5
+  local -a opts=(
+    "$access"
+    hard
+    nosuid
+    nodev
+    _netdev
+    nofail
+    noauto
+    x-systemd.automount
+    "x-systemd.mount-timeout=${mount_timeout}"
+    proto=tcp
+    "nfsvers=${vers}"
+  )
+  [[ -n $idle ]] && opts+=("x-systemd.idle-timeout=${idle}")
+  [[ -n $extra ]] && opts+=("$extra")
+  join_opts "${opts[@]}"
+}
+
+smb_permanent_opts() {
+  local access=$1 vers=$2 mount_timeout=$3 idle=$4 extra=$5 uid=$6 gid=$7 file_mode=$8 dir_mode=$9
+  local guest=${10} creds=${11}
+  local -a opts=(
+    "$access"
+    nosuid
+    nodev
+    "uid=${uid}"
+    "gid=${gid}"
+    "file_mode=${file_mode}"
+    "dir_mode=${dir_mode}"
+    iocharset=utf8
+    _netdev
+    nofail
+    noauto
+    x-systemd.automount
+    "x-systemd.mount-timeout=${mount_timeout}"
+    "vers=${vers}"
+  )
+  if [[ $guest -eq 1 ]]; then
+    opts+=(guest)
+  else
+    opts+=("credentials=${creds}")
+  fi
+  [[ -n $idle ]] && opts+=("x-systemd.idle-timeout=${idle}")
+  [[ -n $extra ]] && opts+=("$extra")
+  join_opts "${opts[@]}"
+}
+
+prepare_mountpoint() {
+  local mnt=$1
+  local created=0
+  if [[ -e $mnt ]]; then
+    [[ -L $mnt ]] && die "Mountpoint ist ein Symlink: $mnt"
+    [[ -d $mnt ]] || die "Mountpoint ist kein Verzeichnis: $mnt"
+    [[ -z $(find "$mnt" -mindepth 1 -print -quit) ]] || die "Mountpoint ist nicht leer: $mnt"
+  else
+    mkdir -p -- "$mnt"
+    created=1
+  fi
+  if findmnt -n --mountpoint "$mnt" >/dev/null 2>&1; then
+    if [[ $created -eq 1 ]]; then
+      rmdir -- "$mnt" 2>/dev/null || true
+    fi
+    die "Unter $mnt ist schon etwas gemountet"
+  fi
+  printf '%s' "$created"
+}
+
+cleanup_failed_mountpoint() {
+  local mnt=$1 created=$2
+  umount -l -- "$mnt" 2>/dev/null || true
+  if [[ $created -eq 1 ]]; then
+    rmdir -- "$mnt" 2>/dev/null || true
+  fi
+}
+
+probe_nfs() {
+  local src=$1 mnt=$2 access=$3 forced=$4
+  local -a candidates
+  local vers host
+  if [[ -n $forced ]]; then
+    candidates=("$forced")
+  else
+    candidates=(4.2 4.1 4 3)
+  fi
+  if [[ $src == \[*\]:* ]]; then
+    host=${src%%]:*}
+    host=${host#\[}
+  else
+    host=${src%%:*}
+  fi
+  for vers in "${candidates[@]}"; do
+    info "probiere NFS $src mit nfsvers=$vers"
+    if timeout --foreground 20 mount -t nfs -o "${access},proto=tcp,nfsvers=${vers},soft,timeo=10,retrans=2,nosuid,nodev" "$src" "$mnt" >&2; then
+      umount -- "$mnt" >&2 || die "Testmount liess sich nicht aushaengen: $mnt"
+      printf '%s' "$vers"
+      return 0
+    fi
+    umount -l -- "$mnt" >/dev/null 2>&1 || true
+  done
+  info "Mount fehlgeschlagen. Exportierte Pfade auf $host:"
+  showmount -e "$host" >&2 || true
+  return 1
+}
+
+probe_smb() {
+  local src=$1 mnt=$2 access=$3 forced=$4 uid=$5 gid=$6 guest=$7 creds=$8
+  local -a candidates
+  local vers opts
+  if [[ -n $forced ]]; then
+    candidates=("$forced")
+  else
+    candidates=(3.1.1 3.0 2.1)
+  fi
+  for vers in "${candidates[@]}"; do
+    opts="${access},vers=${vers},nosuid,nodev,iocharset=utf8,uid=${uid},gid=${gid}"
+    if [[ $guest -eq 1 ]]; then
+      opts+=",guest"
+    else
+      opts+=",credentials=${creds}"
+    fi
+    info "probiere SMB $src mit vers=$vers"
+    if timeout --foreground 25 mount -t cifs -o "$opts" "$src" "$mnt" >&2; then
+      umount -- "$mnt" >&2 || die "Testmount liess sich nicht aushaengen: $mnt"
+      printf '%s' "$vers"
+      return 0
+    fi
+    umount -l -- "$mnt" >/dev/null 2>&1 || true
+  done
+  return 1
+}
+
+default_uid() {
+  if [[ -n ${SUDO_UID:-} ]]; then
+    printf '%s' "$SUDO_UID"
+  elif [[ ${EUID} -ne 0 ]]; then
+    id -u
+  else
+    die "SMB braucht --uid, wenn das Script aus einer Root-Shell kommt"
+  fi
+}
+
+default_gid() {
+  if [[ -n ${SUDO_GID:-} ]]; then
+    printf '%s' "$SUDO_GID"
+  elif [[ ${EUID} -ne 0 ]]; then
+    id -g
+  else
+    die "SMB braucht --gid, wenn das Script aus einer Root-Shell kommt"
+  fi
+}
+
+write_credentials() {
+  local path=$1 user=$2 pass=$3 domain=$4
+  local tmp dir
+  dir=$(dirname -- "$path")
+  mkdir -p -- "$dir"
+  if [[ $dir == "$CRED_DIR" ]]; then
+    chmod 700 "$dir"
+  fi
+  tmp=$(mktemp "$dir/.cred.XXXXXX")
+  {
+    printf 'username=%s\n' "$user"
+    printf 'password=%s\n' "$pass"
+    [[ -n $domain ]] && printf 'domain=%s\n' "$domain"
+  } > "$tmp"
+  chmod 600 "$tmp"
+  mv -f -- "$tmp" "$path"
+  chmod 600 "$path"
+}
+
+check_external_credentials() {
+  local path=$1
+  [[ $path == /* ]] || die "--credentials muss ein absoluter Pfad sein"
+  [[ -f $path ]] || die "Credentials-Datei fehlt: $path"
+  local mode owner
+  mode=$(stat -c '%a' "$path")
+  owner=$(stat -c '%u' "$path")
+  [[ $owner -eq 0 ]] || die "Credentials-Datei muss root gehoeren: $path"
+  [[ $mode == 600 || $mode == 400 ]] || die "Credentials-Datei muss Modus 600 haben: $path"
+}
+
+activate() {
+  local mnt=$1
+  local auto mount_unit
+  auto=$(systemd-escape --path --suffix=automount -- "$mnt")
+  mount_unit=$(systemd-escape --path --suffix=mount -- "$mnt")
+  systemctl daemon-reload
+  systemctl restart "$auto"
+  if ! timeout --foreground 40 ls -la -- "$mnt" >/dev/null; then
+    info "Zugriff auf $mnt fehlgeschlagen."
+    systemctl --no-pager --full status "$auto" "$mount_unit" || true
+    journalctl -u "$mount_unit" -n 40 --no-pager || true
+    return 1
+  fi
+  systemctl --no-pager --full status "$auto" || true
+  findmnt -n --mountpoint "$mnt" >/dev/null || die "$mnt ist nach dem Zugriff nicht gemountet"
+}
+
+write_test_as_user() {
+  local mnt=$1
+  local user=${SUDO_USER:-}
+  local testfile="$mnt/.netmount-write-test"
+  [[ -n $user && $user != root ]] || return 0
+  if sudo -u "$user" touch -- "$testfile"; then
+    sudo -u "$user" rm -f -- "$testfile"
+    info "Schreiben als $user: ok"
+  else
+    rm -f -- "$testfile" 2>/dev/null || true
+    info "Mount steht. Schreiben als $user fehlgeschlagen. Rechte auf dem Server pruefen."
+  fi
+}
+
+add_nfs() {
+  local src=$1 mnt=$2 access=$3 vers=$4 mount_timeout=$5 idle=$6 extra=$7 no_probe=$8
+  local created opts comment entry
+  command -v mount.nfs >/dev/null || die "mount.nfs fehlt. Installieren mit: sudo pacman -S --needed nfs-utils"
+  validate_nfs_source "$src"
+  normalize_mountpoint mnt
+  fstab_has_target "$mnt" && die "$mnt steht schon in $FSTAB"
+  [[ -n $vers ]] && validate_nfs_vers "$vers"
+  if [[ $no_probe -eq 1 && -z $vers ]]; then
+    die "--no-probe braucht --vers"
+  fi
+  created=$(prepare_mountpoint "$mnt")
+  if [[ $no_probe -eq 0 ]]; then
+    if ! vers=$(probe_nfs "$src" "$mnt" "$access" "$vers"); then
+      cleanup_failed_mountpoint "$mnt" "$created"
+      die "NFS-Mount hat mit keiner Version geklappt: $src"
+    fi
+  fi
+  opts=$(nfs_permanent_opts "$access" "$vers" "$mount_timeout" "$idle" "$extra")
+  comment=$(comment_for nfs "$src" "$mnt" -)
+  entry=$(entry_for "$src" "$mnt" nfs "$opts")
+  append_fstab "$comment" "$entry"
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    cleanup_failed_mountpoint "$mnt" "$created"
+    return 0
+  fi
+  activate "$mnt"
+  if [[ $access == rw ]]; then
+    write_test_as_user "$mnt"
+  fi
+  info "Fertig. $mnt wird beim Zugriff gemountet und bleibt bis umount oder Reboot aktiv."
+}
+
+add_smb() {
+  local src=$1 mnt=$2 access=$3 vers=$4 mount_timeout=$5 idle=$6 extra=$7 no_probe=$8
+  local user=$9 domain=${10} guest=${11} creds_in=${12} uid=${13} gid=${14} file_mode=${15} dir_mode=${16}
+  local supplied_pass=${SMB_TUI_PASSWORD:-}
+  local created opts comment entry creds own_creds=0 pass tmpcred_dir=""
+  command -v mount.cifs >/dev/null || die "mount.cifs fehlt. Installieren mit: sudo pacman -S --needed cifs-utils"
+  validate_smb_source "$src"
+  normalize_mountpoint mnt
+  fstab_has_target "$mnt" && die "$mnt steht schon in $FSTAB"
+  [[ -n $vers ]] && validate_smb_vers "$vers"
+  if [[ $no_probe -eq 1 && -z $vers ]]; then
+    die "--no-probe braucht --vers"
+  fi
+  [[ $uid =~ ^[0-9]+$ ]] || die "--uid muss eine Zahl sein"
+  [[ $gid =~ ^[0-9]+$ ]] || die "--gid muss eine Zahl sein"
+  validate_mode --file-mode "$file_mode"
+  validate_mode --dir-mode "$dir_mode"
+  if [[ $guest -eq 1 && -n $creds_in ]]; then
+    die "--guest und --credentials schliessen sich aus"
+  fi
+  if [[ $guest -eq 0 && -z $creds_in && -z $user ]]; then
+    die "SMB braucht --user, --guest oder --credentials"
+  fi
+  creds=${creds_in:--}
+  if [[ $guest -eq 0 && -n $creds_in ]]; then
+    check_external_credentials "$creds_in"
+    creds=$creds_in
+  elif [[ $guest -eq 0 ]]; then
+    if [[ -n $supplied_pass ]]; then
+      pass=$supplied_pass
+    elif [[ -t 0 ]]; then
+      read -r -s -p "SMB-Passwort fuer ${user}: " pass || die "Passwort-Eingabe abgebrochen"
+      printf '\n' >&2
+    else
+      die "kein Terminal fuer das SMB-Passwort. Nutze --credentials."
+    fi
+    [[ -n $pass ]] || die "leeres SMB-Passwort"
+    [[ $pass != *$'\n'* ]] || die "SMB-Passwort darf keinen Zeilenumbruch enthalten"
+    creds="${CRED_DIR}/$(systemd-escape --path -- "$mnt").cred"
+    if [[ ${DRY_RUN:-0} -eq 0 ]]; then
+      write_credentials "$creds" "$user" "$pass" "$domain"
+      own_creds=1
+    else
+      tmpcred_dir=$(mktemp -d)
+      creds_in="${tmpcred_dir}/cred"
+      write_credentials "$creds_in" "$user" "$pass" "$domain"
+    fi
+    pass=""
+    supplied_pass=""
+  fi
+  created=$(prepare_mountpoint "$mnt")
+  local probe_creds=$creds
+  [[ -n $tmpcred_dir ]] && probe_creds=$creds_in
+  if [[ $no_probe -eq 0 ]]; then
+    if ! vers=$(probe_smb "$src" "$mnt" "$access" "$vers" "$uid" "$gid" "$guest" "$probe_creds"); then
+      cleanup_failed_mountpoint "$mnt" "$created"
+      [[ $own_creds -eq 1 ]] && rm -f -- "$creds"
+      [[ -n $tmpcred_dir ]] && rm -rf -- "$tmpcred_dir"
+      die "SMB-Mount hat mit keiner Version geklappt: $src"
+    fi
+  fi
+  [[ -n $tmpcred_dir ]] && rm -rf -- "$tmpcred_dir"
+  opts=$(smb_permanent_opts "$access" "$vers" "$mount_timeout" "$idle" "$extra" "$uid" "$gid" "$file_mode" "$dir_mode" "$guest" "$creds")
+  comment=$(comment_for smb "$src" "$mnt" "$creds")
+  entry=$(entry_for "$src" "$mnt" cifs "$opts")
+  if ! append_fstab "$comment" "$entry"; then
+    cleanup_failed_mountpoint "$mnt" "$created"
+    [[ $own_creds -eq 1 ]] && rm -f -- "$creds"
+    return 1
+  fi
+  if [[ ${DRY_RUN:-0} -eq 1 ]]; then
+    cleanup_failed_mountpoint "$mnt" "$created"
+    return 0
+  fi
+  if ! activate "$mnt"; then
+    info "fstab-Eintrag steht. Automount hat beim ersten Zugriff nicht geklappt."
+    return 1
+  fi
+  if [[ $access == rw ]]; then
+    write_test_as_user "$mnt"
+  fi
+  info "Fertig. $mnt wird beim Zugriff gemountet und bleibt bis umount oder Reboot aktiv."
+}
+
+parse_add() {
+  [[ $# -ge 3 ]] || die "add braucht: nfs|smb QUELLE MOUNTPOINT"
+  local kind=$1 src=$2 mnt=$3
+  shift 3
+  DRY_RUN=0
+  local access=rw vers="" mount_timeout=30 idle="" extra="" no_probe=0
+  local smb_user="" smb_domain="" guest=0 creds_in="" uid="" gid="" file_mode=0664 dir_mode=0775
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --ro) access=ro ;;
+      --rw) access=rw ;;
+      --vers) need_value "$1" "$#"; vers=$2; shift ;;
+      --mount-timeout) need_value "$1" "$#"; mount_timeout=$2; shift ;;
+      --idle-timeout) need_value "$1" "$#"; idle=$2; shift ;;
+      --options) need_value "$1" "$#"; extra=$2; shift ;;
+      --no-probe) no_probe=1 ;;
+      --dry-run) DRY_RUN=1 ;;
+      --user) need_value "$1" "$#"; smb_user=$2; shift ;;
+      --domain) need_value "$1" "$#"; smb_domain=$2; shift ;;
+      --guest) guest=1 ;;
+      --credentials) need_value "$1" "$#"; creds_in=$2; shift ;;
+      --uid) need_value "$1" "$#"; uid=$2; shift ;;
+      --gid) need_value "$1" "$#"; gid=$2; shift ;;
+      --file-mode) need_value "$1" "$#"; file_mode=$2; shift ;;
+      --dir-mode) need_value "$1" "$#"; dir_mode=$2; shift ;;
+      -h|--help) usage; exit 0 ;;
+      *) die "unbekannte Option: $1" ;;
+    esac
+    shift
+  done
+  [[ $mount_timeout =~ ^[0-9]+$ ]] || die "--mount-timeout muss eine Zahl in Sekunden sein"
+  validate_idle "$idle"
+  [[ -z $extra ]] || validate_extra "$extra"
+  case $kind in
+    nfs)
+      [[ $guest -eq 0 && -z $smb_user && -z $creds_in && -z $uid && -z $gid ]] || die "SMB-Optionen gehoeren zu: netmount add smb"
+      add_nfs "$src" "$mnt" "$access" "$vers" "$mount_timeout" "$idle" "$extra" "$no_probe"
+      ;;
+    smb|cifs)
+      [[ -z $uid ]] && uid=$(default_uid)
+      [[ -z $gid ]] && gid=$(default_gid)
+      add_smb "$src" "$mnt" "$access" "$vers" "$mount_timeout" "$idle" "$extra" "$no_probe" \
+        "$smb_user" "$smb_domain" "$guest" "$creds_in" "$uid" "$gid" "$file_mode" "$dir_mode"
+      ;;
+    *) die "Typ muss nfs oder smb sein: $kind" ;;
+  esac
+}
+
+remove_mount() {
+  local mnt=$1 dry=$2
+  normalize_mountpoint mnt
+  local creds auto mount_unit
+  validate_removable_entry "$mnt"
+  creds=$REMOVAL_CREDS
+  DRY_RUN=$dry
+  if [[ $dry -eq 0 ]]; then
+    auto=$(systemd-escape --path --suffix=automount -- "$mnt")
+    mount_unit=$(systemd-escape --path --suffix=mount -- "$mnt")
+    systemctl stop "$auto" 2>/dev/null || true
+    if findmnt -n --mountpoint "$mnt" >/dev/null 2>&1; then
+      umount -- "$mnt" || umount -l -- "$mnt" || die "Aushaengen fehlgeschlagen: $mnt"
+    fi
+    systemctl stop "$mount_unit" 2>/dev/null || true
+  fi
+  drop_fstab_entry "$mnt"
+  if [[ $dry -eq 0 && $creds == "$CRED_DIR"/* ]]; then
+    rm -f -- "$creds"
+  fi
+  if [[ $dry -eq 0 ]]; then
+    systemctl daemon-reload
+    rmdir -- "$mnt" 2>/dev/null || true
+  fi
+  info "Entfernt: $mnt"
+}
+
+list_mounts() {
+  local found=0 line
+  while IFS= read -r line; do
+    [[ $line == "# netmount "* ]] || continue
+    found=1
+    printf '%s\n' "$line"
+  done < "$FSTAB"
+  [[ $found -eq 1 ]] || info "keine netmount-Eintraege in $FSTAB"
+  if command -v findmnt >/dev/null; then
+    info "Aktive Netzwerk-Mounts:"
+    findmnt -t nfs,nfs4,cifs,smb3 || true
+  fi
+}
+
+ensure_root() {
+  [[ ${EUID} -eq 0 ]] && return 0
+  local script
+  script=$(readlink -f -- "$0")
+  exec sudo -- "$script" "$@"
+}
+
+acquire_lock() {
+  command -v flock >/dev/null || die "flock fehlt; installiere util-linux"
+  mkdir -p -- "$(dirname -- "$LOCK_FILE")"
+  exec {NETMOUNT_LOCK_FD}>"$LOCK_FILE"
+  flock -n "$NETMOUNT_LOCK_FD" || die "eine andere netmount-Aenderung laeuft bereits"
+}
+
+tui_input() {
+  local title=$1 prompt=$2 initial=${3:-}
+  gum input --header "$title" --prompt "› " --placeholder "$prompt" --value "$initial" --width 68
+}
+
+tui_password() {
+  local title=$1 prompt=$2
+  gum input --header "$title" --prompt "› " --placeholder "$prompt" --password --width 68
+}
+
+tui_confirm() {
+  local title=$1 text=$2
+  gum style --border rounded --border-foreground "#00D787" --padding "1 2" --margin "1 0" --bold "$title"$'\n\n'"$text"
+  gum confirm --prompt.foreground "#00D787" --selected.background "#00D787" --affirmative "Einrichten" --negative "Abbrechen" "Konfiguration jetzt anwenden?"
+}
+
+tui_banner() {
+  gum style --border double --border-foreground "#00D787" --foreground "#FFFFFF" --padding "1 3" --margin "1 0" --bold $'netmount\nNetzwerk-Shares sicher einrichten'
+}
+
+tui_status() {
+  gum style --foreground "#6C7086" --faint "$1"
+}
+
+tui_add_nfs() {
+  local src mnt access=rw vers="" idle="" choice
+  tui_status "NFS-Share: Felder ausfuellen, dann wird die Verbindung getestet."
+  src=$(tui_input "NFS-Quelle" "Server und Export (z. B. nas:/volume1/daten):") || return 0
+  mnt=$(tui_input "NFS-Mountpoint" "Lokaler, leerer Mountpoint:") || return 0
+  choice=$(gum choose --header "Zugriff" --cursor.foreground "#00D787" --selected.foreground "#00D787" "Lesen und schreiben (rw)" "Nur lesen (ro)") || return 0
+  if [[ $choice == "Nur lesen (ro)" ]]; then
+    access=ro
+  fi
+  choice=$(gum choose --header "NFS-Version (automatisch testet 4.2, 4.1, 4 und 3)" --cursor.foreground "#00D787" --selected.foreground "#00D787" "Automatisch erkennen" "4.2" "4.1" "4" "3") || return 0
+  [[ $choice == "Automatisch erkennen" ]] || vers=$choice
+  idle=$(tui_input "Leerlauf-Timeout" "Optional, z. B. 10min. Leer lassen: verbunden bis umount/Reboot:" "") || return 0
+  tui_confirm "NFS einrichten" "Quelle: $src
+Mountpoint: $mnt
+Zugriff: $access
+Version: ${vers:-automatisch}
+Leerlauf-Timeout: ${idle:-keiner}
+
+Die Konfiguration wird nach dem Test in /etc/fstab gespeichert." || return 0
+  DRY_RUN=0
+  validate_idle "$idle"
+  tui_status "Pruefe NFS-Verbindung und richte Automount ein …"
+  add_nfs "$src" "$mnt" "$access" "$vers" 30 "$idle" "" 0
+}
+
+tui_add_smb() {
+  local src mnt auth user="" domain="" password confirm uid gid
+  tui_status "SMB-Share: Das Passwort wird nur in einer root-geschuetzten Credential-Datei gespeichert."
+  src=$(tui_input "SMB-Quelle" "Freigabe (z. B. //nas/backup):") || return 0
+  mnt=$(tui_input "SMB-Mountpoint" "Lokaler, leerer Mountpoint:") || return 0
+  auth=$(gum choose --header "SMB-Anmeldung" --cursor.foreground "#00D787" --selected.foreground "#00D787" "Benutzername und Passwort" "Gastzugang") || return 0
+  if [[ $auth == "Benutzername und Passwort" ]]; then
+    user=$(tui_input "SMB-Benutzer" "Benutzername:" "${SUDO_USER:-}") || return 0
+    domain=$(tui_input "SMB-Domain" "Optional; leer lassen, falls nicht benoetigt:" "") || return 0
+    password=$(tui_password "SMB-Passwort" "Passwort fuer $user:") || return 0
+    confirm=$(tui_password "SMB-Passwort bestaetigen" "Passwort erneut eingeben:") || return 0
+    [[ -n $password ]] || die "leeres SMB-Passwort"
+    [[ $password == "$confirm" ]] || die "SMB-Passwoerter stimmen nicht ueberein"
+    confirm=""
+  fi
+  tui_confirm "SMB einrichten" "Quelle: $src
+Mountpoint: $mnt
+Anmeldung: $([[ $auth == "Gastzugang" ]] && printf Gastzugang || printf 'Benutzer %s' "$user")
+
+Das Passwort wird nicht in der fstab gespeichert, sondern root-geschuetzt unter /etc/netmount/credentials." || return 0
+  DRY_RUN=0
+  uid=$(default_uid)
+  gid=$(default_gid)
+  tui_status "Pruefe SMB-Verbindung und richte Automount ein …"
+  if [[ $auth == "Gastzugang" ]]; then
+    add_smb "$src" "$mnt" rw "" 30 "" "" 0 "" "" 1 "" "$uid" "$gid" 0664 0775
+  else
+    SMB_TUI_PASSWORD=$password
+    add_smb "$src" "$mnt" rw "" 30 "" "" 0 "$user" "$domain" 0 "" "$uid" "$gid" 0664 0775
+    password=""
+    unset SMB_TUI_PASSWORD
+  fi
+}
+
+tui_main() {
+  command -v gum >/dev/null || die "die TUI braucht gum. Installieren mit: sudo pacman -S --needed gum"
+  local kind
+  tui_banner
+  kind=$(gum choose --header "Was moechtest du einrichten?" --cursor.foreground "#00D787" --selected.foreground "#00D787" "NFS-Share" "SMB/CIFS-Share") || return 0
+  case $kind in
+    "NFS-Share") tui_add_nfs ;;
+    "SMB/CIFS-Share") tui_add_smb ;;
+  esac
+}
+
+main() {
+  set -euo pipefail
+  [[ $# -ge 1 ]] || { usage; exit 1; }
+  local cmd=$1
+  shift
+  case $cmd in
+    -h|--help|help) usage; exit 0 ;;
+    list) list_mounts; exit 0 ;;
+    add|remove|tui)
+      ensure_root "$cmd" "$@"
+      acquire_lock
+      ;;
+    *) die "unbekannter Befehl: $cmd (add, remove, tui, list)" ;;
+  esac
+  case $cmd in
+    add) parse_add "$@" ;;
+    remove)
+      local dry=0
+      [[ ${1:-} != --dry-run ]] || { dry=1; shift; }
+      [[ $# -eq 1 ]] || die "remove braucht genau einen Mountpoint"
+      remove_mount "$1" "$dry"
+      ;;
+    tui)
+      [[ $# -eq 0 ]] || die "tui nimmt keine Argumente"
+      tui_main
+      ;;
+  esac
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi

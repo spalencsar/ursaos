@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Netzwerk-Laufwerke
+Name[en]=Network Drives
+Comment=NFS- und SMB-Freigaben verwalten (systemd-Automount)
+Comment[en]=Manage NFS and SMB shares (systemd automount)
+Exec=ursaos-netmount
+Icon=folder-remote
+Terminal=false
+Type=Application
+Categories=System;Network;Utility;
+Keywords=nfs;smb;cifs;nas;share;mount;netmount;netzwerk;laufwerk;freigabe;
+StartupWMClass=ursaos-netmount
