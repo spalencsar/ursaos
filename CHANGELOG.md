@@ -9,6 +9,20 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Fix `region` screenshot capture (`ursaos-desktop-hyprland 0.1.0-161`):**
+  passed `stdin=subprocess.DEVNULL` to `slurp -d` in `ursaos-screenshot`
+  so Quickshell's inherited stdin pipe never causes `slurp` to exit
+  prematurely in region-selection mode.
+- **Standalone `ursaos-screenshot` helper (`ursaos-desktop-hyprland 0.1.0-160`):**
+  moved capture logic out of inline `python3 -c` in `Screenshot.qml` into
+  `/usr/bin/ursaos-screenshot` (`grim` + `slurp` + `wl-copy` + `notify-send`),
+  explicitly resets `captureProc.command` before launching, and logs any
+  `stderr` output.
+- **Screenshot overlay fixes & `Print` binding (`ursaos-desktop-hyprland 0.1.0-159`):**
+  bound the `Print` (`Druck`) key in `hyprland.lua`, filtered window
+  capture candidates to the active workspace, surfaced `slurp`/`grim`
+  errors via `notify-send` instead of failing silently, and replaced the
+  legacy `omarchy-files` folder button with `ursaos-files`.
 - **Floating mode window sizing & cascading (`ursaos-desktop-hyprland 0.1.0-158`):**
   switching to `Floating` via `Super+M` or Settings now resizes oversized
   tiled windows down to at most `1160×740` (or `72%×74%` of the monitor's

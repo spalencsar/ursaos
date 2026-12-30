@@ -42,49 +42,23 @@ PanelWindow {
 
     Timer {
         id: captureDelay
-        interval: 220
+        interval: 260
         repeat: false
         onTriggered: {
-            if (!captureProc.running) captureProc.running = true;
+            captureProc.running = false;
+            captureProc.command = ["/usr/bin/ursaos-screenshot", win.pendingMode, win.targetAction];
+            captureProc.running = true;
         }
     }
 
     Process {
         id: captureProc
-        command: [
-            "python3", "-c",
-            "import datetime, json, os, subprocess, sys\n" +
-            "mode, action = sys.argv[1], sys.argv[2]\n" +
-            "d = os.path.expanduser('~/Bilder/Screenshots')\n" +
-            "os.makedirs(d, exist_ok=True)\n" +
-            "ts = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')\n" +
-            "out_path = os.path.join(d, f'ursaos-{ts}.png') if action in ('save', 'both') else '/tmp/ursaos-last-shot.png'\n" +
-            "geom = None\n" +
-            "if mode == 'region':\n" +
-            "    r = subprocess.run(['slurp', '-d'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)\n" +
-            "    if r.returncode != 0 or not r.stdout.strip():\n" +
-            "        print(json.dumps({'ok': False, 'cancelled': True})); sys.exit(0)\n" +
-            "    geom = r.stdout.strip()\n" +
-            "elif mode == 'window':\n" +
-            "    try:\n" +
-            "        raw = json.loads(subprocess.check_output(['hyprctl', 'clients', '-j'], stderr=subprocess.DEVNULL, text=True))\n" +
-            "        rects = [f\"{c['at'][0]},{c['at'][1]} {c['size'][0]}x{c['size'][1]}\" for c in raw if c.get('mapped') and not c.get('hidden')]\n" +
-            "        if rects:\n" +
-            "            r = subprocess.run(['slurp'], input='\\n'.join(rects) + '\\n', stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)\n" +
-            "            if r.returncode == 0 and r.stdout.strip(): geom = r.stdout.strip()\n" +
-            "            else: print(json.dumps({'ok': False, 'cancelled': True})); sys.exit(0)\n" +
-            "    except Exception: pass\n" +
-            "cmd = ['grim'] + (['-g', geom] if geom else []) + [out_path]\n" +
-            "res = subprocess.run(cmd, stderr=subprocess.DEVNULL)\n" +
-            "if res.returncode != 0:\n" +
-            "    print(json.dumps({'ok': False, 'cancelled': False})); sys.exit(0)\n" +
-            "if action in ('copy', 'both'):\n" +
-            "    subprocess.run(['sh', '-c', f'wl-copy --type image/png < \"{out_path}\"'], stderr=subprocess.DEVNULL)\n" +
-            "msg = 'In Zwischenablage kopiert' if action == 'copy' else (f'Gespeichert: {os.path.basename(out_path)}' if action == 'save' else f'Kopiert & gespeichert: {os.path.basename(out_path)}')\n" +
-            "subprocess.run(['notify-send', 'UrsaOS Screenshot', msg, '-i', out_path], stderr=subprocess.DEVNULL)\n" +
-            "print(json.dumps({'ok': True, 'path': out_path, 'note': msg}))\n",
-            win.pendingMode, win.targetAction
-        ]
+        command: ["/usr/bin/ursaos-screenshot", win.pendingMode, win.targetAction]
+        stderr: SplitParser {
+            onRead: function(line) {
+                console.warn("ursaos-screenshot stderr:", line);
+            }
+        }
         stdout: SplitParser {
             onRead: function(line) {
                 try {
@@ -309,7 +283,7 @@ PanelWindow {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     win.shellRoot.activePopup = "";
-                                    Quickshell.execDetached(["sh", "-c", "omarchy-files open \"$HOME/Bilder/Screenshots\""]);
+                                    Quickshell.execDetached(["sh", "-c", "ursaos-files \"$HOME/Bilder/Screenshots\""]);
                                 }
                             }
                         }
@@ -327,7 +301,7 @@ PanelWindow {
                     anchors.leftMargin: 18
                     anchors.rightMargin: 18
                     Text { text: "~/Bilder/Screenshots"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); Layout.fillWidth: true }
-                    Text { text: "Super+Shift+S"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                    Text { text: "Druck · Super+Shift+S"; color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                 }
             }
         }

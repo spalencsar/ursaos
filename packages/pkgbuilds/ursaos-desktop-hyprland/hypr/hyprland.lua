@@ -178,6 +178,7 @@ hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"),       
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"),                             { locked = true })
 
 -- Screenshot overlay (region / window / screen)
+hl.bind("Print",                  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleScreenshot"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleScreenshot"))
 
 ----------------------

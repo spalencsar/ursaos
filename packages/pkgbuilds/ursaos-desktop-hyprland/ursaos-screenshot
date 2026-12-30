@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Standalone screenshot helper for UrsaOS Taiga (grim + slurp + wl-copy).
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+
+def notify(msg: str, icon: str = "") -> None:
+    cmd = ["notify-send", "UrsaOS Screenshot", msg]
+    if icon and os.path.isfile(icon):
+        cmd.extend(["-i", icon])
+    subprocess.run(cmd, stderr=subprocess.DEVNULL, check=False)
+
+
+def main() -> None:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "region"
+    action = sys.argv[2] if len(sys.argv) > 2 else "both"
+
+    out_dir = os.path.expanduser("~/Bilder/Screenshots")
+    os.makedirs(out_dir, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    out_path = (
+        os.path.join(out_dir, f"ursaos-{ts}.png")
+        if action in ("save", "both")
+        else "/tmp/ursaos-last-shot.png"
+    )
+
+    geom = None
+    if mode == "region":
+        r = subprocess.run(["slurp", "-d"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if r.returncode != 0 or not r.stdout.strip():
+            err = (r.stderr or "").strip()
+            if err:
+                notify(f"Bereich-Fehler: {err}")
+            print(json.dumps({"ok": False, "cancelled": not bool(err), "error": err}), flush=True)
+            return
+        geom = r.stdout.strip()
+    elif mode == "window":
+        try:
+            ws = json.loads(
+                subprocess.check_output(["hyprctl", "activeworkspace", "-j"], stderr=subprocess.DEVNULL, text=True)
+            )
+            ws_id = ws.get("id")
+            raw = json.loads(
+                subprocess.check_output(["hyprctl", "clients", "-j"], stderr=subprocess.DEVNULL, text=True)
+            )
+            rects = [
+                f"{c['at'][0]},{c['at'][1]} {c['size'][0]}x{c['size'][1]}"
+                for c in raw
+                if c.get("mapped")
+                and not c.get("hidden")
+                and c.get("workspace", {}).get("id") == ws_id
+            ]
+            if not rects:
+                notify("Keine offenen Fenster auf diesem Arbeitsbereich.")
+                print(json.dumps({"ok": False, "cancelled": True}), flush=True)
+                return
+            r = subprocess.run(
+                ["slurp", "-d"],
+                input="\n".join(rects) + "\n",
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            if r.returncode != 0 or not r.stdout.strip():
+                err = (r.stderr or "").strip()
+                if err:
+                    notify(f"Fenster-Fehler: {err}")
+                print(json.dumps({"ok": False, "cancelled": not bool(err), "error": err}), flush=True)
+                return
+            geom = r.stdout.strip()
+        except Exception as exc:
+            notify(f"Fenster-Fehler: {exc}")
+            print(json.dumps({"ok": False, "error": str(exc)}), flush=True)
+            return
+
+    cmd = ["grim"] + (["-g", geom] if geom else []) + [out_path]
+    res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if res.returncode != 0:
+        err = (res.stderr or "grim fehlgeschlagen").strip()
+        notify(f"Fehler: {err}")
+        print(json.dumps({"ok": False, "cancelled": False, "error": err}), flush=True)
+        return
+
+    if action in ("copy", "both"):
+        with open(out_path, "rb") as fh:
+            subprocess.run(["wl-copy", "--type", "image/png"], stdin=fh, stderr=subprocess.DEVNULL, check=False)
+
+    if action == "copy":
+        msg = "In Zwischenablage kopiert"
+    elif action == "save":
+        msg = f"Gespeichert: {os.path.basename(out_path)}"
+    else:
+        msg = f"Kopiert & gespeichert: {os.path.basename(out_path)}"
+
+    notify(msg, out_path)
+    print(json.dumps({"ok": True, "path": out_path, "note": msg}), flush=True)
+
+
+if __name__ == "__main__":
+    main()
