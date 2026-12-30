@@ -105,6 +105,7 @@ FloatingWindow {
         { id: "appearance", label: "Erscheinungsbild", icon: "palette" },
         { id: "region", label: "Sprache & Zeit", icon: "clock" },
         { id: "apps", label: "Standard-Apps", icon: "grid" },
+        { id: "launcher", label: "Launcher", icon: "search" },
         { id: "notifs", label: "Benachrichtigungen", icon: "bell" },
         { id: "users", label: "Benutzer", icon: "user" },
         { id: "shortcuts", label: "Tastenkürzel", icon: "command" },
@@ -155,6 +156,7 @@ FloatingWindow {
         if (id === "appearance") return "Erscheinungsbild";
         if (id === "region") return "Sprache & Zeit";
         if (id === "apps") return "Standard-Apps";
+        if (id === "launcher") return "Launcher";
         if (id === "notifs") return "Benachrichtigungen";
         if (id === "shortcuts") return "Tastenkürzel";
         if (id === "system") return "System & Updates";
@@ -3181,6 +3183,143 @@ FloatingWindow {
                                                 win.tzName = tzChip.modelData;
                                                 win.runAction("pkexec timedatectl set-timezone " + tzChip.modelData, "Zeitzone: " + tzChip.modelData, "Zeitzone fehlgeschlagen", "network");
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // ==========================
+                        // PAGE: LAUNCHER
+                        // ==========================
+                        ColumnLayout {
+                            visible: win.activePage === "launcher"
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Text { text: "Websuche & Verhalten"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: lEngCol.implicitHeight + 24; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                ColumnLayout {
+                                    id: lEngCol; anchors.fill: parent; anchors.margins: 14; spacing: 10
+                                    Text { text: "Suchmaschine"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); font.weight: Font.Medium }
+                                    Flow {
+                                        Layout.fillWidth: true; spacing: 6
+                                        Repeater {
+                                            model: [
+                                                { id: "duckduckgo", label: "DuckDuckGo" },
+                                                { id: "startpage", label: "Startpage" },
+                                                { id: "google", label: "Google" },
+                                                { id: "brave", label: "Brave" },
+                                                { id: "kagi", label: "Kagi" },
+                                                { id: "wikipedia", label: "Wikipedia" }
+                                            ]
+                                            Rectangle {
+                                                id: sePill
+                                                required property var modelData
+                                                readonly property bool active: (win.shellRoot.launcherConfig.searchEngine || "duckduckgo") === modelData.id
+                                                implicitWidth: seLbl.implicitWidth + 20; implicitHeight: 28
+                                                width: implicitWidth; height: implicitHeight
+                                                radius: Theme.radiusSm
+                                                color: active ? Theme.accentSoft : Theme.bg
+                                                border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
+                                                Text { id: seLbl; anchors.centerIn: parent; text: sePill.modelData.label; color: sePill.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset) }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.saveLauncherConfig({ searchEngine: sePill.modelData.id }) }
+                                            }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "Websuche als Fallback anbieten"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
+                                        Rectangle {
+                                            readonly property bool on: win.shellRoot.launcherConfig.webFallback !== false
+                                            Layout.preferredWidth: 42; Layout.preferredHeight: 22; radius: 11
+                                            color: on ? Theme.accent : Theme.surfaceHover
+                                            border.color: on ? Theme.accent : Theme.border; border.width: 1
+                                            Rectangle { width: 16; height: 16; radius: 8; y: 3; x: parent.on ? 23 : 3; color: parent.on ? Theme.accentText : Theme.textMuted; Behavior on x { NumberAnimation { duration: 120 } } }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.saveLauncherConfig({ webFallback: !(win.shellRoot.launcherConfig.webFallback !== false) }) }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 8
+                                        Text { text: "Max. App-Treffer"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
+                                        Repeater {
+                                            model: [10, 20, 35]
+                                            Rectangle {
+                                                required property int modelData
+                                                readonly property bool active: Number(win.shellRoot.launcherConfig.maxResults || 20) === modelData
+                                                Layout.preferredWidth: 44; Layout.preferredHeight: 26; radius: Theme.radiusSm
+                                                color: active ? Theme.accentSoft : Theme.bg
+                                                border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
+                                                Text { anchors.centerIn: parent; text: String(parent.modelData); color: parent.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.saveLauncherConfig({ maxResults: parent.modelData }) }
+                                            }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; spacing: 8
+                                        Text { text: "Befehle im Start-Menü"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.fillWidth: true }
+                                        Repeater {
+                                            model: [4, 8, 12]
+                                            Rectangle {
+                                                required property int modelData
+                                                readonly property bool active: Number(win.shellRoot.launcherConfig.emptyCmdCount || 8) === modelData
+                                                Layout.preferredWidth: 44; Layout.preferredHeight: 26; radius: Theme.radiusSm
+                                                color: active ? Theme.accentSoft : Theme.bg
+                                                border.color: active ? Theme.accent : Theme.borderSubtle; border.width: 1
+                                                Text { anchors.centerIn: parent; text: String(parent.modelData); color: parent.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.saveLauncherConfig({ emptyCmdCount: parent.modelData }) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text { text: "Favoriten & Ausgeblendete"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.DemiBold }
+
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: lFiltCol.implicitHeight + 24; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                ColumnLayout {
+                                    id: lFiltCol; anchors.fill: parent; anchors.margins: 14; spacing: 8
+                                    Text { text: "Eigene Favoriten (kommagetrennt, z. B. chromium, kitty, dateien)"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                    Rectangle {
+                                        Layout.fillWidth: true; Layout.preferredHeight: 32; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
+                                        TextInput {
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: TextInput.AlignVCenter
+                                            color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            text: (win.shellRoot.launcherConfig.favorites || []).join(", ")
+                                            onEditingFinished: {
+                                                var arr = text.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+                                                win.shellRoot.saveLauncherConfig({ favorites: arr });
+                                            }
+                                        }
+                                    }
+                                    Text { text: "Ausgeblendete Apps (kommagetrennt, trotzdem per Suche findbar)"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                    Rectangle {
+                                        Layout.fillWidth: true; Layout.preferredHeight: 32; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
+                                        TextInput {
+                                            anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; verticalAlignment: TextInput.AlignVCenter
+                                            color: Theme.text; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            text: (win.shellRoot.launcherConfig.hidden || []).join(", ")
+                                            onEditingFinished: {
+                                                var arr = text.split(",").map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+                                                win.shellRoot.saveLauncherConfig({ hidden: arr });
+                                            }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true; Layout.topMargin: 4
+                                        Text {
+                                            text: "Tipp im Launcher:  > alle Befehle  ·  ? Websuche  ·  = Rechner"
+                                            color: Theme.textDim; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            Layout.fillWidth: true
+                                        }
+                                        Rectangle {
+                                            Layout.preferredHeight: 28; Layout.preferredWidth: clrHLbl.implicitWidth + 18; radius: Theme.radiusSm
+                                            color: Theme.bg; border.color: Theme.border; border.width: 1
+                                            Text { id: clrHLbl; anchors.centerIn: parent; text: "Verlauf leeren"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.shellRoot.clearLauncherHistory() }
                                         }
                                     }
                                 }

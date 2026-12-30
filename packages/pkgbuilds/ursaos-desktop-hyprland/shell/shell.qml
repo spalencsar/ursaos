@@ -23,6 +23,92 @@ ShellRoot {
     property string mullvadLocation: ""
     property bool opnsenseInstalled: false
     property string opnsenseState: "unconfigured"
+    // Shared Launcher config & frecency state (~/.config/ursaos/plugins/launcher/config.json)
+    property var launcherConfig: ({
+        searchEngine: "duckduckgo",
+        webFallback: true,
+        maxResults: 20,
+        emptyCmdCount: 8,
+        favorites: [],
+        hidden: []
+    })
+    property var launcherHistory: ({})
+
+    function loadLauncherState() {
+        if (!loadLauncherProc.running) loadLauncherProc.running = true;
+    }
+
+    function saveLauncherConfig(patch) {
+        var next = Object.assign({}, root.launcherConfig, patch || {});
+        root.launcherConfig = next;
+        Quickshell.execDetached([
+            "python3", "-c",
+            "import json, os, sys; p = os.path.expanduser('~/.config/ursaos/plugins/launcher/config.json'); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(json.dumps(json.loads(sys.argv[1]), indent=2) + '\\n')",
+            JSON.stringify(next)
+        ]);
+    }
+
+    function recordLauncherApp(appId) {
+        if (!appId) return;
+        var key = String(appId);
+        var next = Object.assign({}, root.launcherHistory);
+        var cur = next[key] || { count: 0, last: 0 };
+        next[key] = { count: Number(cur.count || 0) + 1, last: Math.floor(Date.now() / 1000) };
+        root.launcherHistory = next;
+        Quickshell.execDetached([
+            "python3", "-c",
+            "import json, os, sys; p = os.path.expanduser('~/.local/state/ursaos/launcher-history.json'); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(json.dumps(json.loads(sys.argv[1])) + '\\n')",
+            JSON.stringify(next)
+        ]);
+    }
+
+    function clearLauncherHistory() {
+        root.launcherHistory = ({});
+        Quickshell.execDetached([
+            "sh", "-c", "rm -f \"$HOME/.local/state/ursaos/launcher-history.json\""
+        ]);
+    }
+
+    Process {
+        id: loadLauncherProc
+        running: true
+        command: [
+            "python3", "-c",
+            "import json, os\n" +
+            "home = os.path.expanduser('~')\n" +
+            "cfg_p = home + '/.config/ursaos/plugins/launcher/config.json'\n" +
+            "hist_p = home + '/.local/state/ursaos/launcher-history.json'\n" +
+            "out = {'cfg': {}, 'hist': {}}\n" +
+            "try:\n" +
+            "    with open(cfg_p) as f: out['cfg'] = json.load(f)\n" +
+            "except Exception: pass\n" +
+            "try:\n" +
+            "    with open(hist_p) as f: out['hist'] = json.load(f)\n" +
+            "except Exception: pass\n" +
+            "print(json.dumps(out))\n"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var d = JSON.parse((this.text || "").trim() || "{}");
+                    if (d.cfg && typeof d.cfg === "object") {
+                        root.launcherConfig = Object.assign({
+                            searchEngine: "duckduckgo",
+                            webFallback: true,
+                            maxResults: 20,
+                            emptyCmdCount: 8,
+                            favorites: [],
+                            hidden: []
+                        }, d.cfg);
+                    }
+                    if (d.hist && typeof d.hist === "object") {
+                        root.launcherHistory = d.hist;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
     property int updatesCount: 0
     property var pendingUpdates: []
     property int updatesUrsaCount: 0
@@ -1007,6 +1093,8 @@ ShellRoot {
         function toggleAbout(): void { root.togglePopup("about"); }
         function toggleSettings(): void { root.togglePopup("settings"); }
         function cycleWindowMode(): void { root.cycleWindowMode(); }
+        function setWindowMode(mode: string): void { root.setWindowMode(mode); }
+        function setTheme(id: string): void { root.setTheme(id); }
         function toggleMonitor(): void { root.togglePopup("monitor"); }
         function toggleClipboard(): void { root.togglePopup("clipboard"); }
         function toggleUpdates(): void { root.packagesSource = "updates"; root.activePopup = ""; root.packagesOpen = true; }

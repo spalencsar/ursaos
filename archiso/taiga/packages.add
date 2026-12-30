@@ -4,6 +4,13 @@ ursaos-update
 ursaos-paru
 ursaos-desktop-hyprland
 ursaos-files
+ursaos-view
+ursaos-edit
+ursaos-archive
+ursaos-pdf
+ursaos-media
+ursaos-deskify
+ursaos-webapps
 ursaos-taiga-boot
 ursaos-taiga-installer
 gum
@@ -16,5 +23,6 @@ sddm
 fish
 quickshell
 hyprland
+chromium
 squashfs-tools
 parted

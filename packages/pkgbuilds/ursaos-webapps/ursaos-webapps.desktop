@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Web-Apps
+Name[en]=Web Apps
+Comment=Webseiten als Desktop-Apps verwalten (Deskify)
+Comment[en]=Manage websites as desktop apps (Deskify)
+Exec=ursaos-webapps
+Icon=applications-internet
+Terminal=false
+Type=Application
+Categories=Network;Utility;
+StartupWMClass=ursaos-webapps

@@ -1,0 +1,31 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-deskify
+pkgver=0.1.1alpha4
+pkgrel=1
+pkgdesc='Deskify — CLI/TUI web app generator backend for UrsaOS Taiga'
+arch=('x86_64')
+url='https://github.com/spalencsar/deskify'
+license=('MIT')
+depends=(glibc)
+optdepends=(
+  'chromium: default Chromium web app backend'
+  'google-chrome: alternative Chromium backend'
+  'brave-bin: alternative Chromium backend'
+)
+provides=('deskify')
+conflicts=('deskify' 'deskify-bin')
+source=()
+sha256sums=()
+
+package() {
+  local bin="${DESKIFY_BIN:-/home/sebastian/Projects/development/current/webapp/deskify/target/release/deskify}"
+  if [[ ! -x "${bin}" ]]; then
+    echo "error: deskify release binary not found at ${bin}" >&2
+    return 1
+  fi
+  install -Dm755 "${bin}" "${pkgdir}/usr/bin/deskify"
+  local lic="/home/sebastian/Projects/development/current/webapp/deskify/LICENSE"
+  if [[ -f "${lic}" ]]; then
+    install -Dm644 "${lic}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  fi
+}

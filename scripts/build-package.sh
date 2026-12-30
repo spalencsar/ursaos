@@ -25,6 +25,8 @@ ALL_PKGS=(
   ursaos-archive
   ursaos-pdf
   ursaos-media
+  ursaos-deskify
+  ursaos-webapps
   ursaos-opnsense
 )
 

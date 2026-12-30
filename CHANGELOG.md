@@ -9,6 +9,14 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`ursaos-deskify 0.1.1alpha4-1` + `ursaos-webapps 0.1.0-1` (Web-App Generator):**
+  packaged Deskify CLI/TUI (`ursaos-deskify`, provides `deskify`) and added a
+  thin native Taiga §3.14 2-column Quickshell `FloatingWindow` frontend
+  (`ursaos-webapps`). Reads `~/.local/share/deskify/apps/*.json` directly and
+  wraps `deskify build / update / remove / doctor` via stdin-JSON helper
+  (`webapps_helper.py`). Supports Chromium/Tauri backend toggle, isolated/shared
+  profile scope, dark mode, fullscreen, frameless mode, app launching, editing,
+  deletion, and live sync with `~/.config/ursaos/theme.json` + `hyprbars`.
 - **`ursaos-media 0.1.0-2` (Taiga media player):** lightweight `mpv`-based
   audio & video player (`ursaos-media` + `ursaos-media.desktop` for
   `video/*`/`audio/*`). Reads live palette & font from
@@ -58,6 +66,35 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Changed
 
+- **Launcher upgrade & icon theme fix (`ursaos-desktop-hyprland 0.1.0-149..152`):**
+  - Added `QS_ICON_THEME=Papirus-Dark` and `QT_ICON_THEME=Papirus-Dark` to
+    `hypr/hyprland.lua` so every `.desktop` app renders real Papirus-Dark icons
+    on normal logins instead of falling back to 1-letter monograms.
+  - Added configurable launcher state (`~/.config/ursaos/plugins/launcher/config.json`:
+    search engine, web fallback toggle, `maxResults`, `emptyCmdCount`, custom
+    `favorites` & `hidden`) and frecency history
+    (`~/.local/state/ursaos/launcher-history.json`).
+  - Added lightweight subsequence fuzzy matching, `Keywords=` / `id` search,
+    quick prefixes (`>` commands, `?` web search, `=` calculator, `~`/`/` file
+    browsing, `cb` clipboard history search via `cliphist`), and 10 new
+    commands (window modes, theme switches, screensaver, suspend, Web-Apps).
+  - Added **`Strg+K` action menu** (pin/unpin favorite, hide from default list,
+    copy name/ID/path/command via `wl-copy`), hid noisy default entries
+    (`software token`, `mpv media player`, `timeshift`), promoted `chromium` in
+    default suggestions, fixed row alignment for apps without subtitles (e.g.
+    `Threads`, `lftp`), fixed right-aligned tag column width (`66px`), and
+    fixed a `MouseArea` layout-anchor warning in the footer.
+  - Added `Einstellungen → Launcher` settings page (`Settings.qml`).
+  - Removed redundant `timeshift` from future Taiga ISOs via
+    `archiso/taiga/packages.remove` (Taiga uses Snapper + `snap-pac` + Limine).
+- **`ursaos-webapps 0.1.0-10`:** added Browser/OS User-Agent presets,
+  `TogglePill` sizing fix inside `Flow`, Chromium availability check +
+  one-click install banner, `.desktop` `Exec=` launcher support, delete
+  confirmation modal, hover tooltips, optional window width/height fields, and
+  structured System-Check (`deskify doctor`) cards with German fix hints.
+  Added `chromium`, `ursaos-view`, `ursaos-edit`, `ursaos-archive`,
+  `ursaos-pdf`, `ursaos-media`, `ursaos-deskify`, and `ursaos-webapps` to
+  `archiso/taiga/packages.add` so future USB ISOs include them out of the box.
 - **Fresh-install polish (`ursaos-taiga-installer 0.3.6-2`, `ursaos-base 0.1.1-32`, `ursaos-desktop-hyprland 0.1.0-147`):**
   - Remove live-ISO `/etc/motd` („UrsaOS Taiga Installer“) during target cleanup so installed systems no longer show the installer banner on SSH/console login.
   - Rebuild `ursaos-base` (`0.1.1-32`) so `/etc/skel/.config/fish/config.fish` drops the `fastfetch` autostart (source was already updated, repo package was stale).

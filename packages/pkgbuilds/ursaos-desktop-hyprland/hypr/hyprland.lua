@@ -27,6 +27,8 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
+hl.env("QS_ICON_THEME", "Papirus-Dark")
+hl.env("QT_ICON_THEME", "Papirus-Dark")
 
 -------------------
 ---- AUTOSTART ----
