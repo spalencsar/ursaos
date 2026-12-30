@@ -9,6 +9,23 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`PolkitDialog.qml` polish (`ursaos-desktop-hyprland 0.1.0-163`) & `ursaos-pinentry 0.1.0-2`:**
+  fixed word-wrapping (`Text.WordWrap` instead of `WrapAnywhere`), width
+  (`500px`), and German `Passwort` prompt translation in `PolkitDialog.qml`;
+  converted `ursaos-pinentry` to a centered `PanelWindow` overlay (never
+  tiled full-screen) and fixed UTF-8 umlaut decoding in `assuan_unescape()`.
+- **`PolkitDialog.qml` (`ursaos-desktop-hyprland 0.1.0-162`):**
+  replaced `hyprpolkitagent` with a native Quickshell
+  `Quickshell.Services.Polkit` §3.14 authentication dialog matching
+  `ursaos-pinentry` (German labels, wrapped full message, collapsible
+  `actionId` details, `Theme.accent` focus ring, password visibility
+  toggle, and live palette/font sync).
+- **`ursaos-pinentry 0.1.0-1` (Taiga §3.14 GPG password dialog):**
+  new Assuan `pinentry` backend + pure-QML Quickshell dialog
+  (`/usr/bin/ursaos-pinentry`) matching the live Taiga palette, fonts,
+  radii, and password visibility toggle (`0600` temp file exchange, never
+  passing passphrases via argv/env). Registered in `scripts/build-package.sh`
+  and `scripts/publish-repo.sh`.
 - **Fix `region` screenshot capture (`ursaos-desktop-hyprland 0.1.0-161`):**
   passed `stdin=subprocess.DEVNULL` to `slurp -d` in `ursaos-screenshot`
   so Quickshell's inherited stdin pipe never causes `slurp` to exit

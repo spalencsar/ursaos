@@ -35,7 +35,7 @@ hl.env("QT_ICON_THEME", "Papirus-Dark")
 -------------------
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Polkit authentication is handled natively by Quickshell PolkitDialog.qml
     hl.exec_cmd("wl-paste --type text --watch cliphist store")
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("sh -c 'if [ ! -f \"$HOME/.local/state/ursaos/taiga-terminal.done\" ]; then /usr/bin/ursaos-apply-taiga-terminal && mkdir -p \"$HOME/.local/state/ursaos\" && touch \"$HOME/.local/state/ursaos/taiga-terminal.done\"; fi'")

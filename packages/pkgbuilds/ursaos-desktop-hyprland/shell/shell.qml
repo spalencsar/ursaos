@@ -1636,6 +1636,10 @@ ShellRoot {
         shellRoot: root
     }
 
+    PolkitDialog {
+        shellRoot: root
+    }
+
     Variants {
         model: Quickshell.screens
 

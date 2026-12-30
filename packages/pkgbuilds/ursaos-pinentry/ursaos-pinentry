@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Assuan pinentry backend launching the UrsaOS Taiga §3.14 Quickshell dialog.
+# Passwords are exchanged exclusively via a 0600 temporary file (never argv/env).
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+
+
+def assuan_unescape(s: str) -> str:
+    out = bytearray()
+    i = 0
+    while i < len(s):
+        if s[i] == "%" and i + 2 < len(s) and all(c in "0123456789abcdefABCDEF" for c in s[i + 1 : i + 3]):
+            out.append(int(s[i + 1 : i + 3], 16))
+            i += 3
+        else:
+            out.extend(s[i].encode("utf-8"))
+            i += 1
+    return out.decode("utf-8", errors="replace")
+
+
+def assuan_escape(s: str) -> str:
+    return urllib.parse.quote(s, safe="")
+
+
+def write_line(line: str) -> None:
+    sys.stdout.write(line + "\n")
+    sys.stdout.flush()
+
+
+def clean_label(s: str) -> str:
+    # Remove Qt/GTK mnemonic underscores like "_OK" -> "OK"
+    return (s or "").replace("_", "").strip()
+
+
+def run_taiga_dialog(mode: str, state: dict) -> tuple[bool, str]:
+    req_fd, req_path = tempfile.mkstemp(prefix="ursaos-pinentry-req-", suffix=".json")
+    res_fd, res_path = tempfile.mkstemp(prefix="ursaos-pinentry-res-", suffix=".json")
+    os.close(res_fd)
+    try:
+        os.chmod(req_path, 0o600)
+        os.chmod(res_path, 0o600)
+        payload = {
+            "mode": mode,
+            "title": state.get("title") or "OpenPGP-Schlüssel entsperren",
+            "desc": state.get("desc") or "",
+            "prompt": clean_label(state.get("prompt") or "Passwort:").rstrip(":"),
+            "error": state.get("error") or "",
+            "ok": clean_label(state.get("ok") or "OK"),
+            "cancel": clean_label(state.get("cancel") or "Abbrechen"),
+            "resultFile": res_path,
+        }
+        with os.fdopen(req_fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f)
+
+        env = os.environ.copy()
+        env["URSAOS_PINENTRY_REQ"] = req_path
+        env.setdefault("QS_ICON_THEME", "Papirus-Dark")
+        env.setdefault("QT_ICON_THEME", "Papirus-Dark")
+
+        if not env.get("WAYLAND_DISPLAY"):
+            uid = os.getuid()
+            rt = env.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}"
+            for cand in ("wayland-1", "wayland-0"):
+                if os.path.exists(os.path.join(rt, cand)):
+                    env["XDG_RUNTIME_DIR"] = rt
+                    env["WAYLAND_DISPLAY"] = cand
+                    break
+
+        if not env.get("WAYLAND_DISPLAY"):
+            return False, ""
+
+        subprocess.run(
+            ["quickshell", "-p", "/usr/share/ursaos/pinentry"],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+
+        if not os.path.isfile(res_path) or os.path.getsize(res_path) == 0:
+            return False, ""
+        with open(res_path, "r", encoding="utf-8") as f:
+            res = json.load(f)
+        if not res.get("ok"):
+            return False, ""
+        return True, str(res.get("value") or "")
+    except Exception:
+        return False, ""
+    finally:
+        for p in (req_path, res_path):
+            try:
+                if os.path.exists(p):
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write("")
+                    os.unlink(p)
+            except OSError:
+                pass
+
+
+def main() -> None:
+    state: dict = {
+        "title": "",
+        "desc": "",
+        "prompt": "Passwort:",
+        "error": "",
+        "ok": "OK",
+        "cancel": "Abbrechen",
+    }
+
+    write_line("OK Pleased to meet you (ursaos-pinentry)")
+
+    for raw in sys.stdin:
+        line = raw.rstrip("\r\n")
+        if not line:
+            continue
+        parts = line.split(" ", 1)
+        cmd = parts[0].upper()
+        arg = parts[1] if len(parts) > 1 else ""
+
+        if cmd == "BYE":
+            write_line("OK closing connection")
+            break
+        elif cmd == "NOP":
+            write_line("OK")
+        elif cmd == "RESET":
+            state = {
+                "title": "",
+                "desc": "",
+                "prompt": "Passwort:",
+                "error": "",
+                "ok": "OK",
+                "cancel": "Abbrechen",
+            }
+            write_line("OK")
+        elif cmd == "OPTION":
+            write_line("OK")
+        elif cmd == "GETINFO":
+            sub = arg.strip().lower()
+            if sub == "pid":
+                write_line(f"D {os.getpid()}")
+            elif sub == "version":
+                write_line("D 0.1.0")
+            elif sub == "flavor":
+                write_line("D ursaos-taiga")
+            write_line("OK")
+        elif cmd == "SETTITLE":
+            state["title"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd == "SETDESC":
+            state["desc"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd == "SETPROMPT":
+            state["prompt"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd == "SETERROR":
+            state["error"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd == "SETOK":
+            state["ok"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd == "SETCANCEL":
+            state["cancel"] = assuan_unescape(arg)
+            write_line("OK")
+        elif cmd in ("SETNOTOK", "SETQUALITYBAR", "SETQUALITYBAR_TT", "SETTIMEOUT", "SETREPEAT", "SETREPEATERROR", "SETREPEATOK", "SETKEYINFO", "SETGENPIN", "SETGENPIN_TT"):
+            write_line("OK")
+        elif cmd == "GETPIN":
+            ok, val = run_taiga_dialog("getpin", state)
+            state["error"] = ""
+            if ok:
+                if val:
+                    write_line(f"D {assuan_escape(val)}")
+                write_line("OK")
+            else:
+                write_line("ERR 83886179 Operation cancelled <ursaos-pinentry>")
+        elif cmd == "CONFIRM":
+            ok, _ = run_taiga_dialog("confirm", state)
+            state["error"] = ""
+            if ok:
+                write_line("OK")
+            else:
+                write_line("ERR 83886179 Operation cancelled <ursaos-pinentry>")
+        elif cmd == "MESSAGE":
+            run_taiga_dialog("message", state)
+            state["error"] = ""
+            write_line("OK")
+        else:
+            write_line("OK")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,26 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-pinentry
+pkgver=0.1.0
+pkgrel=4
+pkgdesc='UrsaOS Taiga §3.14 GPG pinentry dialog (pure QML / Quickshell)'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  quickshell
+  python
+  inter-font
+  ttf-fira-code
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-pinentry" \
+    "${pkgdir}/usr/bin/ursaos-pinentry"
+
+  install -d "${pkgdir}/usr/share/ursaos/pinentry"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/pinentry/"
+  find "${pkgdir}/usr/share/ursaos/pinentry" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/pinentry" -type f -exec chmod 644 {} +
+}

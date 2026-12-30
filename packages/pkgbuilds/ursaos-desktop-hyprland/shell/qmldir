@@ -23,5 +23,6 @@ Switcher 1.0 Switcher.qml
 Osd 1.0 Osd.qml
 Notifications 1.0 Notifications.qml
 PowerMenu 1.0 PowerMenu.qml
+PolkitDialog 1.0 PolkitDialog.qml
 LockScreen 1.0 LockScreen.qml
 Screensaver 1.0 Screensaver.qml

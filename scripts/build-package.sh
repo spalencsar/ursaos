@@ -28,6 +28,7 @@ ALL_PKGS=(
   ursaos-deskify
   ursaos-webapps
   ursaos-netmount
+  ursaos-pinentry
   ursaos-opnsense
 )
 
