@@ -9,6 +9,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Prevent spurious `shell.qml not found` reload popup on updates (`ursaos-desktop-hyprland 0.1.0-165`):**
+  set `Quickshell.watchFiles = false` on `ShellRoot` so `pacman` replacing
+  `/usr/share/ursaos/shell/shell.qml` during upgrades no longer triggers a
+  transient failed hot-reload dialog.
+- **`noto-fonts-emoji` included in `archiso/taiga/packages.add`:**
+  added emoji font support so Brave/Chromium and desktop apps render emojis
+  out of the box.
 - **`gnome-keyring` included by default (`ursaos-desktop-hyprland 0.1.0-164`):**
   added `gnome-keyring` to `depends` and `archiso/taiga/packages.add` so
   browsers (Brave/Chromium) and desktop apps can store and decrypt cookies,

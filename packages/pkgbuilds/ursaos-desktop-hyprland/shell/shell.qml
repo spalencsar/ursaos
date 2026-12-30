@@ -8,6 +8,7 @@ import "."
 
 ShellRoot {
     id: root
+    Component.onCompleted: Quickshell.watchFiles = false
 
     // Shared popup state: "" | "clock" | "control" | "launcher" | "power" | "about" | "weather"
     // Standalone FloatingWindow apps (tileable/movable via Hyprland)
