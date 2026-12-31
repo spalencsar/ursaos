@@ -1,0 +1,23 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-keepwell
+pkgver=0.1.0
+pkgrel=4
+pkgdesc='UrsaOS Taiga security, privacy and system-care dashboard (optional)'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  python
+  quickshell
+  ursaos-desktop-hyprland
+)
+source=()
+sha256sums=()
+
+package() {
+  install -d "${pkgdir}/usr/share/ursaos/keepwell"
+  install -Dm755 "${startdir}/keepwell-ctl.py" \
+    "${pkgdir}/usr/share/ursaos/keepwell/keepwell-ctl.py"
+  install -Dm644 "${startdir}/KeepwellPopup.qml" \
+    "${pkgdir}/usr/share/ursaos/keepwell/KeepwellPopup.qml"
+}

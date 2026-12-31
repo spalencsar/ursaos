@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=179
+pkgrel=185
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -23,6 +23,7 @@ depends=(
   tesseract-data-eng
   zbar
   wf-recorder
+  qrencode
   brightnessctl
   ddcutil
   hyprsunset
@@ -62,6 +63,10 @@ package() {
     "${pkgdir}/usr/bin/ursaos-nightlight"
   install -Dm755 "${startdir}/ursaos-clamshell" \
     "${pkgdir}/usr/bin/ursaos-clamshell"
+  install -Dm755 "${startdir}/ursaos-monitor-watch" \
+    "${pkgdir}/usr/bin/ursaos-monitor-watch"
+  install -Dm755 "${startdir}/ursaos-hibernation" \
+    "${pkgdir}/usr/bin/ursaos-hibernation"
   install -Dm644 "${startdir}/modules-load/i2c-dev.conf" \
     "${pkgdir}/usr/lib/modules-load.d/i2c-dev.conf"
   install -Dm755 "${startdir}/ursaos-screenshot" \

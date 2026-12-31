@@ -29,6 +29,7 @@ PACKAGES=(
   ursaos-netmount
   ursaos-pinentry
   ursaos-opnsense
+  ursaos-keepwell
 )
 
 die() { echo "error: $*" >&2; exit 1; }

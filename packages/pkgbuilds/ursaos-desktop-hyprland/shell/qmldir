@@ -19,6 +19,7 @@ NetworkPopup 1.0 NetworkPopup.qml
 MullvadPopup 1.0 MullvadPopup.qml
 ControlCenter 1.0 ControlCenter.qml
 Launcher 1.0 Launcher.qml
+KeybindingsPopup 1.0 KeybindingsPopup.qml
 Switcher 1.0 Switcher.qml
 Osd 1.0 Osd.qml
 Notifications 1.0 Notifications.qml

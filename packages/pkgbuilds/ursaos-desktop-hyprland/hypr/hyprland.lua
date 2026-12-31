@@ -40,6 +40,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type image --watch cliphist store")
     hl.exec_cmd("sh -c 'if [ ! -f \"$HOME/.local/state/ursaos/taiga-terminal.done\" ]; then /usr/bin/ursaos-apply-taiga-terminal && mkdir -p \"$HOME/.local/state/ursaos\" && touch \"$HOME/.local/state/ursaos/taiga-terminal.done\"; fi'")
     hl.exec_cmd("quickshell -p /usr/share/ursaos/shell")
+    hl.exec_cmd("/usr/bin/ursaos-monitor-watch")
 end)
 
 -----------------------
@@ -126,6 +127,7 @@ local mainMod = "SUPER"
 
 -- Core apps & window control
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleLauncher"))
+hl.bind(mainMod .. " + slash",  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleKeybindings"))
 hl.bind(mainMod .. " + Tab",    hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos switcherNext"))
 hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos switcherPrev"))
 hl.bind(mainMod .. " + comma",  hl.dsp.exec_cmd("quickshell ipc -p /usr/share/ursaos/shell call ursaos toggleSettings"))

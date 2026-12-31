@@ -24,6 +24,8 @@ ShellRoot {
     property string mullvadLocation: ""
     property bool opnsenseInstalled: false
     property string opnsenseState: "unconfigured"
+    property bool keepwellInstalled: false
+    property string keepwellState: "ok"
     // Shared Launcher config & frecency state (~/.config/ursaos/plugins/launcher/config.json)
     property var launcherConfig: ({
         searchEngine: "duckduckgo",
@@ -1165,6 +1167,8 @@ ShellRoot {
         function toggleWeather(): void { root.togglePopup("weather"); }
         function toggleMullvad(): void { root.togglePopup("mullvad"); }
         function toggleOpnsense(): void { if (root.opnsenseInstalled) root.togglePopup("opnsense"); }
+        function toggleKeepwell(): void { if (root.keepwellInstalled) root.togglePopup("keepwell"); }
+        function toggleKeybindings(): void { root.togglePopup("keybindings"); }
         function togglePower(): void { root.togglePopup("power"); }
         function lock(): void { root.activePopup = ""; root.locked = true; }
         function showScreensaver(): void { root.previewScreensaver(); }
@@ -1231,7 +1235,41 @@ ShellRoot {
     property int nightlightTemp: 4000
     property bool recordingActive: false
     property int recordingElapsed: 0
+    property var workspaceModes: ({})
     property string powerProfile: "balanced"
+
+    function workspaceMode(wsId) {
+        var m = root.workspaceModes && root.workspaceModes[String(wsId)];
+        return (m === "floating" || m === "scrolling" || m === "tiling") ? m : "tiling";
+    }
+
+    function cycleWorkspaceMode(wsId) {
+        var cur = root.workspaceMode(wsId);
+        var next = (cur === "tiling") ? "scrolling" : (cur === "scrolling" ? "floating" : "tiling");
+        var copy = Object.assign({}, root.workspaceModes || {});
+        copy[String(wsId)] = next;
+        root.workspaceModes = copy;
+        var label = next === "floating" ? "Floating" : (next === "scrolling" ? "Scrolling" : "Tiling");
+        root.triggerOsd("mode", "Workspace " + wsId + ": " + label, 100, false);
+        root.runCmd("python3 -c \"import json,os,subprocess; sp=os.path.expanduser('~/.config/ursaos/hypr-settings.json'); os.makedirs(os.path.dirname(sp), exist_ok=True); st=json.load(open(sp)) if os.path.isfile(sp) else {}; wsm=st.setdefault('workspaceModes',{}); wsm['" + wsId + "']='" + next + "'; json.dump(st, open(sp,'w'), indent=2); " +
+            "cs=json.loads(subprocess.check_output(['hyprctl','clients','-j'], text=True)); " +
+            "kf={'Über UrsaOS','Taschenrechner'}; " +
+            "[subprocess.run(['hyprctl','dispatch','hl.dsp.window.float({ action = \\\"toggle\\\", window = \\\"address:' + c['address'] + '\\\" })']) for c in cs if c.get('workspace',{}).get('id')==" + wsId + " and c.get('title','') not in kf and bool(c.get('floating'))!=(" + (next === "floating" ? "True" : "False") + ")]\"");
+    }
+
+    Process {
+        id: wsModesLoadProc
+        running: true
+        command: ["python3", "-c", "import json,os; p=os.path.expanduser('~/.config/ursaos/hypr-settings.json'); st=json.load(open(p)) if os.path.isfile(p) else {}; print(json.dumps(st.get('workspaceModes') or {}))"]
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var obj = JSON.parse(line);
+                    if (obj && typeof obj === "object") root.workspaceModes = obj;
+                } catch (e) {}
+            }
+        }
+    }
     property int batteryPercent: -1
     property bool batteryCharging: false
     property bool dndEnabled: false
@@ -1315,6 +1353,7 @@ ShellRoot {
             "echo MVSTATE=$(mullvad status 2>/dev/null | awk 'BEGIN{IGNORECASE=1} /disconnected/{print \"disconnected\"; exit} /disconnecting/{print \"disconnecting\"; exit} /connecting/{print \"connecting\"; exit} /connected/{print \"connected\"; exit} /blocked/{print \"blocked\"; exit} {print \"unknown\"; exit}');" +
             "else echo MULLVAD=no; echo MVSTATE=missing; fi;" +
             "if [ -f /usr/share/ursaos/opnsense/OpnsensePopup.qml ]; then echo OPNSENSE=yes; else echo OPNSENSE=no; fi;" +
+            "if [ -f /usr/share/ursaos/keepwell/KeepwellPopup.qml ]; then echo KEEPWELL=yes; else echo KEEPWELL=no; fi;" +
             "if [ -f /usr/lib/libhyprbars.so ]; then echo HYPRBARS=yes; else echo HYPRBARS=no; fi;"
         ]
         stdout: SplitParser {
@@ -1401,6 +1440,8 @@ ShellRoot {
                     root.mullvadConnected = (mvs === "connected");
                 } else if (s.indexOf("OPNSENSE=") === 0) {
                     root.opnsenseInstalled = (s.substring(9) === "yes");
+                } else if (s.indexOf("KEEPWELL=") === 0) {
+                    root.keepwellInstalled = (s.substring(9) === "yes");
                 } else if (s.indexOf("HYPRBARS=") === 0) {
                     root.hyprbarsInstalled = (s.substring(9) === "yes");
                 }
@@ -1725,6 +1766,35 @@ ShellRoot {
                     });
                 }
             }
+        }
+    }
+
+    // Optional package hook: ursaos-keepwell (not installed by default)
+    Variants {
+        model: root.keepwellInstalled ? Quickshell.screens : []
+
+        Loader {
+            id: keepwellLoader
+            required property var modelData
+            active: root.keepwellInstalled
+            Component.onCompleted: {
+                if (active) {
+                    setSource("file:///usr/share/ursaos/keepwell/KeepwellPopup.qml", {
+                        screen: keepwellLoader.modelData,
+                        shellRoot: root
+                    });
+                }
+            }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        KeybindingsPopup {
+            required property var modelData
+            screen: modelData
+            shellRoot: root
         }
     }
 

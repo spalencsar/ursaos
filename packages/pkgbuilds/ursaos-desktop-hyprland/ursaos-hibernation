@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Safe Btrfs/LUKS2 hibernation helper for UrsaOS Taiga (Limine).
+
+Commands:
+  status | available   Print JSON status (read-only)
+  setup                Create Btrfs swapfile & print Limine resume parameters
+  remove               Disable and remove /swap/swapfile cleanly
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SWAP_DIR = Path("/swap")
+SWAP_FILE = SWAP_DIR / "swapfile"
+FSTAB = Path("/etc/fstab")
+
+
+def run(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, "", str(exc)
+
+
+def mem_gib() -> int:
+    try:
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if line.startswith("MemTotal:"):
+                kb = int(line.split()[1])
+                return max(2, int(math.ceil(kb / (1024 * 1024))))
+    except (OSError, ValueError):
+        pass
+    return 4
+
+
+def root_fs() -> str:
+    _, out, _ = run(["findmnt", "-n", "-o", "FSTYPE", "/"])
+    return out.strip()
+
+
+def free_gib() -> int:
+    st = os.statvfs("/")
+    return int((st.f_bavail * st.f_frsize) / (1024 ** 3))
+
+
+def cmdline_has_resume() -> bool:
+    try:
+        txt = Path("/proc/cmdline").read_text(encoding="utf-8")
+        return "resume=" in txt
+    except OSError:
+        return False
+
+
+def get_status() -> dict:
+    fs = root_fs()
+    ram = mem_gib()
+    free = free_gib()
+    swap_exists = SWAP_FILE.is_file()
+    has_resume = cmdline_has_resume()
+    reason = ""
+    avail = True
+    if fs != "btrfs":
+        avail = False
+        reason = f"Root-Dateisystem ist {fs or 'unbekannt'} (Btrfs erforderlich)."
+    elif not shutil.which("btrfs"):
+        avail = False
+        reason = "btrfs-progs fehlt."
+    elif not swap_exists and free < ram + 2:
+        avail = False
+        reason = f"Zu wenig Speicherplatz ({free} GiB frei, benötigt ≥ {ram + 2} GiB)."
+    return {
+        "ok": True,
+        "available": avail,
+        "enabled": swap_exists and has_resume,
+        "swapfile": str(SWAP_FILE) if swap_exists else "",
+        "resumeInCmdline": has_resume,
+        "rootFs": fs,
+        "memGib": ram,
+        "freeGib": free,
+        "reason": reason,
+    }
+
+
+def cmd_setup() -> int:
+    if os.geteuid() != 0:
+        print("Bitte mit sudo ausführen: sudo ursaos-hibernation setup", file=sys.stderr)
+        return 1
+    st = get_status()
+    if not st["available"]:
+        print(f"Hibernation nicht verfügbar: {st['reason']}", file=sys.stderr)
+        return 1
+
+    ram = st["memGib"]
+    if not SWAP_FILE.is_file():
+        SWAP_DIR.mkdir(parents=True, exist_ok=True)
+        code, out, err = run(["btrfs", "filesystem", "mkswapfile", "--size", f"{ram}G", str(SWAP_FILE)], timeout=120)
+        if code != 0:
+            print(f"mkswapfile fehlgeschlagen: {err or out}", file=sys.stderr)
+            return 1
+    run(["swapon", str(SWAP_FILE)])
+
+    fstab_line = f"{SWAP_FILE} none swap defaults,pri=0 0 0"
+    if FSTAB.is_file():
+        txt = FSTAB.read_text(encoding="utf-8")
+        if str(SWAP_FILE) not in txt:
+            with FSTAB.open("a", encoding="utf-8") as fh:
+                fh.write(f"\n{fstab_line}\n")
+
+    _, offset_out, _ = run(["btrfs", "inspect-internal", "map-swapfile", "-r", str(SWAP_FILE)])
+    offset = offset_out.strip()
+    _, uuid_out, _ = run(["findmnt", "-no", "UUID", "/"])
+    uuid = uuid_out.strip()
+
+    print(f"Swapfile bereit: {SWAP_FILE} ({ram} GiB)")
+    print("Bitte folgende Kernel-Parameter in /etc/default/limine (KERNEL_CMDLINE) ergänzen und dann `sudo limine-update` ausführen:")
+    if uuid and offset:
+        print(f"  resume=UUID={uuid} resume_offset={offset}")
+    else:
+        print("  (UUID/Offset bitte mit `findmnt -no UUID /` und `btrfs inspect-internal map-swapfile -r /swap/swapfile` prüfen)")
+    return 0
+
+
+def cmd_remove() -> int:
+    if os.geteuid() != 0:
+        print("Bitte mit sudo ausführen: sudo ursaos-hibernation remove", file=sys.stderr)
+        return 1
+    if SWAP_FILE.is_file():
+        run(["swapoff", str(SWAP_FILE)])
+        try:
+            SWAP_FILE.unlink()
+        except OSError as exc:
+            print(f"Konnte {SWAP_FILE} nicht löschen: {exc}", file=sys.stderr)
+            return 1
+    if FSTAB.is_file():
+        lines = FSTAB.read_text(encoding="utf-8").splitlines()
+        new_lines = [ln for ln in lines if str(SWAP_FILE) not in ln]
+        FSTAB.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    print("Swapfile entfernt. Bitte ggf. `resume=` / `resume_offset=` aus /etc/default/limine entfernen und `sudo limine-update` ausführen.")
+    return 0
+
+
+def main() -> int:
+    action = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if action in ("status", "available"):
+        print(json.dumps(get_status(), ensure_ascii=False))
+        return 0
+    if action == "setup":
+        return cmd_setup()
+    if action == "remove":
+        return cmd_remove()
+    print("Usage: ursaos-hibernation [status | available | setup | remove]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -37,6 +37,7 @@ tesseract-data-deu
 tesseract-data-eng
 zbar
 wf-recorder
+qrencode
 chromium
 squashfs-tools
 parted

@@ -45,44 +45,32 @@ PanelWindow {
         anchors.leftMargin: 18
         anchors.rightMargin: 18
 
-        // --- Left: UrsaOS brand mark + Hyprland workspaces ---
+        // --- Left: UrsaOS logo + unified workspace capsule ---
         RowLayout {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 14
+            spacing: 10
 
-            // Brand mark
+            // Compact UrsaOS logo button
             Rectangle {
-                height: 26
-                width: brandRow.implicitWidth + 18
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: 28
                 radius: Theme.radiusPill
                 color: barWindow.shellRoot.activePopup === "about"
                        ? Theme.accentSoft
                        : (brandMa.containsMouse ? Theme.surfaceHover : Theme.surface)
-                border.color: barWindow.shellRoot.activePopup === "about" ? Theme.accent : Theme.border
+                border.color: barWindow.shellRoot.activePopup === "about" ? Theme.accent : Theme.borderSubtle
                 border.width: 1
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-                RowLayout {
-                    id: brandRow
+                Image {
                     anchors.centerIn: parent
-                    spacing: 6
-
-                    Rectangle {
-                        width: 7
-                        height: 7
-                        radius: 4
-                        color: Theme.gold
-                    }
-
-                    Text {
-                        text: "UrsaOS"
-                        color: Theme.text
-                        font.family: Theme.fontSans
-                        font.pixelSize: Theme.fontSm
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 0.4
-                    }
+                    width: 18
+                    height: 18
+                    source: "file:///usr/share/ursaos/branding/ursaos-logo.png"
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
                 }
 
                 MouseArea {
@@ -94,46 +82,82 @@ PanelWindow {
                 }
             }
 
-            // Workspaces pill strip (explicit Layout.preferredWidth prevents overlap)
-            RowLayout {
-                spacing: 7
+            // Unified calm workspace capsule (click = focus, double-click = cycle mode)
+            Rectangle {
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: wsRow.implicitWidth + 8
+                radius: Theme.radiusPill
+                color: Theme.surface
+                border.color: Theme.borderSubtle
+                border.width: 1
 
-                Repeater {
-                    model: 5
+                RowLayout {
+                    id: wsRow
+                    anchors.centerIn: parent
+                    spacing: 2
 
-                    Rectangle {
-                        readonly property int wsId: index + 1
-                        readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) || null
-                        readonly property bool isActive: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
-                        readonly property bool hasWindows: ws !== null && ws.toplevels.values.length > 0
+                    Repeater {
+                        model: 5
 
-                        Layout.preferredHeight: 24
-                        Layout.preferredWidth: isActive ? 34 : 24
-                        implicitHeight: 24
-                        implicitWidth: isActive ? 34 : 24
-                        radius: Theme.radiusPill
-                        color: isActive ? Theme.accent : (wsMa.containsMouse ? Theme.surfaceHover : Theme.surface)
-                        border.color: isActive ? Theme.accent : (hasWindows ? Theme.gold : Theme.borderSubtle)
-                        border.width: 1
+                        Rectangle {
+                            id: wsItem
+                            readonly property int wsId: index + 1
+                            readonly property var ws: Hyprland.workspaces.values.find(w => w.id === wsId) || null
+                            readonly property bool isActive: Hyprland.focusedWorkspace !== null && Hyprland.focusedWorkspace.id === wsId
+                            readonly property bool hasWindows: ws !== null && ws.toplevels.values.length > 0
+                            readonly property string wsMode: barWindow.shellRoot.workspaceMode(wsId)
+                            readonly property string modeGlyph: wsMode === "floating" ? "▢" : (wsMode === "scrolling" ? "⇄" : "")
 
-                        Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+                            Layout.preferredHeight: 20
+                            Layout.preferredWidth: wsItem.isActive ? (wsItem.modeGlyph.length > 0 ? 36 : 26) : (wsItem.modeGlyph.length > 0 ? 30 : 22)
+                            radius: Theme.radiusPill
+                            color: wsItem.isActive ? Theme.accent : (wsMa.containsMouse ? Theme.surfaceHover : "transparent")
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: String(parent.wsId)
-                            color: parent.isActive ? Theme.accentText : (parent.hasWindows ? Theme.text : Theme.textMuted)
-                            font.family: Theme.fontSans
-                            font.pixelSize: Theme.fontXs
-                            font.weight: parent.isActive ? Font.Bold : Font.Medium
-                        }
+                            Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.animNormal; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-                        MouseArea {
-                            id: wsMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + parent.wsId + " })")
+                            Row {
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: (!wsItem.isActive && wsItem.hasWindows) ? -1 : 0
+                                spacing: 2
+
+                                Text {
+                                    text: String(wsItem.wsId)
+                                    color: wsItem.isActive ? Theme.accentText : (wsItem.hasWindows ? Theme.text : (wsMa.containsMouse ? Theme.textMuted : Theme.textDim))
+                                    font.family: Theme.fontSans
+                                    font.pixelSize: Theme.fontXs
+                                    font.weight: wsItem.isActive ? Font.Bold : (wsItem.hasWindows ? Font.Medium : Font.Normal)
+                                }
+
+                                Text {
+                                    visible: wsItem.modeGlyph.length > 0
+                                    text: wsItem.modeGlyph
+                                    color: wsItem.isActive ? Theme.accentText : Theme.accent
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Math.max(7, Theme.fontXs - 2)
+                                }
+                            }
+
+                            // Subtle occupied dot beneath non-active occupied workspaces
+                            Rectangle {
+                                visible: !wsItem.isActive && wsItem.hasWindows
+                                width: 3
+                                height: 3
+                                radius: 2
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 2
+                                color: Theme.gold
+                            }
+
+                            MouseArea {
+                                id: wsMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsItem.wsId + " })")
+                                onDoubleClicked: barWindow.shellRoot.cycleWorkspaceMode(wsItem.wsId)
+                            }
                         }
                     }
                 }
@@ -492,6 +516,55 @@ PanelWindow {
                         barWindow.shellRoot.packagesSource = "updates";
                         barWindow.shellRoot.togglePopup("packages");
                     }
+                }
+            }
+
+            // Optional package pill -> KeepwellPopup (ursaos-keepwell)
+            Rectangle {
+                visible: barWindow.shellRoot.keepwellInstalled
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: 32
+                radius: Theme.radiusPill
+                color: barWindow.shellRoot.activePopup === "keepwell"
+                       ? Theme.accentSoft
+                       : (kwMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                border.color: barWindow.shellRoot.activePopup === "keepwell"
+                              ? Theme.accent
+                              : (barWindow.shellRoot.keepwellState === "action"
+                                 ? Theme.danger
+                                 : (barWindow.shellRoot.keepwellState === "review" ? Theme.gold : Theme.border))
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "pulse"
+                    size: 15
+                    color: barWindow.shellRoot.keepwellState === "action"
+                           ? Theme.danger
+                           : (barWindow.shellRoot.keepwellState === "review"
+                              ? Theme.gold
+                              : (barWindow.shellRoot.activePopup === "keepwell" ? Theme.accent : Theme.textMuted))
+                }
+
+                Rectangle {
+                    visible: barWindow.shellRoot.keepwellState === "action" || barWindow.shellRoot.keepwellState === "review"
+                    width: 6
+                    height: 6
+                    radius: 3
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.topMargin: 4
+                    anchors.rightMargin: 4
+                    color: barWindow.shellRoot.keepwellState === "action" ? Theme.danger : Theme.gold
+                }
+
+                MouseArea {
+                    id: kwMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.togglePopup("keepwell")
                 }
             }
 

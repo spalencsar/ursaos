@@ -59,6 +59,60 @@ PanelWindow {
     property bool wifiScanning: false
     property string connectSsid: ""
     property bool connectBusy: false
+    // Wi-Fi share (QR + password)
+    property bool showWifiShare: false
+    property string wifiPassword: ""
+    property string wifiQrPath: ""
+
+    function loadWifiShare() {
+        if (!popup.activeConn || popup.activeType !== "wifi") return;
+        if (wifiShareProc.running) return;
+        popup.wifiPassword = "";
+        popup.wifiQrPath = "";
+        popup.showWifiShare = true;
+        wifiShareProc.command = [
+            "python3", "-c",
+            "import json, os, shutil, subprocess, sys\n" +
+            "conn = sys.argv[1]\n" +
+            "r = subprocess.run(['nmcli', '-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', conn], capture_output=True, text=True)\n" +
+            "psk = (r.stdout or '').strip()\n" +
+            "qr = ''\n" +
+            "if psk and shutil.which('qrencode'):\n" +
+            "    out = '/tmp/ursaos-wifi-qr.png'\n" +
+            "    esc_s = conn.replace('\\\\', '\\\\\\\\').replace(';', '\\\\;').replace(',', '\\\\,').replace(':', '\\\\:')\n" +
+            "    esc_p = psk.replace('\\\\', '\\\\\\\\').replace(';', '\\\\;').replace(',', '\\\\,').replace(':', '\\\\:')\n" +
+            "    payload = f'WIFI:T:WPA;S:{esc_s};P:{esc_p};;'\n" +
+            "    q = subprocess.run(['qrencode', '-t', 'PNG', '-s', '6', '-m', '2', '-o', out, payload], stderr=subprocess.DEVNULL)\n" +
+            "    if q.returncode == 0 and os.path.isfile(out):\n" +
+            "        try: os.chmod(out, 0o600)\n" +
+            "        except OSError: pass\n" +
+            "        qr = out\n" +
+            "print(json.dumps({'ok': bool(psk), 'psk': psk, 'qr': qr}))\n",
+            popup.activeConn
+        ];
+        wifiShareProc.running = true;
+    }
+
+    function clearWifiShare() {
+        popup.showWifiShare = false;
+        popup.wifiPassword = "";
+        popup.wifiQrPath = "";
+        Quickshell.execDetached(["rm", "-f", "/tmp/ursaos-wifi-qr.png"]);
+    }
+
+    Process {
+        id: wifiShareProc
+        stdout: SplitParser {
+            onRead: function(line) {
+                try {
+                    var d = JSON.parse(line);
+                    popup.wifiPassword = String((d && d.psk) || "");
+                    popup.wifiQrPath = String((d && d.qr) || "");
+                    if (!popup.wifiPassword) popup.setStatus("Kein WLAN-Passwort gefunden.", true);
+                } catch (e) {}
+            }
+        }
+    }
 
     function formatRate(bytesPerSec) {
         if (bytesPerSec < 0) bytesPerSec = 0;
@@ -639,6 +693,100 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: popup.copyText(popup.gateway, "Gateway")
+                    }
+                }
+            }
+
+            // Wi-Fi share (QR + Password) for active Wi-Fi connection
+            ColumnLayout {
+                visible: popup.activeType === "wifi" && popup.activeConn.length > 0
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: Theme.radiusSm
+                    color: shareBtnMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                    border.color: popup.showWifiShare ? Theme.accent : Theme.borderSubtle
+                    border.width: 1
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Icon { name: "wifi"; size: 12; color: Theme.accent }
+                        Text {
+                            text: popup.showWifiShare ? "WLAN-Teilen ausblenden" : "WLAN-Passwort & QR-Code"
+                            color: Theme.text
+                            font.family: Theme.fontSans
+                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                            font.weight: Font.Medium
+                        }
+                    }
+                    MouseArea {
+                        id: shareBtnMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (popup.showWifiShare) popup.clearWifiShare();
+                            else popup.loadWifiShare();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: popup.showWifiShare && popup.wifiPassword.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: shareInner.implicitHeight + 20
+                    radius: Theme.radiusMd
+                    color: Theme.surface
+                    border.color: Theme.borderSubtle
+                    border.width: 1
+
+                    ColumnLayout {
+                        id: shareInner
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 8
+
+                        Rectangle {
+                            visible: popup.wifiQrPath.length > 0
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 148
+                            Layout.preferredHeight: 148
+                            radius: Theme.radiusSm
+                            color: "#ffffff"
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 6
+                                source: popup.wifiQrPath.length > 0 ? ("file://" + popup.wifiQrPath) : ""
+                                cache: false
+                                fillMode: Image.PreserveAspectFit
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            Text {
+                                Layout.fillWidth: true
+                                text: popup.wifiPassword
+                                color: Theme.text
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                elide: Text.ElideMiddle
+                            }
+                            Rectangle {
+                                Layout.preferredWidth: 74
+                                Layout.preferredHeight: 24
+                                radius: Theme.radiusSm
+                                color: Theme.bg
+                                border.color: Theme.border
+                                border.width: 1
+                                Text { anchors.centerIn: parent; text: "Kopieren"; color: Theme.accent; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: popup.copyText(popup.wifiPassword, "WLAN-Passwort") }
+                            }
+                        }
                     }
                 }
             }

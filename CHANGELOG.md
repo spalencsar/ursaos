@@ -9,6 +9,28 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Compact logo pill, unified workspace capsule & per-workspace mode (`ursaos-desktop-hyprland 0.1.0-184`):**
+  replaced the `● UrsaOS` text pill with a compact `28×28` `ursaos-logo.png`
+  button in `Bar.qml`; grouped workspaces `1–5` into one calm Taiga capsule
+  (subtle dot under occupied spaces instead of heavy gold rings); double-click
+  any workspace to cycle `tiling` → `scrolling` → `floating` per workspace
+  (persisted in `workspaceModes` in `~/.config/ursaos/hypr-settings.json`).
+- **Keybindings cheat-sheet, Wi-Fi QR/password & service restart helpers (`ursaos-desktop-hyprland 0.1.0-182`, `ursaos-keepwell 0.1.0-4`):**
+  added searchable `KeybindingsPopup.qml` (`Super + /`), Wi-Fi password
+  reveal/copy + `qrencode` QR code in `NetworkPopup.qml` (`qrencode` added to
+  `PKGBUILD` and `archiso/taiga/packages.add`), and 1-click confirm-first
+  restart buttons (`Audio`, `Bluetooth`, `WLAN`, `Shell`) in `KeepwellPopup.qml`.
+- **Monitor hotplug watcher & Btrfs hibernation helper (`ursaos-desktop-hyprland 0.1.0-181`):**
+  added `/usr/bin/ursaos-monitor-watch` (listens on Hyprland `.socket2.sock`
+  for `monitoradded`/`monitorremoved` and triggers `ursaos-clamshell sync`,
+  autostarted via `hyprland.lua`) and `/usr/bin/ursaos-hibernation`
+  (`status`/`setup`/`remove` for Btrfs/LUKS2 swapfile + exact Limine
+  `resume=`/`resume_offset=` hints).
+- **`ursaos-keepwell 0.1.0-1` & bar hook (`ursaos-desktop-hyprland 0.1.0-180`):**
+  optional Taiga §3.14 security, privacy & system-care dashboard inspired by
+  `keasbeexd.keepwell` (15 read-only checks across `Sicherheit`, `Datenschutz`,
+  `Systempflege` with transparent command confirmation before opening a
+  terminal), `pulse` icon pill in `Bar.qml` (distinct from Mullvad's shield).
 - **Bluetooth battery badges & laptop clamshell (`ursaos-desktop-hyprland 0.1.0-179`):**
   parsed BlueZ `Battery Percentage` in `ControlCenter.qml` and `Settings.qml`
   to show color-coded battery pills on connected Bluetooth devices; added
