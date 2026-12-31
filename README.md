@@ -25,9 +25,17 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   open-with, trash restore/delete/empty + NFS fallback), `ursaos-view`,
   `ursaos-edit`, `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
   `ursaos-deskify`, `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`,
-  native `PolkitDialog.qml`, System Settings, Task Manager, Snapshots manager,
-  Packages/Store (`pacman` / `AUR` / `Flatpak`), Agents usage/install center,
-  Launcher, Overview switcher (`Super+Tab`).
+  `ursaos-keepwell 0.1.0-4` (optional security/privacy/care dashboard),
+  native `PolkitDialog.qml`, `KeybindingsPopup.qml` (`Super + /`), System
+  Settings (exact scale precision, `8-Bit sRGB` / `10-Bit sRGB` / `HDR` color
+  modes, DDC/CI brightness, `hyprsunset` night light), Capture (`Bereich`,
+  `Fenster`, `Bildschirm`, `Text (OCR)`, `QR-Scan`, MP4 recording + top bar
+  `REC` stop pill), tabbed `MullvadPopup.qml` (IPv4/IPv6 copy, relays,
+  favorites, LAN/kill-switch/DAITA/Multihop/DNS/split-tunneling/key rotation),
+  Wi-Fi password & QR code in `NetworkPopup.qml`, compact logo & unified
+  workspace capsule (double-click per-workspace mode), Task Manager, Snapshots
+  manager, Packages/Store (`pacman` / `AUR` / `Flatpak`), Agents usage/install
+  center, Launcher, Overview switcher (`Super+Tab`).
 - **Shell:** Fish with Starship prompt, `bat` abbreviation, and `pkgfile`
   command-not-found hook.
 - **Boot & Recovery:** UEFI-only **Limine** bootloader (`ursaos-taiga-boot`)
@@ -39,9 +47,9 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
-  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-164`,
-  `hyprland-plugin-hyprbars 0.57.2-4.1`, `ursaos-files 0.3.0-13`,
-  `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-185`,
+  `ursaos-keepwell 0.1.0-4`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
+  `ursaos-files 0.3.0-13`, `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
   `ursaos-taiga-installer 0.3.6-3`).
 
 ---

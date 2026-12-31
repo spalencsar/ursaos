@@ -5,9 +5,15 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2026-12-29 (XDG config layout & Mullvad popup)
+## Unreleased — 2026-12-31 (Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX)
 
 ### Added
+
+- **Per-workspace mode OSD fix (`ursaos-desktop-hyprland 0.1.0-185`) & `qmldir` fix (`0.1.0-183`):**
+  registered `KeybindingsPopup` in `shell/qmldir` and switched
+  `cycleWorkspaceMode()` to `triggerOsd("mode", ...)` so double-clicking a
+  workspace shows the same mode overlay as `Super + M`
+  (`Workspace N: Floating / Scrolling / Tiling`).
 
 - **Compact logo pill, unified workspace capsule & per-workspace mode (`ursaos-desktop-hyprland 0.1.0-184`):**
   replaced the `● UrsaOS` text pill with a compact `28×28` `ursaos-logo.png`

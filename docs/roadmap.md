@@ -6,16 +6,24 @@
   `[multilib]`, manual `ursaos-update`
 - [x] Signed custom package repository (`repo.ursaos.dev`) and `ursaos-keyring`
 - [x] SourceForge hosting for ISOs > 2 GiB
-- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-164`, Hyprland
+- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-185`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI,
   `hyprland-plugin-hyprbars 0.57.2-4.1` Floating titlebars,
-  `bluez`/`bluez-utils`/`pipewire-pulse`/`gnome-keyring` defaults,
-  `/etc/xdg/mimeapps.list`, `ursaos-audio-default`, `ursaos-screenshot` +
-  `Print` binding, native `PolkitDialog.qml`, `ursaos-pinentry 0.1.0-4`,
-  animated screensaver without auto-lock, `Papirus-Dark`, §3.14 SDDM &
-  `LockScreen.qml`, floating `NetworkPopup.qml`, responsive `WeatherPopup.qml`
-  with bar hint, redesigned `AboutPopup.qml` with live rendered GitHub
-  Changelog & clickable Licenses/Credits, keyboard backlight + OSD)
+  `bluez`/`bluez-utils`/`pipewire-pulse`/`gnome-keyring`/`ddcutil`/`hyprsunset`/
+  `tesseract`/`zbar`/`wf-recorder`/`qrencode` defaults, `/etc/xdg/mimeapps.list`,
+  `ursaos-bt-pair` BlueZ bonding + BT battery badges, `ursaos-audio-default`,
+  `ursaos-brightness` (backlight + DDC/CI), `ursaos-nightlight`,
+  `ursaos-clamshell` + `ursaos-monitor-watch` hotplug, `ursaos-hibernation`,
+  `ursaos-screenshot` (OCR, QR, MP4 recording + topbar `REC` pill),
+  `KeybindingsPopup.qml` (`Super + /`), native `PolkitDialog.qml`,
+  `ursaos-pinentry 0.1.0-4`, animated screensaver without auto-lock,
+  `Papirus-Dark`, §3.14 SDDM & `LockScreen.qml`, floating `NetworkPopup.qml`
+  with Wi-Fi QR/password, responsive `WeatherPopup.qml` with bar hint,
+  redesigned `AboutPopup.qml`, full `MullvadPopup.qml`, compact logo pill &
+  unified workspace capsule with per-workspace mode OSD, keyboard backlight)
+- [x] Optional Taiga §3.14 security/privacy/care dashboard (`ursaos-keepwell 0.1.0-4`,
+  15 read-only checks, command-confirm bar, 1-click service restart helpers,
+  `pulse` icon in `Bar.qml`)
 - [x] Native file manager (`ursaos-files 0.3.0-13`, dual-pane, GVfs/network,
   responsive tiling, context menu incl. extract/compress, multi-select, drag
   & drop with ghost badge, conflict/merge dialog, live progress bar, folder
@@ -36,9 +44,9 @@
   `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
-- [x] Signed package repo updated 2026-12-30 (`ursaos-desktop-hyprland 0.1.0-164`,
-  `hyprland-plugin-hyprbars 0.57.2-4.1`, `ursaos-files 0.3.0-13`,
-  `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
+- [x] Signed package repo updated 2026-12-31 (`ursaos-desktop-hyprland 0.1.0-185`,
+  `ursaos-keepwell 0.1.0-4`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
+  `ursaos-files 0.3.0-13`, `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
   `ursaos-taiga-installer 0.3.6-3`)
 
 ## Next
