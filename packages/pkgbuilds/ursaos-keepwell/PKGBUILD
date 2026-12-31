@@ -2,7 +2,7 @@
 pkgname=ursaos-keepwell
 pkgver=0.1.0
 pkgrel=4
-pkgdesc='UrsaOS Taiga security, privacy and system-care dashboard (optional)'
+pkgdesc='UrsaOS Taiga security, privacy and system-care dashboard'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
 license=('GPL-3.0-or-later')

@@ -21,7 +21,7 @@
   with Wi-Fi QR/password, responsive `WeatherPopup.qml` with bar hint,
   redesigned `AboutPopup.qml`, full `MullvadPopup.qml`, compact logo pill &
   unified workspace capsule with per-workspace mode OSD, keyboard backlight)
-- [x] Optional Taiga §3.14 security/privacy/care dashboard (`ursaos-keepwell 0.1.0-4`,
+- [x] Taiga §3.14 security/privacy/care dashboard (`ursaos-keepwell 0.1.0-4`,
   15 read-only checks, command-confirm bar, 1-click service restart helpers,
   `pulse` icon in `Bar.qml`)
 - [x] Native file manager (`ursaos-files 0.3.0-13`, dual-pane, GVfs/network,

@@ -176,6 +176,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   `ursaos-edit` so PDFs and media open in Taiga apps instead of alphabetically
   falling back to `chromium.desktop`.
 
+### Changed
+
+- **`ursaos-keepwell` shipped by default:** added `ursaos-keepwell` to
+  `archiso/taiga/packages.add` and `scripts/build-iso.sh` (`TAIGA_PACKAGES`) so
+  it is pre-installed on every fresh UrsaOS Taiga ISO/system instead of
+  requiring manual installation.
+
 ### Fixed
 
 - **Security hardening (`ursaos-desktop-hyprland 0.1.0-187`):**

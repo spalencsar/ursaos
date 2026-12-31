@@ -25,7 +25,7 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   open-with, trash restore/delete/empty + NFS fallback), `ursaos-view`,
   `ursaos-edit`, `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
   `ursaos-deskify`, `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`,
-  `ursaos-keepwell 0.1.0-4` (optional security/privacy/care dashboard),
+  `ursaos-keepwell 0.1.0-4` (security/privacy/care dashboard),
   native `PolkitDialog.qml`, `KeybindingsPopup.qml` (`Super + /`), System
   Settings (exact scale precision, `8-Bit sRGB` / `10-Bit sRGB` / `HDR` color
   modes, DDC/CI brightness, `hyprsunset` night light), Capture (`Bereich`,
