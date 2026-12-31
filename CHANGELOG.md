@@ -185,6 +185,11 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **DPMS screen-off settings chips (`ursaos-desktop-hyprland 0.1.0-189`):**
+  moved the **`Bildschirm aus`** chips in `Settings.qml` from a `Flow` (which
+  ignored `Layout.preferredWidth`/`Height` and hid the chips) into the same
+  card + `RowLayout` as **`Sperren nach`**.
+
 - **DPMS screen-off after lock (`ursaos-desktop-hyprland 0.1.0-188`):**
   fixed a bug where locking the session (`root.locked = true`) disabled
   `IdleMonitor`, triggering `isIdle = false` → `endIdleCycle()` and cancelling

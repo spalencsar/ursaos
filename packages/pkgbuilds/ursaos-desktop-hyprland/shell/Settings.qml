@@ -2778,11 +2778,11 @@ FloatingWindow {
                                 }
                             }
 
-                            RowLayout {
-                                Layout.fillWidth: true; spacing: 8
-                                Text { text: "Bildschirm aus"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
-                                Flow {
-                                    Layout.fillWidth: true; spacing: 6
+                            Rectangle {
+                                Layout.fillWidth: true; implicitHeight: 54; radius: Theme.radiusMd; color: Theme.surface; border.color: Theme.borderSubtle; border.width: 1
+                                RowLayout {
+                                    anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 4
+                                    Text { text: "Bildschirm aus"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); Layout.fillWidth: true }
                                     Repeater {
                                         model: [
                                             { label: "Aus", value: 0 },
