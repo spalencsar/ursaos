@@ -2769,7 +2769,7 @@ FloatingWindow {
                                             MouseArea {
                                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    win.shellRoot.setIdleOptions(win.shellRoot.screensaverEnabled, win.shellRoot.screensaverTimeout, lkChip.modelData.value);
+                                                    win.shellRoot.setIdleOptions(win.shellRoot.screensaverEnabled, win.shellRoot.screensaverTimeout, lkChip.modelData.value, win.shellRoot.screenOffTimeout);
                                                     win.setStatus(lkChip.modelData.value === 0 ? "Automatisches Sperren aus." : ("Sperren nach " + lkChip.modelData.label + " min Inaktivität."), false);
                                                 }
                                             }
@@ -2778,7 +2778,41 @@ FloatingWindow {
                                 }
                             }
 
-                            Text { text: "Der Bildschirmschoner startet nach der Leerlaufzeit. Jede Eingabe beendet ihn; nach der Sperrzeit erscheint der Anmeldebildschirm."; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            RowLayout {
+                                Layout.fillWidth: true; spacing: 8
+                                Text { text: "Bildschirm aus"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
+                                Flow {
+                                    Layout.fillWidth: true; spacing: 6
+                                    Repeater {
+                                        model: [
+                                            { label: "Aus", value: 0 },
+                                            { label: "5", value: 300 },
+                                            { label: "7", value: 420 },
+                                            { label: "10", value: 600 },
+                                            { label: "15", value: 900 },
+                                            { label: "30", value: 1800 }
+                                        ]
+                                        Rectangle {
+                                            id: soChip
+                                            required property var modelData
+                                            readonly property bool active: win.shellRoot.screenOffTimeout === soChip.modelData.value
+                                            Layout.preferredHeight: 26; Layout.preferredWidth: soChip.modelData.value === 0 ? 42 : 46; radius: Theme.radiusSm
+                                            color: active ? Theme.accentSoft : Theme.bg
+                                            border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                            Text { anchors.centerIn: parent; text: soChip.modelData.value === 0 ? soChip.modelData.label : (soChip.modelData.label + " min"); color: soChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 9 + Theme.fontOffset) }
+                                            MouseArea {
+                                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    win.shellRoot.setIdleOptions(win.shellRoot.screensaverEnabled, win.shellRoot.screensaverTimeout, win.shellRoot.lockTimeout, soChip.modelData.value);
+                                                    win.setStatus(soChip.modelData.value === 0 ? "Bildschirm-Abschaltung aus." : ("Bildschirm aus nach " + soChip.modelData.label + " min (sperrt immer zuerst)."), false);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text { text: "Standard: Bildschirmschoner nach 3 min, Sperren nach 5 min, Bildschirm aus nach 7 min. Beim Abschalten des Bildschirms wird der PC aus Sicherheitsgründen immer zuerst gesperrt."; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); wrapMode: Text.WordWrap; Layout.fillWidth: true }
 
                             Rectangle {
                                 Layout.fillWidth: true; implicitHeight: 40; radius: Theme.radiusMd

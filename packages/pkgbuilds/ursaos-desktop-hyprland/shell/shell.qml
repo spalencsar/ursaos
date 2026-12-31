@@ -521,21 +521,24 @@ ShellRoot {
         }
     }
 
-    // --- Idle: screensaver & auto-lock (persisted in ~/.config/ursaos/idle.json) ---
+    // --- Idle: screensaver, auto-lock & DPMS screen-off (persisted in ~/.config/ursaos/idle.json) ---
     property bool screensaverEnabled: true
     property int screensaverTimeout: 180   // seconds of idle before the screensaver starts; 0 = off
-    property int lockTimeout: 0            // seconds of idle before auto-lock; 0 = off (decoupled from screensaver)
+    property int lockTimeout: 300          // seconds of idle before auto-lock (default: 5 min); 0 = off
+    property int screenOffTimeout: 420     // seconds of idle before DPMS off (default: 7 min, always locks first); 0 = off
     property bool screensaverActive: false
+    property bool screenTurnedOff: false
     property bool idleCycleActive: false
     property bool screensaverStartedThisCycle: false
 
     readonly property int idleFirstTimeout: {
-        var a = (root.screensaverEnabled && root.screensaverTimeout > 0) ? root.screensaverTimeout : 0;
-        var b = (root.lockTimeout > 0) ? root.lockTimeout : 0;
-        if (a > 0 && b > 0) return Math.min(a, b);
-        return a > 0 ? a : b;
+        var best = 0;
+        if (root.screensaverEnabled && root.screensaverTimeout > 0) best = root.screensaverTimeout;
+        if (root.lockTimeout > 0 && (best === 0 || root.lockTimeout < best)) best = root.lockTimeout;
+        if (root.screenOffTimeout > 0 && (best === 0 || root.screenOffTimeout < best)) best = root.screenOffTimeout;
+        return best;
     }
-    readonly property bool idleTimersActive: root.idleFirstTimeout > 0 && !root.locked
+    readonly property bool idleTimersActive: root.idleFirstTimeout > 0 && (!root.locked || root.screenTurnedOff)
 
     function saveIdleOptions() {
         var py =
@@ -546,14 +549,18 @@ ShellRoot {
         Quickshell.execDetached(["python3", "-c", py, JSON.stringify({
             enabled: root.screensaverEnabled,
             screensaver: root.screensaverTimeout,
-            lock: root.lockTimeout
+            lock: root.lockTimeout,
+            screenOff: root.screenOffTimeout
         })]);
     }
 
-    function setIdleOptions(enabled, screensaverSec, lockSec) {
+    function setIdleOptions(enabled, screensaverSec, lockSec, screenOffSec) {
         root.screensaverEnabled = Boolean(enabled);
         root.screensaverTimeout = Math.max(0, Math.round(Number(screensaverSec) || 0));
         root.lockTimeout = Math.max(0, Math.round(Number(lockSec) || 0));
+        if (screenOffSec !== undefined) {
+            root.screenOffTimeout = Math.max(0, Math.round(Number(screenOffSec) || 0));
+        }
         root.saveIdleOptions();
         if (root.screensaverActive && !root.screensaverEnabled) root.screensaverActive = false;
     }
@@ -592,11 +599,17 @@ ShellRoot {
             if (lDelay === 0) root.lockFromIdle();
             else { idleLockTimer.interval = lDelay * 1000; idleLockTimer.restart(); }
         }
+        if (root.screenOffTimeout > 0) {
+            var oDelay = Math.max(0, root.screenOffTimeout - first);
+            if (oDelay === 0) root.screenOffFromIdle();
+            else { idleScreenOffTimer.interval = oDelay * 1000; idleScreenOffTimer.restart(); }
+        }
     }
 
     function endIdleCycle() {
         idleScreensaverTimer.stop();
         idleLockTimer.stop();
+        idleScreenOffTimer.stop();
         idleGraceTimer.stop();
         root.idleCycleActive = false;
         root.screensaverStartedThisCycle = false;
@@ -604,15 +617,40 @@ ShellRoot {
     }
 
     function lockFromIdle() {
-        root.endIdleCycle();
+        idleScreensaverTimer.stop();
+        idleLockTimer.stop();
+        idleGraceTimer.stop();
+        root.screensaverStartedThisCycle = false;
+        if (root.screensaverActive) root.screensaverActive = false;
         if (!root.locked) {
             root.activePopup = "";
             root.locked = true;
         }
     }
 
+    function screenOffFromIdle() {
+        // Security invariant: ALWAYS lock before turning off the display
+        root.lockFromIdle();
+        root.screenTurnedOff = true;
+        root.runCmd("hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'");
+    }
+
+    function wakeScreenFromIdle() {
+        if (!root.screenTurnedOff) return;
+        root.screenTurnedOff = false;
+        root.runCmd("hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'");
+    }
+
     onLockedChanged: {
-        if (root.locked) root.endIdleCycle();
+        if (root.locked) {
+            idleScreensaverTimer.stop();
+            idleLockTimer.stop();
+            idleGraceTimer.stop();
+            if (root.screensaverActive) root.screensaverActive = false;
+        } else {
+            root.wakeScreenFromIdle();
+            root.endIdleCycle();
+        }
     }
 
     // Quickshell can reuse the idle-notification address when IdleMonitor.timeout
@@ -631,12 +669,15 @@ ShellRoot {
         respectInhibitors: true
         onIsIdleChanged: {
             if (idleMonitor.isIdle) {
-                root.startIdleCycle();
-            } else if (root.idleCycleActive) {
-                if (root.screensaverStartedThisCycle && idleGraceTimer.running) {
-                    // Showing the overlay itself can report activity: stay armed.
-                } else {
-                    root.endIdleCycle();
+                if (!root.locked) root.startIdleCycle();
+            } else {
+                if (root.screenTurnedOff) root.wakeScreenFromIdle();
+                if (root.idleCycleActive) {
+                    if (root.screensaverStartedThisCycle && idleGraceTimer.running) {
+                        // Showing the overlay itself can report activity: stay armed.
+                    } else {
+                        root.endIdleCycle();
+                    }
                 }
             }
         }
@@ -661,6 +702,12 @@ ShellRoot {
     }
 
     Timer {
+        id: idleScreenOffTimer
+        repeat: false
+        onTriggered: if (root.screenOffTimeout > 0) root.screenOffFromIdle()
+    }
+
+    Timer {
         id: idleGraceTimer
         interval: 2000
         repeat: false
@@ -676,7 +723,7 @@ ShellRoot {
             "python3", "-c",
             "import json, os\n" +
             "p = os.path.expanduser('~/.config/ursaos/idle.json')\n" +
-            "d = {'enabled': True, 'screensaver': 180, 'lock': 0}\n" +
+            "d = {'enabled': True, 'screensaver': 180, 'lock': 300, 'screenOff': 420}\n" +
             "if os.path.isfile(p):\n" +
             "    try:\n" +
             "        x = json.load(open(p))\n" +
@@ -684,6 +731,7 @@ ShellRoot {
             "            if 'enabled' in x: d['enabled'] = bool(x['enabled'])\n" +
             "            if 'screensaver' in x: d['screensaver'] = max(0, int(x['screensaver']))\n" +
             "            if 'lock' in x: d['lock'] = max(0, int(x['lock']))\n" +
+            "            if 'screenOff' in x: d['screenOff'] = max(0, int(x['screenOff']))\n" +
             "    except Exception: pass\n" +
             "print(json.dumps(d))\n"
         ]
@@ -693,7 +741,8 @@ ShellRoot {
                     var d = JSON.parse(line);
                     root.screensaverEnabled = Boolean(d.enabled);
                     root.screensaverTimeout = Number(d.screensaver) || 0;
-                    root.lockTimeout = Number(d.lock) || 0;
+                    root.lockTimeout = (d.lock !== undefined) ? Math.max(0, Number(d.lock)) : 300;
+                    root.screenOffTimeout = (d.screenOff !== undefined) ? Math.max(0, Number(d.screenOff)) : 420;
                 } catch (e) {}
             }
         }

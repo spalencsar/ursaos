@@ -178,6 +178,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Idle auto-lock & DPMS screen-off security (`ursaos-desktop-hyprland 0.1.0-186`):**
+  enabled automatic locking by default (`lockTimeout: 300`, 5 min after idle /
+  2 min after screensaver) and added a DPMS screen-off timer
+  (`screenOffTimeout: 420`, 7 min) that **always locks the session before
+  turning off the display** and wakes straight to `LockScreen.qml` on input.
+  Added **`Bildschirm aus`** selector in `Settings.qml`.
+
 - **Bluetooth pairing persistence (`ursaos-desktop-hyprland 0.1.0-170`):**
   added `/usr/bin/ursaos-bt-pair` keeping an active `NoInputNoOutput` BlueZ
   agent alive across `pair` → `trust` → `connect` and verifying `Bonded: yes`
