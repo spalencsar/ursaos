@@ -707,6 +707,33 @@ ShellRoot {
         onTriggered: if (root.screenOffTimeout > 0) root.screenOffFromIdle()
     }
 
+    // Security invariant: lock the session whenever logind signals PrepareForSleep(true)
+    // (covers systemctl suspend/hibernate, lid close, hardware sleep keys, etc.).
+    Process {
+        id: sleepLockProc
+        running: true
+        command: [
+            "gdbus", "monitor", "--system",
+            "--dest", "org.freedesktop.login1",
+            "--object-path", "/org/freedesktop/login1"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                if (line && line.indexOf("PrepareForSleep") !== -1 && line.indexOf("(true") !== -1) {
+                    root.lockFromIdle();
+                }
+            }
+        }
+        onExited: sleepLockRestartTimer.restart()
+    }
+
+    Timer {
+        id: sleepLockRestartTimer
+        interval: 3000
+        repeat: false
+        onTriggered: if (!sleepLockProc.running) sleepLockProc.running = true
+    }
+
     Timer {
         id: idleGraceTimer
         interval: 2000

@@ -421,7 +421,7 @@ PanelWindow {
             tag: "Energie",
             glyph: "power",
             actionLabel: "Standby",
-            cmd: "systemctl suspend"
+            cmd: "quickshell ipc -p /usr/share/ursaos/shell call ursaos lock && sleep 0.25 && systemctl suspend"
         },
         {
             kind: "cmd",

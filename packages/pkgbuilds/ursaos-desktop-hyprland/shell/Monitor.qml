@@ -77,10 +77,10 @@ FloatingWindow {
     }
 
     function restartService(unit, scope) {
-        var cmd = (scope === "user")
-                  ? ("systemctl --user restart " + unit)
-                  : ("pkexec systemctl restart " + unit);
-        Quickshell.execDetached(["sh", "-c", cmd]);
+        var argv = (scope === "user")
+                   ? ["systemctl", "--user", "restart", unit]
+                   : ["pkexec", "systemctl", "restart", unit];
+        Quickshell.execDetached(argv);
         win.setStatus("Neustart gesendet: " + unit, false);
         svcRefreshTimer.restart();
     }

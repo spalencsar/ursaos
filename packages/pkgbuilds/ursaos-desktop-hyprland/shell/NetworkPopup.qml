@@ -72,13 +72,22 @@ PanelWindow {
         popup.showWifiShare = true;
         wifiShareProc.command = [
             "python3", "-c",
-            "import json, os, shutil, subprocess, sys\n" +
+            "import json, os, shutil, subprocess, sys, tempfile\n" +
             "conn = sys.argv[1]\n" +
             "r = subprocess.run(['nmcli', '-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', conn], capture_output=True, text=True)\n" +
             "psk = (r.stdout or '').strip()\n" +
             "qr = ''\n" +
             "if psk and shutil.which('qrencode'):\n" +
-            "    out = '/tmp/ursaos-wifi-qr.png'\n" +
+            "    os.umask(0o077)\n" +
+            "    runtime = os.environ.get('XDG_RUNTIME_DIR', '')\n" +
+            "    if runtime and os.path.isdir(runtime):\n" +
+            "        out = os.path.join(runtime, 'ursaos-wifi-qr.png')\n" +
+            "        try:\n" +
+            "            if os.path.islink(out): os.unlink(out)\n" +
+            "        except OSError: pass\n" +
+            "    else:\n" +
+            "        fd, out = tempfile.mkstemp(prefix='ursaos-wifi-qr-', suffix='.png')\n" +
+            "        os.close(fd)\n" +
             "    esc_s = conn.replace('\\\\', '\\\\\\\\').replace(';', '\\\\;').replace(',', '\\\\,').replace(':', '\\\\:')\n" +
             "    esc_p = psk.replace('\\\\', '\\\\\\\\').replace(';', '\\\\;').replace(',', '\\\\,').replace(':', '\\\\:')\n" +
             "    payload = f'WIFI:T:WPA;S:{esc_s};P:{esc_p};;'\n" +
@@ -94,10 +103,11 @@ PanelWindow {
     }
 
     function clearWifiShare() {
+        var qrToRemove = popup.wifiQrPath;
         popup.showWifiShare = false;
         popup.wifiPassword = "";
         popup.wifiQrPath = "";
-        Quickshell.execDetached(["rm", "-f", "/tmp/ursaos-wifi-qr.png"]);
+        if (qrToRemove) Quickshell.execDetached(["rm", "-f", qrToRemove]);
     }
 
     Process {

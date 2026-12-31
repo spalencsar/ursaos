@@ -256,7 +256,7 @@ FloatingWindow {
                 return ["sh", "-c", "snapper -c root create -d \"$1\" 2>/dev/null || pkexec snapper -c root create -d \"$1\"", "_", desc];
             }
             if (k === "delete") {
-                return ["sh", "-c", "snapper -c root delete " + n + " 2>/dev/null || pkexec snapper -c root delete " + n];
+                return ["sh", "-c", "snapper -c root delete \"$1\" 2>/dev/null || pkexec snapper -c root delete \"$1\"", "_", n];
             }
             if (k === "rollback") {
                 return ["pkexec", "snapper", "-c", "root", "rollback", n];

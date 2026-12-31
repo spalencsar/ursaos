@@ -178,6 +178,15 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Security hardening (`ursaos-desktop-hyprland 0.1.0-187`):**
+  added a `gdbus monitor` watcher for `org.freedesktop.login1.Manager.PrepareForSleep(true)`
+  in `shell.qml` and lock-before-suspend in `Launcher.qml` so standby/hibernate
+  always locks the session. Moved Wi-Fi QR output in `NetworkPopup.qml` from
+  `/tmp/ursaos-wifi-qr.png` into `$XDG_RUNTIME_DIR` with `umask(0o077)` (plus
+  symlink guard and `mkstemp` fallback). Replaced shell string concatenation in
+  `Monitor.qml` (`restartService`) and `Snapshots.qml` (`delete`) with direct
+  argument arrays.
+
 - **Idle auto-lock & DPMS screen-off security (`ursaos-desktop-hyprland 0.1.0-186`):**
   enabled automatic locking by default (`lockTimeout: 300`, 5 min after idle /
   2 min after screensaver) and added a DPMS screen-off timer
