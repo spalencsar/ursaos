@@ -9,6 +9,31 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Mullvad popup full feature set (`ursaos-desktop-hyprland 0.1.0-169`):**
+  - Fixed `mullvad tunnel set quantum-resistant` CLI syntax (Mullvad 2026.6).
+  - Removed the 40-city cap in `Standorte`; added favorites (`★`), recents
+    (`~/.local/state/ursaos/plugins/mullvad/state.json`), and inline
+    WireGuard relay hostname expansion per city.
+  - Added live auto-refresh while open (`1.2s` during transitions, `3s` idle),
+    account expiry warning banner (`≤ 3` days), and world map hover tooltip.
+  - Added clickable copy pills for IPv6, relay name, and endpoint, plus
+    `DAITA` and `MH` protocol badges.
+  - Extended `Optionen` with `DAITA`, `IPv6 im Tunnel`, `Multihop`, all 6 DNS
+    content blockers (`3×2` grid), `Custom DNS` input, and `Split-Tunneling`
+    count/clear.
+  - Added WireGuard key fingerprint/creation date and `Rotieren` button in `Konto`.
+- **Mullvad popup badge sizing & disconnected location label (`ursaos-desktop-hyprland 0.1.0-168`):**
+  fixed `RowLayout` sizing (`Layout.preferredWidth`/`Layout.preferredHeight`) on
+  the IPv4, `PQ`, and `LAN` badges so the IP never overflows its container;
+  when disconnected, the exit selector now reads `VPN-STANDORT` /
+  `Standort wählen …` instead of displaying the unprotected ISP location.
+- **Mullvad popup upgrade (`ursaos-desktop-hyprland 0.1.0-167`):**
+  extended `mullvad-ctl.py` and `MullvadPopup.qml` with live IPv4/IPv6
+  (click-to-copy via `wl-copy`), relay/server name pill over the world map,
+  endpoint & WireGuard/PQ protocol details, device name in `Konto`, and a
+  new `Optionen` tab with toggles for LAN sharing (`lan allow/block`),
+  kill-switch (`lockdown-mode`), auto-connect, quantum resistance, and DNS
+  content blockers (`Werbung`, `Tracker`, `Malware`).
 - **Agents app fixes (`ursaos-desktop-hyprland 0.1.0-166`):**
   fixed Hermes AUR package names (`hermes-agent`,
   `hermes-agent-desktop-bin` / `hermes-agent-desktop` instead of nonexistent
