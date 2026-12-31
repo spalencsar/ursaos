@@ -30,6 +30,13 @@ fish
 quickshell
 hyprland
 hyprland-plugin-hyprbars
+ddcutil
+hyprsunset
+tesseract
+tesseract-data-deu
+tesseract-data-eng
+zbar
+wf-recorder
 chromium
 squashfs-tools
 parted

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Pair, bond, trust, and connect a Bluetooth device via an active BlueZ agent.
+
+Calling plain `bluetoothctl pair <MAC>` without a registered agent can leave
+devices in a non-persistent session pairing (`Paired: yes`, `Bonded: no`) that
+is lost after every reboot or power-off. This helper keeps a `NoInputNoOutput`
+BlueZ agent alive for the entire pair -> trust -> connect flow and verifies
+`Bonded: yes` afterwards.
+"""
+from __future__ import annotations
+
+import os
+import re
+import select
+import subprocess
+import sys
+import time
+
+MAC_RE = re.compile(r"^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
+ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+
+
+def strip_ansi(text: str) -> str:
+    return ANSI_RE.sub("", text)
+
+
+def bt_info(mac: str) -> dict[str, str]:
+    env = {**os.environ, "LC_ALL": "C"}
+    try:
+        r = subprocess.run(
+            ["bluetoothctl", "info", mac],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            env=env,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    out: dict[str, str] = {}
+    for line in (r.stdout or "").splitlines():
+        s = line.strip()
+        for key in ("Paired", "Bonded", "Trusted", "Connected", "Blocked"):
+            if s.startswith(f"{key}:"):
+                out[key.lower()] = s.split(":", 1)[1].strip().lower()
+    return out
+
+
+def send_and_wait(
+    proc: subprocess.Popen[bytes],
+    cmd: str,
+    done_patterns: list[str],
+    fail_patterns: list[str],
+    timeout: float,
+) -> tuple[bool, str]:
+    assert proc.stdin is not None and proc.stdout is not None
+    proc.stdin.write((cmd + "\n").encode("utf-8"))
+    proc.stdin.flush()
+    deadline = time.monotonic() + timeout
+    buf = ""
+    while time.monotonic() < deadline:
+        rem = max(0.05, min(0.5, deadline - time.monotonic()))
+        ready, _, _ = select.select([proc.stdout], [], [], rem)
+        if not ready:
+            continue
+        chunk = os.read(proc.stdout.fileno(), 4096)
+        if not chunk:
+            break
+        buf += strip_ansi(chunk.decode("utf-8", errors="replace"))
+        low = buf.lower()
+        for pat in fail_patterns:
+            if pat in low:
+                return False, buf
+        for pat in done_patterns:
+            if pat in low:
+                return True, buf
+    return False, buf
+
+
+def pair_device(mac: str, rebond: bool = False) -> int:
+    env = {**os.environ, "LC_ALL": "C"}
+    info = bt_info(mac)
+    if rebond or (info.get("paired") == "yes" and info.get("bonded") == "no"):
+        subprocess.run(
+            ["bluetoothctl", "remove", mac],
+            capture_output=True,
+            timeout=8,
+            env=env,
+        )
+        time.sleep(0.5)
+
+    proc = subprocess.Popen(
+        ["bluetoothctl"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        env=env,
+    )
+    try:
+        time.sleep(0.3)
+        send_and_wait(proc, "power on", ["succeeded", "power on"], ["failed"], 5.0)
+        send_and_wait(proc, "agent off", ["unregistered", "no agent"], [], 2.0)
+        send_and_wait(proc, "agent NoInputNoOutput", ["agent registered", "already registered"], ["failed"], 4.0)
+        send_and_wait(proc, "default-agent", ["default agent request successful"], ["failed"], 4.0)
+
+        # Ensure device is present in BlueZ cache (especially after --rebond remove)
+        if rebond or not bt_info(mac):
+            send_and_wait(proc, "scan on", ["discovery started", "setdiscoveryfilter success"], ["failed"], 4.0)
+            send_and_wait(proc, f"devices", [mac.lower()], [], 10.0)
+            send_and_wait(proc, "scan off", ["discovery stopped"], [], 3.0)
+
+        paired_ok, pair_out = send_and_wait(
+            proc,
+            f"pair {mac}",
+            ["pairing successful", "already exists"],
+            ["failed to pair", "not available", "authentication canceled", "authentication rejected"],
+            25.0,
+        )
+        # Allow BlueZ a short moment to persist the link key
+        time.sleep(0.4)
+
+        trust_ok, _ = send_and_wait(
+            proc,
+            f"trust {mac}",
+            ["trust succeeded", "succeeded"],
+            ["failed to change", "not available"],
+            5.0,
+        )
+
+        conn_ok, _ = send_and_wait(
+            proc,
+            f"connect {mac}",
+            ["connection successful", "connected: yes"],
+            ["failed to connect", "not available"],
+            15.0,
+        )
+
+        try:
+            assert proc.stdin is not None
+            proc.stdin.write(b"quit\n")
+            proc.stdin.flush()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+
+    final = bt_info(mac)
+    paired = final.get("paired", "no")
+    bonded = final.get("bonded", "no")
+    trusted = final.get("trusted", "no")
+    connected = final.get("connected", "no")
+    print(f"{mac}: paired={paired} bonded={bonded} trusted={trusted} connected={connected}")
+
+    if not paired_ok and paired != "yes":
+        lines = [
+            ln.strip()
+            for ln in pair_out.splitlines()
+            if ln.strip() and not ln.strip().startswith("[") and not ln.strip().endswith(">")
+        ]
+        last = lines[-1] if lines else "pair failed"
+        print(f"Fehler beim Koppeln: {last}", file=sys.stderr)
+        return 1
+    if not trust_ok and trusted != "yes":
+        print("Warnung: Vertrauen konnte nicht gesetzt werden.", file=sys.stderr)
+    if bonded != "yes":
+        print(
+            "Warnung: Geraet ist gekoppelt, aber nicht dauerhaft gebondet (Bonded: no). "
+            "Bitte Geraet in den Pairing-Modus versetzen und erneut koppeln.",
+            file=sys.stderr,
+        )
+    if not conn_ok and connected != "yes":
+        print("Warnung: Gekoppelt, aber Verbindung konnte nicht hergestellt werden.", file=sys.stderr)
+    return 0
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    rebond = False
+    if args and args[0] == "--rebond":
+        rebond = True
+        args = args[1:]
+    if len(args) != 1 or not MAC_RE.match(args[0]):
+        print("Usage: ursaos-bt-pair [--rebond] <MAC>", file=sys.stderr)
+        return 2
+    return pair_device(args[0].upper(), rebond=rebond)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

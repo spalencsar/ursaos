@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=169
+pkgrel=179
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -18,7 +18,14 @@ depends=(
   cliphist
   grim
   slurp
+  tesseract
+  tesseract-data-deu
+  tesseract-data-eng
+  zbar
+  wf-recorder
   brightnessctl
+  ddcutil
+  hyprsunset
   playerctl
   hyprpolkitagent
   gnome-keyring
@@ -47,6 +54,16 @@ package() {
     "${pkgdir}/usr/bin/ursaos-aur-install"
   install -Dm755 "${startdir}/ursaos-audio-default" \
     "${pkgdir}/usr/bin/ursaos-audio-default"
+  install -Dm755 "${startdir}/ursaos-bt-pair" \
+    "${pkgdir}/usr/bin/ursaos-bt-pair"
+  install -Dm755 "${startdir}/ursaos-brightness" \
+    "${pkgdir}/usr/bin/ursaos-brightness"
+  install -Dm755 "${startdir}/ursaos-nightlight" \
+    "${pkgdir}/usr/bin/ursaos-nightlight"
+  install -Dm755 "${startdir}/ursaos-clamshell" \
+    "${pkgdir}/usr/bin/ursaos-clamshell"
+  install -Dm644 "${startdir}/modules-load/i2c-dev.conf" \
+    "${pkgdir}/usr/lib/modules-load.d/i2c-dev.conf"
   install -Dm755 "${startdir}/ursaos-screenshot" \
     "${pkgdir}/usr/bin/ursaos-screenshot"
   install -Dm644 "${startdir}/ursaos-hyprland.desktop" \

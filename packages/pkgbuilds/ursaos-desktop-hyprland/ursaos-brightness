@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Unified brightness helper for UrsaOS Taiga.
+
+Uses `brightnessctl` on laptops with a real `/sys/class/backlight` device,
+and falls back to `ddcutil` (DDC/CI over `/dev/i2c-*`) for external desktop
+monitors. Caches the detected I2C bus in `$XDG_RUNTIME_DIR/ursaos-brightness/`.
+"""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CACHE_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "ursaos-brightness"
+BUS_CACHE = CACHE_DIR / "bus"
+CACHE_TTL_MISSING = 60
+
+
+def has_backlight() -> bool:
+    bl = Path("/sys/class/backlight")
+    try:
+        return bl.is_dir() and any(bl.iterdir())
+    except OSError:
+        return False
+
+
+def detect_ddc_bus() -> str | None:
+    if not shutil.which("ddcutil"):
+        return None
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    if BUS_CACHE.is_file():
+        try:
+            raw = BUS_CACHE.read_text(encoding="utf-8").strip().split()
+            if raw:
+                if raw[0] == "none" and len(raw) > 1:
+                    if time.time() - float(raw[1]) < CACHE_TTL_MISSING:
+                        return None
+                elif raw[0].isdigit() and Path(f"/dev/i2c-{raw[0]}").exists():
+                    return raw[0]
+        except (OSError, ValueError):
+            pass
+
+    try:
+        r = subprocess.run(
+            ["ddcutil", "--skip-ddc-checks", "detect", "--brief"],
+            capture_output=True,
+            text=True,
+            timeout=6,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+    m = re.search(r"I2C bus:\s*/dev/i2c-(\d+)", r.stdout or "")
+    if m:
+        bus = m.group(1)
+        try:
+            BUS_CACHE.write_text(bus, encoding="utf-8")
+        except OSError:
+            pass
+        return bus
+
+    try:
+        BUS_CACHE.write_text(f"none {int(time.time())}", encoding="utf-8")
+    except OSError:
+        pass
+    return None
+
+
+def cmd_get() -> int:
+    if has_backlight() and shutil.which("brightnessctl"):
+        try:
+            r = subprocess.run(
+                ["brightnessctl", "-m"],
+                capture_output=True,
+                text=True,
+                timeout=4,
+            )
+            parts = (r.stdout or "").strip().split(",")
+            if len(parts) >= 4:
+                val = int(parts[3].replace("%", ""))
+                print(max(0, min(100, val)))
+                return 0
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+
+    bus = detect_ddc_bus()
+    if bus:
+        try:
+            r = subprocess.run(
+                ["ddcutil", "--bus", bus, "--terse", "getvcp", "10"],
+                capture_output=True,
+                text=True,
+                timeout=6,
+            )
+            # Terse output: "VCP 10 C <current> <max>"
+            parts = (r.stdout or "").strip().split()
+            if len(parts) >= 5 and parts[0] == "VCP":
+                cur = int(parts[3])
+                mx = max(1, int(parts[4]))
+                print(max(0, min(100, round(cur * 100 / mx))))
+                return 0
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
+
+    print(100)
+    return 1
+
+
+def cmd_set(pct: int) -> int:
+    pct = max(5, min(100, pct))
+    if has_backlight() and shutil.which("brightnessctl"):
+        r = subprocess.run(["brightnessctl", "-q", "set", f"{pct}%"])
+        return r.returncode
+
+    bus = detect_ddc_bus()
+    if bus:
+        # Use --noverify for fast, snappy slider response
+        r = subprocess.run(
+            ["ddcutil", "--bus", bus, "--noverify", "--sleep-multiplier", "0.2", "setvcp", "10", str(pct)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=8,
+        )
+        return r.returncode
+
+    return 1
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    action = argv[0] if argv else "get"
+    if action == "get":
+        return cmd_get()
+    if action == "set" and len(argv) >= 2:
+        try:
+            val = int(round(float(argv[1].replace("%", ""))))
+        except ValueError:
+            print("Usage: ursaos-brightness [get | set <5-100> | status]", file=sys.stderr)
+            return 2
+        return cmd_set(val)
+    if action == "status":
+        if has_backlight():
+            print("backlight")
+            return 0
+        bus = detect_ddc_bus()
+        print(f"ddc:i2c-{bus}" if bus else "none")
+        return 0 if bus else 1
+    print("Usage: ursaos-brightness [get | set <5-100> | status]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

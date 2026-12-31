@@ -236,7 +236,14 @@ ShellRoot {
             "    lines.append(\"  hl.config({ plugin = { hyprbars = { enabled = false } } })\")\n" +
             "    lines.append(\"end\")\n" +
             "for mn, mv in (st.get('monitors') or {}).items():\n" +
-            "    lines.append(f\"hl.monitor({{ output = '{mn}', mode = '{mv['res']}@{mv['hz']}', position = '{mv['x']}x{mv['y']}', scale = {mv['scale']}, transform = {mv['transform']} }})\")\n" +
+            "    extra = ''\n" +
+            "    cmode = mv.get('colorMode') or ('hdr' if mv.get('hdr') else 'sdr')\n" +
+            "    if cmode == 'hdr':\n" +
+            "        sdr_b = mv.get('sdrBrightness', 1.0)\n" +
+            "        extra = f\", bitdepth = 10, cm = 'hdredid', sdr_max_luminance = 200, sdr_min_luminance = 0.005, sdrbrightness = {sdr_b}, sdrsaturation = 1.0\"\n" +
+            "    elif cmode == 'sdr10':\n" +
+            "        extra = ', bitdepth = 10'\n" +
+            "    lines.append(f\"hl.monitor({{ output = '{mn}', mode = '{mv['res']}@{mv['hz']}', position = '{mv['x']}x{mv['y']}', scale = {mv['scale']}, transform = {mv['transform']}{extra} }})\")\n" +
             "up = os.path.expanduser('~/.config/hypr/ursaos-user.lua')\n" +
             "os.makedirs(os.path.dirname(up), exist_ok=True)\n" +
             "open(up, 'w').write('\\n'.join(lines) + '\\n')\n" +
@@ -1220,6 +1227,10 @@ ShellRoot {
     property bool micMuted: false
     property int brightnessPercent: 75
     property int kbdBrightnessPercent: 0
+    property bool nightlightEnabled: false
+    property int nightlightTemp: 4000
+    property bool recordingActive: false
+    property int recordingElapsed: 0
     property string powerProfile: "balanced"
     property int batteryPercent: -1
     property bool batteryCharging: false
@@ -1289,8 +1300,11 @@ ShellRoot {
             "echo BT=$(LC_ALL=C bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2; exit}');" +
             "echo VOL=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null);" +
             "echo MIC=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null);" +
-            "echo BRI=$(LC_ALL=C brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}');" +
+            "echo BRI=$(/usr/bin/ursaos-brightness get 2>/dev/null || echo '');" +
             "echo KBD=$(LC_ALL=C brightnessctl -d '*kbd_backlight*' -m 2>/dev/null | awk -F, '{gsub(/%/,\"\",$4); print $4; exit}');" +
+            "if pgrep -x hyprsunset >/dev/null 2>&1; then echo NL=1; else echo NL=0; fi;" +
+            "echo NLT=$(python3 -c \"import json,os; p=os.path.expanduser('~/.config/ursaos/plugins/nightlight/config.json'); print(json.load(open(p)).get('temperature',4000) if os.path.isfile(p) else 4000)\" 2>/dev/null || echo 4000);" +
+            "if pgrep -x wf-recorder >/dev/null 2>&1; then echo REC=1; else echo REC=0; fi;" +
             "echo PROF=$(LC_ALL=C powerprofilesctl get 2>/dev/null || echo balanced);" +
             "echo BAT=$(cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n1);" +
             "echo BATS=$(cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n1);" +
@@ -1362,6 +1376,15 @@ ShellRoot {
                         }
                         root.kbdBrightnessPercent = newKbd;
                     }
+                } else if (s.indexOf("NL=") === 0) {
+                    root.nightlightEnabled = (s.substring(3) === "1");
+                } else if (s.indexOf("NLT=") === 0) {
+                    var nt = parseInt(s.substring(4), 10);
+                    if (!isNaN(nt) && nt >= 2500 && nt <= 6500) root.nightlightTemp = nt;
+                } else if (s.indexOf("REC=") === 0) {
+                    var recNow = (s.substring(4) === "1");
+                    if (recNow && !root.recordingActive) root.recordingElapsed = 0;
+                    root.recordingActive = recNow;
                 } else if (s.indexOf("PROF=") === 0) {
                     var p = s.substring(5);
                     if (p.length > 0) root.powerProfile = p;
@@ -1390,6 +1413,20 @@ ShellRoot {
         interval: 300
         repeat: false
         onTriggered: root.refreshStatus()
+    }
+
+    Timer {
+        id: recBarTimer
+        interval: 1000
+        repeat: true
+        running: root.recordingActive
+        onTriggered: root.recordingElapsed += 1
+    }
+
+    function stopRecording() {
+        root.recordingActive = false;
+        root.recordingElapsed = 0;
+        root.runCmd("/usr/bin/ursaos-screenshot record-stop");
     }
 
     Timer {

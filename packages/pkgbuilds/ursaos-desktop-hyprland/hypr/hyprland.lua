@@ -204,10 +204,22 @@ hl.window_rule({
     center = true,
 })
 
+-- Laptop clamshell mode (safe no-op on desktops without a lid switch)
+hl.bind("switch:on:Lid Switch",  hl.dsp.exec_cmd("/usr/bin/ursaos-clamshell close"))
+hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("/usr/bin/ursaos-clamshell open"))
+
 -- Persistent user overrides written by UrsaOS Settings (Displays, Input, Gaps)
 local ursaos_user_cfg = (os.getenv("HOME") or "") .. "/.config/hypr/ursaos-user.lua"
 local uf = io.open(ursaos_user_cfg, "r")
 if uf then
     uf:close()
     pcall(dofile, ursaos_user_cfg)
+end
+
+-- Dynamic clamshell state written by ursaos-clamshell
+local ursaos_clam_cfg = (os.getenv("HOME") or "") .. "/.config/hypr/ursaos-clamshell.lua"
+local cf = io.open(ursaos_clam_cfg, "r")
+if cf then
+    cf:close()
+    pcall(dofile, ursaos_clam_cfg)
 end

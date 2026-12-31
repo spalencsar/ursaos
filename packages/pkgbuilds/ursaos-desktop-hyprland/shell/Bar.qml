@@ -367,6 +367,58 @@ PanelWindow {
                 }
             }
 
+            // Live screen-recording indicator pill (click to stop)
+            Rectangle {
+                id: recPill
+                visible: barWindow.shellRoot.recordingActive
+                Layout.preferredHeight: 28
+                Layout.preferredWidth: recRow.implicitWidth + 18
+                radius: Theme.radiusPill
+                color: recMa.containsMouse ? Theme.danger : Theme.dangerSoft
+                border.color: Theme.danger
+                border.width: 1
+
+                readonly property string elapsedText: {
+                    var s = barWindow.shellRoot.recordingElapsed;
+                    var m = Math.floor(s / 60);
+                    var r = s % 60;
+                    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+                }
+
+                RowLayout {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Rectangle {
+                        Layout.preferredWidth: 7
+                        Layout.preferredHeight: 7
+                        radius: 4
+                        color: recMa.containsMouse ? "#ffffff" : Theme.danger
+                        SequentialAnimation on opacity {
+                            running: recPill.visible
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.35; duration: 650 }
+                            NumberAnimation { to: 1.0; duration: 650 }
+                        }
+                    }
+                    Text {
+                        text: "REC " + recPill.elapsedText
+                        color: recMa.containsMouse ? "#ffffff" : Theme.danger
+                        font.family: Theme.fontMono
+                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                        font.weight: Font.DemiBold
+                    }
+                }
+
+                MouseArea {
+                    id: recMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: barWindow.shellRoot.stopRecording()
+                }
+            }
+
             Rectangle {
                 visible: barWindow.shellRoot.mullvadAvailable
                 Layout.preferredHeight: 28

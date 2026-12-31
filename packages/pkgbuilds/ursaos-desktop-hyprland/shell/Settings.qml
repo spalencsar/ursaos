@@ -491,7 +491,9 @@ FloatingWindow {
             "    if not m: continue\n" +
             "    mac, name = m.group(1), m.group(2).strip()\n" +
             "    info = run(['bluetoothctl', 'info', mac])\n" +
-            "    paired.append({'mac': mac, 'name': name, 'connected': 'Connected: yes' in info})\n" +
+            "    bm = re.search(r'Battery Percentage:.*?\\((\\d+)\\)', info)\n" +
+            "    batt = int(bm.group(1)) if bm else -1\n" +
+            "    paired.append({'mac': mac, 'name': name, 'connected': 'Connected: yes' in info, 'battery': batt})\n" +
             "print(json.dumps({'powered': powered, 'paired': paired}))\n"
         ]
         stdout: SplitParser {
@@ -572,7 +574,11 @@ FloatingWindow {
             "            'transform': int(m.get('transform', 0)), 'disabled': bool(m.get('disabled', False)),\n" +
             "            'resolutions': resolutions, 'rates': rates, 'allModes': {k: sorted(v, reverse=True) for k, v in res_map.items()},\n" +
             "            'nativeRes': native_res, 'nativeHz': native_hz, 'isNative': is_native,\n" +
-            "            'modeCount': sum(len(v) for v in res_map.values()), 'vrrCapable': bool((m.get('hardwareDetails') or {}).get('vrrCapable', False))\n" +
+            "            'modeCount': sum(len(v) for v in res_map.values()), 'vrrCapable': bool((m.get('hardwareDetails') or {}).get('vrrCapable', False)),\n" +
+            "            'hdrCapable': bool((m.get('hardwareDetails') or {}).get('hdr', False)),\n" +
+            "            'hdrEnabled': str(m.get('colorManagementPreset') or '').lower() in ('hdr', 'hdredid'),\n" +
+            "            'colorMode': 'hdr' if str(m.get('colorManagementPreset') or '').lower() in ('hdr', 'hdredid') else ('sdr10' if '2101010' in str(m.get('currentFormat') or '') else 'sdr'),\n" +
+            "            'sdrBrightness': float(m.get('sdrBrightness', 1.0))\n" +
             "        })\n" +
             "    print(json.dumps(out))\n" +
             "except Exception:\n" +
@@ -2025,6 +2031,23 @@ FloatingWindow {
                                             Text { text: btpRow.modelData.connected ? "Verbunden" : "Getrennt"; color: btpRow.modelData.connected ? Theme.accent : Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                         }
                                         Rectangle {
+                                            visible: btpRow.modelData.connected && Number(btpRow.modelData.battery) >= 0
+                                            Layout.preferredHeight: 22
+                                            Layout.preferredWidth: btSetBattTxt.implicitWidth + 14
+                                            radius: 11
+                                            color: Theme.bg
+                                            border.color: Number(btpRow.modelData.battery) < 20 ? Theme.danger : (Number(btpRow.modelData.battery) < 40 ? Theme.gold : Theme.borderSubtle)
+                                            border.width: 1
+                                            Text {
+                                                id: btSetBattTxt
+                                                anchors.centerIn: parent
+                                                text: Number(btpRow.modelData.battery) + "%"
+                                                color: Number(btpRow.modelData.battery) < 20 ? Theme.danger : (Number(btpRow.modelData.battery) < 40 ? Theme.gold : Theme.textMuted)
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            }
+                                        }
+                                        Rectangle {
                                             Layout.preferredHeight: 26; Layout.preferredWidth: 82; radius: Theme.radiusSm; color: Theme.bg; border.color: Theme.border; border.width: 1
                                             Text { anchors.centerIn: parent; text: btpRow.modelData.connected ? "Trennen" : "Verbinden"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runAction("bluetoothctl " + (btpRow.modelData.connected ? "disconnect " : "connect ") + btpRow.modelData.mac, btpRow.modelData.connected ? "Getrennt." : "Verbunden.", "Bluetooth-Fehler", "bluetooth") }
@@ -2053,7 +2076,7 @@ FloatingWindow {
                                         Rectangle {
                                             Layout.preferredHeight: 26; Layout.preferredWidth: 82; radius: Theme.radiusSm; color: Theme.accent
                                             Text { anchors.centerIn: parent; text: "Koppeln"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
-                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runAction("bluetoothctl pair " + btfRow.modelData.mac + " && bluetoothctl trust " + btfRow.modelData.mac + " && bluetoothctl connect " + btfRow.modelData.mac, "Gekoppelt & verbunden.", "Koppeln fehlgeschlagen", "bluetooth") }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.runAction("/usr/bin/ursaos-bt-pair " + btfRow.modelData.mac, "Gekoppelt & verbunden.", "Koppeln fehlgeschlagen", "bluetooth") }
                                         }
                                     }
                                 }
@@ -2147,7 +2170,7 @@ FloatingWindow {
                                         var out = [];
                                         for (var n = 120; n <= 240; n++) {
                                             if ((w * 120) % n === 0 && (h * 120) % n === 0) {
-                                                out.push(Number((n / 120).toFixed(6)));
+                                                out.push(n / 120);
                                             }
                                         }
                                         return out.length > 0 ? out : [1.0, 1.25, 1.5, 2.0];
@@ -2158,11 +2181,15 @@ FloatingWindow {
                                         return Number(Number(s).toFixed(2)) + "×";
                                     }
 
-                                    function applyMonitor(res, hz, scale, transform) {
-                                        var rule = modelData.name + "," + res + "@" + hz + "," + modelData.x + "x" + modelData.y + "," + scale + ",transform," + transform;
-                                        win.persistHypr({ monitor: { name: modelData.name, res: res, hz: hz, x: modelData.x, y: modelData.y, scale: scale, transform: transform } });
-                                        win.runAction("hyprctl keyword monitor " + win.shEscape(rule),
-                                                      modelData.name + " gespeichert & aktiv (" + res.replace("x", "×") + " @ " + hz + " Hz, " + dispCard.formatScale(scale) + ").",
+                                    function applyMonitor(res, hz, scale, transform, colorMode, sdrBrightness) {
+                                        var mode = (colorMode !== undefined) ? String(colorMode) : String(modelData.colorMode || "sdr");
+                                        var useHdr = (mode === "hdr");
+                                        var sdrB = (sdrBrightness !== undefined) ? Number(sdrBrightness) : Number(modelData.sdrBrightness || 1.0);
+                                        if (!useHdr) sdrB = 1.0;
+                                        var modeLabel = (mode === "hdr") ? ", HDR" : ((mode === "sdr10") ? ", 10-Bit sRGB" : "");
+                                        win.persistHypr({ monitor: { name: modelData.name, res: res, hz: hz, x: modelData.x, y: modelData.y, scale: scale, transform: transform, hdr: useHdr, colorMode: mode, sdrBrightness: sdrB } });
+                                        win.runAction("sleep 0.25",
+                                                      modelData.name + " gespeichert & aktiv (" + res.replace("x", "×") + " @ " + hz + " Hz, " + dispCard.formatScale(scale) + modeLabel + ").",
                                                       "Monitor-Einstellung fehlgeschlagen", "displays");
                                     }
 
@@ -2311,6 +2338,64 @@ FloatingWindow {
                                             }
                                         }
 
+                                        // Farbmodus (8-Bit sRGB / 10-Bit sRGB / HDR)
+                                        RowLayout {
+                                            visible: !dispCard.modelData.disabled && Boolean(dispCard.modelData.hdrCapable)
+                                            Layout.fillWidth: true; spacing: 8
+                                            Text { text: "Farbmodus"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
+                                            Flow {
+                                                Layout.fillWidth: true
+                                                spacing: 6
+                                                Repeater {
+                                                    model: [
+                                                        { label: "8-Bit sRGB", mode: "sdr" },
+                                                        { label: "10-Bit sRGB", mode: "sdr10" },
+                                                        { label: "HDR (10-Bit)", mode: "hdr" }
+                                                    ]
+                                                    Rectangle {
+                                                        id: hdrChip
+                                                        required property var modelData
+                                                        readonly property bool active: String(dispCard.modelData.colorMode || "sdr") === hdrChip.modelData.mode
+                                                        width: hdrLbl.implicitWidth + 18; height: 26; radius: Theme.radiusSm
+                                                        color: active ? Theme.accentSoft : Theme.bg
+                                                        border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                                        Text { id: hdrLbl; anchors.centerIn: parent; text: hdrChip.modelData.label; color: hdrChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                        MouseArea {
+                                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                            onClicked: dispCard.applyMonitor(dispCard.modelData.res, dispCard.modelData.hz, dispCard.modelData.scale, dispCard.modelData.transform, hdrChip.modelData.mode, hdrChip.modelData.mode === "hdr" ? (dispCard.modelData.sdrBrightness > 0.4 ? dispCard.modelData.sdrBrightness : 1.0) : 1.0)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // SDR-Helligkeit (nur bei aktivem HDR)
+                                        RowLayout {
+                                            visible: !dispCard.modelData.disabled && Boolean(dispCard.modelData.hdrCapable) && String(dispCard.modelData.colorMode || "sdr") === "hdr"
+                                            Layout.fillWidth: true; spacing: 8
+                                            Text { text: "SDR-Helligkeit"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
+                                            Flow {
+                                                Layout.fillWidth: true
+                                                spacing: 6
+                                                Repeater {
+                                                    model: [0.5, 0.7, 0.85, 1.0, 1.2]
+                                                    Rectangle {
+                                                        id: sdrChip
+                                                        required property real modelData
+                                                        readonly property bool active: Math.abs(Number(dispCard.modelData.sdrBrightness || 1.0) - sdrChip.modelData) < 0.06
+                                                        width: 52; height: 26; radius: Theme.radiusSm
+                                                        color: active ? Theme.accentSoft : Theme.bg
+                                                        border.color: active ? Theme.accent : Theme.border; border.width: 1
+                                                        Text { anchors.centerIn: parent; text: Math.round(sdrChip.modelData * 100) + " %"; color: sdrChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                        MouseArea {
+                                                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                                            onClicked: dispCard.applyMonitor(dispCard.modelData.res, dispCard.modelData.hz, dispCard.modelData.scale, dispCard.modelData.transform, "hdr", sdrChip.modelData)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
                                         // Ausrichtung (Drehung)
                                         RowLayout {
                                             visible: !dispCard.modelData.disabled
@@ -2365,7 +2450,83 @@ FloatingWindow {
                                             onClicked: function(m) {
                                                 var pct = Math.max(5, Math.min(100, Math.round(m.x * 100 / width)));
                                                 win.shellRoot.brightnessPercent = pct;
-                                                win.shellRoot.runCmd("brightnessctl -q set " + pct + "%");
+                                                win.shellRoot.runCmd("/usr/bin/ursaos-brightness set " + pct);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Nachtlicht (hyprsunset)
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: nlSettingsCol.implicitHeight + 28
+                                radius: Theme.radiusMd
+                                color: Theme.surface
+                                border.color: Theme.borderSubtle
+                                border.width: 1
+                                ColumnLayout {
+                                    id: nlSettingsCol
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    spacing: 10
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Icon { name: "moon"; size: 13; color: win.shellRoot.nightlightEnabled ? Theme.gold : Theme.textMuted }
+                                        Text { text: "Nachtlicht (Blaulichtfilter)"; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); font.weight: Font.Medium; Layout.fillWidth: true }
+                                        Repeater {
+                                            model: [{ label: "Aus", on: false }, { label: "An", on: true }]
+                                            Rectangle {
+                                                id: nlToggleChip
+                                                required property var modelData
+                                                readonly property bool active: Boolean(win.shellRoot.nightlightEnabled) === nlToggleChip.modelData.on
+                                                Layout.preferredWidth: 52
+                                                Layout.preferredHeight: 26
+                                                radius: Theme.radiusSm
+                                                color: active ? Theme.accentSoft : Theme.bg
+                                                border.color: active ? Theme.accent : Theme.border
+                                                border.width: 1
+                                                Text { anchors.centerIn: parent; text: nlToggleChip.modelData.label; color: nlToggleChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        win.shellRoot.nightlightEnabled = nlToggleChip.modelData.on;
+                                                        win.shellRoot.runCmd("/usr/bin/ursaos-nightlight " + (nlToggleChip.modelData.on ? ("on " + win.shellRoot.nightlightTemp) : "off"));
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        Text { text: "Farbtemperatur"; color: Theme.textDim; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 11 + Theme.fontOffset); Layout.preferredWidth: 106 }
+                                        Flow {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+                                            Repeater {
+                                                model: [3000, 3500, 4000, 4500, 5000]
+                                                Rectangle {
+                                                    id: nlTempChip
+                                                    required property int modelData
+                                                    readonly property bool active: win.shellRoot.nightlightTemp === nlTempChip.modelData
+                                                    width: 62
+                                                    height: 26
+                                                    radius: Theme.radiusSm
+                                                    color: active ? Theme.accentSoft : Theme.bg
+                                                    border.color: active ? Theme.accent : Theme.border
+                                                    border.width: 1
+                                                    Text { anchors.centerIn: parent; text: nlTempChip.modelData + " K"; color: nlTempChip.active ? Theme.accent : Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            win.shellRoot.nightlightTemp = nlTempChip.modelData;
+                                                            win.shellRoot.runCmd("/usr/bin/ursaos-nightlight set " + nlTempChip.modelData);
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }

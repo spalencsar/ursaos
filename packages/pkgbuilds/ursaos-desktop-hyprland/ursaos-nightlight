@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Night light (blue-light filter) controller wrapping `hyprsunset` for UrsaOS Taiga.
+
+Stores user preference under `~/.config/ursaos/plugins/nightlight/config.json`.
+"""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CONFIG_PATH = Path.home() / ".config" / "ursaos" / "plugins" / "nightlight" / "config.json"
+DEFAULT_TEMP = 4000
+MIN_TEMP = 2500
+MAX_TEMP = 6500
+
+
+def load_cfg() -> dict:
+    try:
+        if CONFIG_PATH.is_file():
+            data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return {
+                    "enabled": bool(data.get("enabled", False)),
+                    "temperature": max(MIN_TEMP, min(MAX_TEMP, int(data.get("temperature", DEFAULT_TEMP)))),
+                }
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    return {"enabled": False, "temperature": DEFAULT_TEMP}
+
+
+def save_cfg(cfg: dict) -> None:
+    try:
+        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
+def is_running() -> bool:
+    r = subprocess.run(["pgrep", "-x", "hyprsunset"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return r.returncode == 0
+
+
+def apply_temp(temp: int) -> bool:
+    if not shutil.which("hyprsunset"):
+        return False
+    temp = max(MIN_TEMP, min(MAX_TEMP, int(temp)))
+    if is_running():
+        r = subprocess.run(
+            ["hyprctl", "hyprsunset", "temperature", str(temp)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=4,
+        )
+        if r.returncode == 0:
+            return True
+        subprocess.run(["pkill", "-x", "hyprsunset"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.15)
+    subprocess.Popen(
+        ["hyprsunset", "-t", str(temp)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    return True
+
+
+def disable() -> None:
+    if is_running():
+        subprocess.run(
+            ["hyprctl", "hyprsunset", "identity"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        )
+        subprocess.run(["pkill", "-x", "hyprsunset"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def emit_status(cfg: dict | None = None) -> None:
+    if cfg is None:
+        cfg = load_cfg()
+    avail = bool(shutil.which("hyprsunset"))
+    out = {
+        "available": avail,
+        "enabled": bool(avail and is_running() and cfg.get("enabled", False)),
+        "temperature": int(cfg.get("temperature", DEFAULT_TEMP)),
+    }
+    print(json.dumps(out))
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    action = argv[0] if argv else "status"
+    cfg = load_cfg()
+
+    if action == "status":
+        emit_status(cfg)
+        return 0
+    if action == "on":
+        if len(argv) >= 2:
+            try:
+                cfg["temperature"] = max(MIN_TEMP, min(MAX_TEMP, int(argv[1])))
+            except ValueError:
+                pass
+        cfg["enabled"] = True
+        save_cfg(cfg)
+        ok = apply_temp(cfg["temperature"])
+        emit_status(cfg)
+        return 0 if ok else 1
+    if action == "off":
+        cfg["enabled"] = False
+        save_cfg(cfg)
+        disable()
+        emit_status(cfg)
+        return 0
+    if action == "toggle":
+        if is_running() and cfg.get("enabled"):
+            cfg["enabled"] = False
+            save_cfg(cfg)
+            disable()
+        else:
+            cfg["enabled"] = True
+            save_cfg(cfg)
+            apply_temp(cfg["temperature"])
+        emit_status(cfg)
+        return 0
+    if action == "set" and len(argv) >= 2:
+        try:
+            temp = max(MIN_TEMP, min(MAX_TEMP, int(argv[1])))
+        except ValueError:
+            return 2
+        cfg["temperature"] = temp
+        save_cfg(cfg)
+        if cfg.get("enabled"):
+            apply_temp(temp)
+        emit_status(cfg)
+        return 0
+
+    print("Usage: ursaos-nightlight [status | on [temp] | off | toggle | set <temp>]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

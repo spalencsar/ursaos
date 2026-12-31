@@ -134,8 +134,10 @@ PanelWindow {
         command: [
             "sh", "-c",
             "LC_ALL=C bluetoothctl devices Paired 2>/dev/null | while read -r _ mac name; do " +
-            "conn=$(LC_ALL=C bluetoothctl info \"$mac\" 2>/dev/null | awk '/Connected:/{print $2; exit}'); " +
-            "echo \"$mac|$name|$conn\"; done"
+            "info=$(LC_ALL=C bluetoothctl info \"$mac\" 2>/dev/null); " +
+            "conn=$(printf '%s\\n' \"$info\" | awk '/Connected:/{print $2; exit}'); " +
+            "batt=$(printf '%s\\n' \"$info\" | awk -F'[()]' '/Battery Percentage:/{print $2; exit}'); " +
+            "echo \"$mac|$name|$conn|${batt:--1}\"; done"
         ]
         property var buf: []
         onStarted: buf = []
@@ -143,10 +145,12 @@ PanelWindow {
             onRead: function(line) {
                 var parts = line.trim().split("|");
                 if (parts.length >= 2 && parts[0].length > 0) {
+                    var b = parts.length >= 4 ? parseInt(parts[3], 10) : -1;
                     btProc.buf.push({
                         mac: parts[0],
                         name: parts[1] || parts[0],
-                        connected: parts[2] === "yes"
+                        connected: parts[2] === "yes",
+                        battery: isNaN(b) ? -1 : b
                     });
                 }
             }
@@ -710,12 +714,61 @@ PanelWindow {
                                         function setFromX(x) {
                                             var pct = Math.max(5, Math.min(100, Math.round((x / width) * 100)));
                                             popup.shellRoot.brightnessPercent = pct;
-                                            popup.shellRoot.runCmd("brightnessctl set " + pct + "%");
+                                            popup.shellRoot.runCmd("/usr/bin/ursaos-brightness set " + pct);
                                         }
                                         onClicked: function(m) { setFromX(m.x); }
                                         onPositionChanged: function(m) { if (pressed) setFromX(m.x); }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // Nachtlicht (hyprsunset) quick toggle
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 38
+                        radius: Theme.radiusMd
+                        color: popup.shellRoot.nightlightEnabled ? Theme.accentSoft : (nlMa.containsMouse ? Theme.surfaceHover : Theme.surface)
+                        border.color: popup.shellRoot.nightlightEnabled ? Theme.accent : Theme.borderSubtle
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 8
+
+                            Icon {
+                                name: "moon"
+                                size: 13
+                                color: popup.shellRoot.nightlightEnabled ? Theme.gold : Theme.textMuted
+                            }
+                            Text {
+                                text: "Nachtlicht"
+                                color: Theme.text
+                                font.family: Theme.fontSans
+                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                font.weight: Font.Medium
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: popup.shellRoot.nightlightEnabled ? (popup.shellRoot.nightlightTemp + " K") : "Aus"
+                                color: popup.shellRoot.nightlightEnabled ? Theme.accent : Theme.textDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                            }
+                        }
+
+                        MouseArea {
+                            id: nlMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                var next = !popup.shellRoot.nightlightEnabled;
+                                popup.shellRoot.nightlightEnabled = next;
+                                popup.shellRoot.runCmd("/usr/bin/ursaos-nightlight " + (next ? ("on " + popup.shellRoot.nightlightTemp) : "off"));
                             }
                         }
                     }
@@ -1006,6 +1059,23 @@ PanelWindow {
                                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 8
                                 Icon { name: "bluetooth"; size: 13; color: parent.parent.modelData.connected ? Theme.accent : Theme.textMuted }
                                 Text { text: parent.parent.modelData.name; color: Theme.text; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 12 + Theme.fontOffset); elide: Text.ElideRight; Layout.fillWidth: true }
+                                Rectangle {
+                                    visible: parent.parent.modelData.connected && parent.parent.modelData.battery >= 0
+                                    Layout.preferredHeight: 18
+                                    Layout.preferredWidth: btBattTxt.implicitWidth + 10
+                                    radius: 9
+                                    color: Theme.bg
+                                    border.color: parent.parent.modelData.battery < 20 ? Theme.danger : (parent.parent.modelData.battery < 40 ? Theme.gold : Theme.borderSubtle)
+                                    border.width: 1
+                                    Text {
+                                        id: btBattTxt
+                                        anchors.centerIn: parent
+                                        text: parent.parent.parent.parent.modelData.battery + "%"
+                                        color: parent.parent.parent.parent.modelData.battery < 20 ? Theme.danger : (parent.parent.parent.parent.modelData.battery < 40 ? Theme.gold : Theme.textMuted)
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                    }
+                                }
                                 Text {
                                     text: parent.parent.modelData.connected ? "Verbunden" : "Verbinden"
                                     color: parent.parent.modelData.connected ? Theme.accent : Theme.textMuted
@@ -1090,9 +1160,7 @@ PanelWindow {
                                 onClicked: {
                                     popup.btStatusMsg = "Kopple „" + modelData.name + "“ …";
                                     popup.shellRoot.runCmd(
-                                        "bluetoothctl pair " + modelData.mac +
-                                        " && bluetoothctl trust " + modelData.mac +
-                                        " && bluetoothctl connect " + modelData.mac
+                                        "/usr/bin/ursaos-bt-pair " + modelData.mac
                                     );
                                     btDelayRefresh.restart();
                                 }

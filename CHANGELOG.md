@@ -9,6 +9,48 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **Bluetooth battery badges & laptop clamshell (`ursaos-desktop-hyprland 0.1.0-179`):**
+  parsed BlueZ `Battery Percentage` in `ControlCenter.qml` and `Settings.qml`
+  to show color-coded battery pills on connected Bluetooth devices; added
+  `/usr/bin/ursaos-clamshell` and `Lid Switch` bindings in `hyprland.lua`
+  (disables internal panel when closed with an external monitor attached; safe
+  no-op on desktops).
+- **Top bar recording stop pill (`ursaos-desktop-hyprland 0.1.0-178`):**
+  added a live pulsing `● REC MM:SS` pill in `Bar.qml` synced with
+  `wf-recorder`; clicking it immediately stops the recording and saves the MP4.
+- **Capture upgrade: OCR, QR scan & screen recording (`ursaos-desktop-hyprland 0.1.0-177`):**
+  extended `/usr/bin/ursaos-screenshot` and `Screenshot.qml` with `Text (OCR)`
+  (`tesseract deu+eng`), `QR-Scan` (`zbarimg`), and MP4 screen recording
+  (`wf-recorder`, live elapsed timer & stop button, saved under
+  `~/Videos/Aufnahmen`). Added dependencies to `PKGBUILD` and
+  `archiso/taiga/packages.add`.
+- **External monitor brightness (`ddcutil`) & night light (`hyprsunset`) (`ursaos-desktop-hyprland 0.1.0-176`):**
+  added `ddcutil` and `hyprsunset` dependencies (plus `archiso/taiga/packages.add`
+  and `/usr/lib/modules-load.d/i2c-dev.conf`); new `/usr/bin/ursaos-brightness`
+  (`brightnessctl` on laptops, cached DDC/CI fallback on desktop monitors) and
+  `/usr/bin/ursaos-nightlight` (`~/.config/ursaos/plugins/nightlight/config.json`).
+  Wired into `ControlCenter.qml` and `Settings.qml` (`Displays` page).
+- **Three display color modes (`ursaos-desktop-hyprland 0.1.0-175`):**
+  replaced the binary HDR toggle with `8-Bit sRGB`, `10-Bit sRGB`
+  (`bitdepth = 10` without HDR tone mapping, matching Omarchy's reference),
+  and `HDR (10-Bit)` (`cm = 'hdredid'`, `sdr_max_luminance = 200`,
+  `sdr_min_luminance = 0.005`).
+- **HDR EDID colorimetry & brightness percentage labels (`ursaos-desktop-hyprland 0.1.0-174`):**
+  switched HDR mode from raw `cm = 'hdr'` to `cm = 'hdredid'` with proper
+  `sdr_max_luminance = 200` and `sdr_min_luminance = 0.005` (fixes blown-out
+  SDR whites over HDMI); formatted `SDR-Helligkeit` chips as `50 %`–`120 %`.
+- **HDR safe defaults & Hyprland 0.57+ Lua reload (`ursaos-desktop-hyprland 0.1.0-173`):**
+  changed default HDR `sdrBrightness` from `1.2` to `1.0` with chips
+  `0.5×–1.2×` to avoid washed-out whites on office/HDMI panels; removed the
+  legacy `hyprctl keyword monitor` call (`unknown request` on Hyprland 0.57+
+  Lua) and rely cleanly on `ursaos-user.lua` + `hyprctl reload`.
+- **HDR toggle & exact scale precision (`ursaos-desktop-hyprland 0.1.0-172`):**
+  stopped rounding `validScales()` with `.toFixed(6)` in `Settings.qml` so
+  fractional divisors like `128/120` (`1.0666666666666667`) pass Hyprland's
+  integer check on boot without warnings; added a per-monitor **HDR (10-Bit)**
+  toggle and **SDR-Helligkeit** selector (shown when `hardwareDetails.hdr`
+  is `true`) persisted in `ursaos-user.lua` (`bitdepth = 10`, `cm = 'hdr'`,
+  `sdrbrightness`).
 - **Mullvad popup full feature set (`ursaos-desktop-hyprland 0.1.0-169`):**
   - Fixed `mullvad tunnel set quantum-resistant` CLI syntax (Mullvad 2026.6).
   - Removed the 40-city cap in `Standorte`; added favorites (`★`), recents
@@ -107,6 +149,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   falling back to `chromium.desktop`.
 
 ### Fixed
+
+- **Bluetooth pairing persistence (`ursaos-desktop-hyprland 0.1.0-170`):**
+  added `/usr/bin/ursaos-bt-pair` keeping an active `NoInputNoOutput` BlueZ
+  agent alive across `pair` → `trust` → `connect` and verifying `Bonded: yes`
+  (removing stale `Paired: yes / Bonded: no` session entries automatically).
+  Wired into `ControlCenter.qml` and `Settings.qml` so Bluetooth devices stay
+  remembered across reboots and power-offs.
 
 - **`ursaos-files 0.3.0-13` (mkdir focus, NFS delete fallback & sidebar trash menu):**
   fixed inline `Neuer Ordner` focus via `Qt.callLater` (and prevented
