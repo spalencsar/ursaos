@@ -185,6 +185,14 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **DPMS screen-off after lock (`ursaos-desktop-hyprland 0.1.0-188`):**
+  fixed a bug where locking the session (`root.locked = true`) disabled
+  `IdleMonitor`, triggering `isIdle = false` → `endIdleCycle()` and cancelling
+  the pending `idleScreenOffTimer`. `idleTimersActive` now stays enabled while
+  locked (with a `lockGraceTimer` so showing `LockScreen.qml` does not cancel
+  the timer), and manual locks (`Super + L`) also schedule DPMS screen-off
+  after idle.
+
 - **Security hardening (`ursaos-desktop-hyprland 0.1.0-187`):**
   added a `gdbus monitor` watcher for `org.freedesktop.login1.Manager.PrepareForSleep(true)`
   in `shell.qml` and lock-before-suspend in `Launcher.qml` so standby/hibernate

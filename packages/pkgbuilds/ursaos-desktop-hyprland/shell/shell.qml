@@ -538,7 +538,7 @@ ShellRoot {
         if (root.screenOffTimeout > 0 && (best === 0 || root.screenOffTimeout < best)) best = root.screenOffTimeout;
         return best;
     }
-    readonly property bool idleTimersActive: root.idleFirstTimeout > 0 && (!root.locked || root.screenTurnedOff)
+    readonly property bool idleTimersActive: root.idleFirstTimeout > 0
 
     function saveIdleOptions() {
         var py =
@@ -625,6 +625,7 @@ ShellRoot {
         if (!root.locked) {
             root.activePopup = "";
             root.locked = true;
+            lockGraceTimer.restart();
         }
     }
 
@@ -646,8 +647,10 @@ ShellRoot {
             idleScreensaverTimer.stop();
             idleLockTimer.stop();
             idleGraceTimer.stop();
+            lockGraceTimer.restart();
             if (root.screensaverActive) root.screensaverActive = false;
         } else {
+            lockGraceTimer.stop();
             root.wakeScreenFromIdle();
             root.endIdleCycle();
         }
@@ -669,12 +672,21 @@ ShellRoot {
         respectInhibitors: true
         onIsIdleChanged: {
             if (idleMonitor.isIdle) {
-                if (!root.locked) root.startIdleCycle();
+                if (!root.locked) {
+                    root.startIdleCycle();
+                } else if (root.screenOffTimeout > 0 && !root.screenTurnedOff && !idleScreenOffTimer.running) {
+                    // Already locked (e.g. manual Super+L or post-activity): schedule DPMS off.
+                    var first = root.idleFirstTimeout;
+                    var oDelay = Math.max(10, root.screenOffTimeout - first);
+                    root.idleCycleActive = true;
+                    idleScreenOffTimer.interval = oDelay * 1000;
+                    idleScreenOffTimer.restart();
+                }
             } else {
                 if (root.screenTurnedOff) root.wakeScreenFromIdle();
                 if (root.idleCycleActive) {
-                    if (root.screensaverStartedThisCycle && idleGraceTimer.running) {
-                        // Showing the overlay itself can report activity: stay armed.
+                    if ((root.screensaverStartedThisCycle && idleGraceTimer.running) || lockGraceTimer.running) {
+                        // Showing the overlay or lock screen itself can report activity: stay armed.
                     } else {
                         root.endIdleCycle();
                     }
@@ -687,6 +699,12 @@ ShellRoot {
         if (!idleMonitor) return;
         if (idleMonitor.isIdle) return;
         idleMonitorRearmTimer.restart();
+    }
+
+    Timer {
+        id: lockGraceTimer
+        interval: 2500
+        repeat: false
     }
 
     Timer {
