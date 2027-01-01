@@ -178,12 +178,30 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Changed
 
+- **`ursaos-edit` font size control (`0.1.0-6`):** added compact
+  **`−` / `12px` / `+`** controls in the header bar plus `Strg++`/`Strg+=`,
+  `Strg+-`, and `Strg+0` shortcuts scaling the editor, line-number gutter, and
+  Markdown preview together.
+
+- **`ursaos-edit` native file browser (`0.1.0-4`):** replaced the bare path
+  input modal for **`Datei öffnen`** (`Strg+O`) and **`Speichern unter`**
+  (`Strg+Shift+S`) with a Taiga §3.14 2-column file browser (`Home`,
+  `Dokumente`, `Projekte`, `Downloads`, `Schreibtisch`, hidden-file toggle,
+  parent navigation, clickable folders/files, and filename bar).
+
 - **`ursaos-keepwell` shipped by default:** added `ursaos-keepwell` to
   `archiso/taiga/packages.add` and `scripts/build-iso.sh` (`TAIGA_PACKAGES`) so
   it is pre-installed on every fresh UrsaOS Taiga ISO/system instead of
   requiring manual installation.
 
 ### Fixed
+
+- **`ursaos-edit` native single-layer `TextEdit` cursor fix (`0.1.0-5`):**
+  removed the dual-layer `RichText` syntax overlay and custom `cursorDelegate`
+  in favor of a single native `PlainText` `TextEdit` with Qt's built-in
+  blinking cursor and focus-guarded auto-scroll, permanently eliminating cursor
+  drift, jitter, and disappearing cursor. Live side-by-side Markdown preview
+  remains active.
 
 - **`ursaos-edit` cursor alignment & Wayland clipboard (`0.1.0-3`):**
   removed `<pre>`, `font-weight:bold`, and `font-style:italic` from

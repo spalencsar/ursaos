@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "."
-import "SyntaxHighlighter.js" as Highlighter
 
 ShellRoot {
     id: root
@@ -23,6 +22,13 @@ ShellRoot {
     property bool showPathModal: false
     property string pathModalMode: "open" // "open" | "save"
     property string pathModalValue: ""
+    property string browserDir: ""
+    property string browserParent: ""
+    property var browserEntries: []
+    property bool browserShowHidden: false
+    property string browserPendingDir: ""
+    property int editorFontDelta: 0
+    readonly property int editorFontSize: Math.max(9, 12 + Theme.fontOffset + root.editorFontDelta)
     property string findQuery: ""
     property string replaceText: ""
     property string toastText: ""
@@ -45,14 +51,6 @@ ShellRoot {
     readonly property string currentName: currentTab ? (currentTab.name || "Unbenannt") : "Unbenannt"
     readonly property bool currentDirty: currentTab ? Boolean(currentTab.dirty) : false
     readonly property string currentMode: root.detectMode(root.currentPath)
-    readonly property bool useHighlight: root.currentMode !== "Text" && (!editor || editor.text.length <= 80000)
-    readonly property var hlPalette: ({
-        keyword: String(Theme.accent),
-        str: String(Theme.gold),
-        num: "#7db7d8",
-        heading: "#9fd6b8",
-        comment: String(Theme.textDim)
-    })
 
     readonly property int matchCount: {
         var q = root.findQuery;
@@ -176,20 +174,41 @@ ShellRoot {
         editor.forceActiveFocus();
     }
 
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function browseTo(dir) {
+        var target = (dir || "").trim();
+        if (!target) target = root.homeDir || "/home";
+        root.browserPendingDir = target;
+        listDirProc.running = false;
+        listDirProc.running = true;
+    }
+
     function openPathModal(mode) {
         root.pathModalMode = mode;
+        var startDir = root.homeDir || "/home";
+        if (root.currentPath) {
+            var slash = root.currentPath.lastIndexOf("/");
+            if (slash > 0) startDir = root.currentPath.substring(0, slash);
+        }
         if (mode === "save") {
-            root.pathModalValue = root.currentPath || ((root.homeDir || "/home") + "/Unbenannt.md");
+            root.pathModalValue = root.currentPath ? root.basename(root.currentPath) : "Unbenannt.md";
         } else {
-            root.pathModalValue = root.currentPath ? root.currentPath.substring(0, root.currentPath.lastIndexOf("/") + 1) : ((root.homeDir || "/home") + "/");
+            root.pathModalValue = "";
         }
         root.showPathModal = true;
-        pathInput.forceActiveFocus();
+        root.browseTo(startDir);
+        if (mode === "save") pathInput.forceActiveFocus();
     }
 
     function submitPathModal() {
-        var p = root.pathModalValue.trim();
-        if (!p) return;
+        var raw = root.pathModalValue.trim();
+        if (!raw) return;
+        var p = raw.startsWith("/") ? raw : ((root.browserDir || root.homeDir || "/home").replace(/\/+$/, "") + "/" + raw);
         root.showPathModal = false;
         if (root.pathModalMode === "save") {
             root.saveToPath(p);
@@ -395,6 +414,49 @@ ShellRoot {
         }
     }
 
+    // Safe directory listing for native Open / Save-As file browser
+    Process {
+        id: listDirProc
+        command: [
+            "python3", "-c",
+            "import json, os, sys\n" +
+            "d = os.path.expanduser(sys.argv[1] or '~')\n" +
+            "show_hidden = sys.argv[2] == '1'\n" +
+            "if not os.path.isdir(d):\n" +
+            "    d = os.path.expanduser('~')\n" +
+            "d = os.path.abspath(d)\n" +
+            "parent = os.path.dirname(d)\n" +
+            "entries = []\n" +
+            "try:\n" +
+            "    for name in os.listdir(d):\n" +
+            "        if not show_hidden and name.startswith('.'):\n" +
+            "            continue\n" +
+            "        full = os.path.join(d, name)\n" +
+            "        try:\n" +
+            "            is_dir = os.path.isdir(full)\n" +
+            "            sz = 0 if is_dir else os.path.getsize(full)\n" +
+            "        except OSError:\n" +
+            "            continue\n" +
+            "        entries.append({'name': name, 'path': full, 'isDir': is_dir, 'size': sz})\n" +
+            "except OSError:\n" +
+            "    pass\n" +
+            "entries.sort(key=lambda e: (0 if e['isDir'] else 1, e['name'].lower()))\n" +
+            "print(json.dumps({'dir': d, 'parent': parent, 'entries': entries}))\n",
+            root.browserPendingDir || root.homeDir || "/home",
+            root.browserShowHidden ? "1" : "0"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var res = JSON.parse((this.text || "").trim() || "{}");
+                    root.browserDir = res.dir || "";
+                    root.browserParent = res.parent || "";
+                    root.browserEntries = res.entries || [];
+                } catch (e) {}
+            }
+        }
+    }
+
     // Wayland clipboard paste helper (reliable inside Quickshell FloatingWindow)
     Process {
         id: pasteProc
@@ -580,6 +642,10 @@ ShellRoot {
             Shortcut { sequence: "Ctrl+F"; onActivated: { root.showFind = true; findInput.forceActiveFocus(); } }
             Shortcut { sequence: "Ctrl+H"; onActivated: { root.showFind = true; replaceInput.forceActiveFocus(); } }
             Shortcut { sequence: "Ctrl+P"; onActivated: root.showPreview = !root.showPreview }
+            Shortcut { sequence: "Ctrl++"; onActivated: root.editorFontDelta = Math.min(12, root.editorFontDelta + 1) }
+            Shortcut { sequence: "Ctrl+="; onActivated: root.editorFontDelta = Math.min(12, root.editorFontDelta + 1) }
+            Shortcut { sequence: "Ctrl+-"; onActivated: root.editorFontDelta = Math.max(-4, root.editorFontDelta - 1) }
+            Shortcut { sequence: "Ctrl+0"; onActivated: root.editorFontDelta = 0 }
             Shortcut { sequence: "Ctrl+Tab"; onActivated: if (root.tabs.length > 1) root.selectTab((root.activeTab + 1) % root.tabs.length) }
             Shortcut { sequence: "Ctrl+Shift+Tab"; onActivated: if (root.tabs.length > 1) root.selectTab((root.activeTab - 1 + root.tabs.length) % root.tabs.length) }
             Shortcut {
@@ -688,6 +754,56 @@ ShellRoot {
                         ToolBtn { iconName: "search"; tip: "Suchen & Ersetzen (Strg+F)"; active: root.showFind; onClicked: { root.showFind = !root.showFind; if (root.showFind) findInput.forceActiveFocus(); } }
                         ToolBtn { iconName: "wrap"; tip: root.wordWrap ? "Zeilenumbruch aus" : "Zeilenumbruch an"; active: root.wordWrap; onClicked: root.wordWrap = !root.wordWrap }
                         ToolBtn { iconName: "preview"; tip: "Markdown-Vorschau (Strg+P)"; active: root.showPreview; onClicked: root.showPreview = !root.showPreview }
+
+                        // Font size controls (Strg+- / Strg+0 / Strg++)
+                        Rectangle {
+                            Layout.preferredHeight: 28
+                            Layout.preferredWidth: fontCtrlRow.implicitWidth + 6
+                            radius: Theme.radiusSm
+                            color: Theme.surface
+                            border.color: Theme.borderSubtle
+                            border.width: 1
+
+                            RowLayout {
+                                id: fontCtrlRow
+                                anchors.centerIn: parent
+                                spacing: 2
+
+                                Rectangle {
+                                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.radiusSm
+                                    color: fDecMa.containsMouse ? Theme.surfaceHover : "transparent"
+                                    Text { anchors.centerIn: parent; text: "−"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                    MouseArea {
+                                        id: fDecMa
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.editorFontDelta = Math.max(-4, root.editorFontDelta - 1)
+                                    }
+                                }
+
+                                Text {
+                                    text: root.editorFontSize + "px"
+                                    color: Theme.textDim
+                                    font.family: Theme.fontMono
+                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                    Layout.leftMargin: 2; Layout.rightMargin: 2
+                                    MouseArea {
+                                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.editorFontDelta = 0
+                                    }
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: Theme.radiusSm
+                                    color: fIncMa.containsMouse ? Theme.surfaceHover : "transparent"
+                                    Text { anchors.centerIn: parent; text: "+"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                    MouseArea {
+                                        id: fIncMa
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.editorFontDelta = Math.min(12, root.editorFontDelta + 1)
+                                    }
+                                }
+                            }
+                        }
 
                         Rectangle {
                             visible: !root.hideInnerClose
@@ -874,7 +990,7 @@ ShellRoot {
                                         anchors.rightMargin: 10
                                         color: Theme.textDim
                                         font.family: Theme.fontMono
-                                        font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
+                                        font.pixelSize: root.editorFontSize
                                         horizontalAlignment: Text.AlignRight
                                         text: {
                                             var n = Math.max(1, editor.lineCount);
@@ -898,26 +1014,6 @@ ShellRoot {
                                     height: Math.max(editorFlick.height, editor.contentHeight + 36)
 
                                     TextEdit {
-                                        id: highlightLayer
-                                        anchors.fill: parent
-                                        visible: root.useHighlight
-                                        enabled: false
-                                        readOnly: true
-                                        selectByMouse: false
-                                        textFormat: TextEdit.RichText
-                                        leftPadding: 16
-                                        rightPadding: 16
-                                        topPadding: 16
-                                        bottomPadding: 20
-                                        color: Theme.text
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
-                                        wrapMode: root.wordWrap ? TextEdit.Wrap : TextEdit.NoWrap
-                                        tabStopDistance: font.pixelSize * 2.4
-                                        text: root.useHighlight ? Highlighter.highlight(editor.text, root.currentMode, root.hlPalette) : ""
-                                    }
-
-                                    TextEdit {
                                         id: editor
                                         anchors.fill: parent
                                         textFormat: TextEdit.PlainText
@@ -925,11 +1021,11 @@ ShellRoot {
                                         rightPadding: 16
                                         topPadding: 16
                                         bottomPadding: 20
-                                        color: root.useHighlight ? "transparent" : Theme.text
+                                        color: Theme.text
                                         selectionColor: Theme.accentSoft
-                                        selectedTextColor: root.useHighlight ? "transparent" : Theme.text
+                                        selectedTextColor: Theme.text
                                         font.family: Theme.fontMono
-                                        font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
+                                        font.pixelSize: root.editorFontSize
                                         wrapMode: root.wordWrap ? TextEdit.Wrap : TextEdit.NoWrap
                                         tabStopDistance: font.pixelSize * 2.4
                                         selectByMouse: true
@@ -973,12 +1069,6 @@ ShellRoot {
                                             }
                                         }
 
-                                        cursorDelegate: Rectangle {
-                                            width: 2
-                                            color: Theme.accent
-                                            visible: editor.cursorVisible
-                                        }
-
                                         onTextChanged: {
                                             if (root.suppressTextSync || !root.currentTab) return;
                                             root.updateTab(root.activeTab, {
@@ -988,12 +1078,14 @@ ShellRoot {
                                         }
 
                                         onCursorRectangleChanged: {
+                                            if (!editor.activeFocus) return;
                                             var ry = cursorRectangle.y;
                                             var rh = cursorRectangle.height;
+                                            var maxY = Math.max(0, editorFlick.contentHeight - editorFlick.height);
                                             if (ry < editorFlick.contentY + 12) {
-                                                editorFlick.contentY = Math.max(0, ry - 12);
+                                                editorFlick.contentY = Math.max(0, Math.min(maxY, ry - 12));
                                             } else if (ry + rh > editorFlick.contentY + editorFlick.height - 20) {
-                                                editorFlick.contentY = ry + rh - editorFlick.height + 20;
+                                                editorFlick.contentY = Math.max(0, Math.min(maxY, ry + rh - editorFlick.height + 20));
                                             }
                                         }
                                     }
@@ -1030,7 +1122,7 @@ ShellRoot {
                                     color: Theme.text
                                     linkColor: Theme.accent
                                     font.family: Theme.fontSans
-                                    font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
+                                    font.pixelSize: root.editorFontSize
                                 }
                             }
                         }
@@ -1058,72 +1150,338 @@ ShellRoot {
                         }
                     }
 
-                    // Open / Save-As inline modal
+                    // Open / Save-As native Taiga file browser modal
                     Rectangle {
                         visible: root.showPathModal
                         anchors.fill: parent
                         color: "#99000000"
+                        z: 60
                         MouseArea { anchors.fill: parent; onClicked: root.showPathModal = false }
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: Math.min(540, parent.width - 40)
-                            height: 124
+                            width: Math.min(720, parent.width - 48)
+                            height: Math.min(460, parent.height - 48)
                             radius: Theme.radiusMd
                             color: Theme.bg
                             border.color: Theme.border
                             border.width: 1
+                            clip: true
 
-                            ColumnLayout {
+                            // Block clicks from closing modal
+                            MouseArea { anchors.fill: parent; onClicked: {} }
+
+                            RowLayout {
                                 anchors.fill: parent
-                                anchors.margins: 16
-                                spacing: 10
+                                spacing: 0
 
-                                Text {
-                                    text: root.pathModalMode === "save" ? "Speichern unter" : "Datei öffnen"
-                                    color: Theme.text
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: Math.max(10, 13 + Theme.fontOffset)
-                                    font.weight: Font.DemiBold
-                                }
-
+                                // Left sidebar: quick places
                                 Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 34
-                                    radius: Theme.radiusSm
+                                    Layout.preferredWidth: 158
+                                    Layout.fillHeight: true
                                     color: Theme.surface
-                                    border.color: Theme.accent
-                                    border.width: 1
-                                    TextInput {
-                                        id: pathInput
+
+                                    ColumnLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 10; anchors.rightMargin: 10
-                                        verticalAlignment: TextInput.AlignVCenter
-                                        color: Theme.text
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Math.max(9, 11 + Theme.fontOffset)
-                                        text: root.pathModalValue
-                                        onTextChanged: root.pathModalValue = text
-                                        Keys.onReturnPressed: root.submitPathModal()
-                                        Keys.onEscapePressed: root.showPathModal = false
+                                        anchors.margins: 10
+                                        spacing: 4
+
+                                        Text {
+                                            text: "Orte"
+                                            color: Theme.textDim
+                                            font.family: Theme.fontSans
+                                            font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            font.weight: Font.DemiBold
+                                            Layout.leftMargin: 8
+                                            Layout.bottomMargin: 4
+                                        }
+
+                                        Repeater {
+                                            model: [
+                                                { label: "Home",      sub: "" },
+                                                { label: "Dokumente", sub: "/Dokumente" },
+                                                { label: "Projekte",  sub: "/Projekte" },
+                                                { label: "Downloads", sub: "/Downloads" },
+                                                { label: "Schreibtisch", sub: "/Schreibtisch" }
+                                            ]
+                                            Rectangle {
+                                                id: placeBtn
+                                                required property var modelData
+                                                readonly property string targetPath: (root.homeDir || "/home") + modelData.sub
+                                                readonly property bool isCurrent: root.browserDir === targetPath
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 30
+                                                radius: Theme.radiusSm
+                                                color: isCurrent ? Theme.accentSoft : (placeMa.containsMouse ? Theme.surfaceHover : "transparent")
+
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    anchors.left: parent.left
+                                                    anchors.leftMargin: 10
+                                                    text: placeBtn.modelData.label
+                                                    color: placeBtn.isCurrent ? Theme.accent : Theme.textMuted
+                                                    font.family: Theme.fontSans
+                                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                                }
+
+                                                MouseArea {
+                                                    id: placeMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.browseTo(placeBtn.targetPath)
+                                                }
+                                            }
+                                        }
+
+                                        Item { Layout.fillHeight: true }
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 28
+                                            radius: Theme.radiusSm
+                                            color: root.browserShowHidden ? Theme.accentSoft : (hidMa.containsMouse ? Theme.surfaceHover : "transparent")
+                                            border.color: root.browserShowHidden ? Theme.accent : "transparent"
+                                            border.width: root.browserShowHidden ? 1 : 0
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: root.browserShowHidden ? "● Versteckte an" : "○ Versteckte aus"
+                                                color: root.browserShowHidden ? Theme.accent : Theme.textDim
+                                                font.family: Theme.fontSans
+                                                font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                            }
+                                            MouseArea {
+                                                id: hidMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.browserShowHidden = !root.browserShowHidden;
+                                                    root.browseTo(root.browserDir);
+                                                }
+                                            }
+                                        }
                                     }
                                 }
 
-                                RowLayout {
+                                Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: Theme.borderSubtle }
+
+                                // Right pane: header, file list, filename bar
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    Item { Layout.fillWidth: true }
+                                    Layout.fillHeight: true
+                                    spacing: 0
+
+                                    // Header
                                     Rectangle {
-                                        Layout.preferredHeight: 28; Layout.preferredWidth: 88
-                                        radius: Theme.radiusSm; color: Theme.surface
-                                        border.color: Theme.border; border.width: 1
-                                        Text { anchors.centerIn: parent; text: "Abbrechen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.showPathModal = false }
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 48
+                                        color: Theme.bg
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+
+                                            Rectangle {
+                                                Layout.preferredWidth: 26; Layout.preferredHeight: 26
+                                                radius: Theme.radiusSm
+                                                color: upMa.containsMouse ? Theme.surfaceHover : Theme.surface
+                                                border.color: Theme.borderSubtle; border.width: 1
+                                                Text { anchors.centerIn: parent; text: "↑"; color: Theme.textMuted; font.family: Theme.fontMono; font.pixelSize: 12 }
+                                                MouseArea {
+                                                    id: upMa
+                                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: if (root.browserParent) root.browseTo(root.browserParent)
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 0
+                                                Text {
+                                                    text: root.pathModalMode === "save" ? "Speichern unter" : "Datei öffnen"
+                                                    color: Theme.text
+                                                    font.family: Theme.fontSans
+                                                    font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
+                                                    font.weight: Font.DemiBold
+                                                }
+                                                Text {
+                                                    text: root.browserDir || ""
+                                                    color: Theme.textDim
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                                    elide: Text.ElideLeft
+                                                    Layout.fillWidth: true
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                Layout.preferredWidth: 26; Layout.preferredHeight: 26
+                                                radius: 13
+                                                color: mbCloseMa.containsMouse ? Theme.surfaceHover : "transparent"
+                                                VIcon { anchors.centerIn: parent; name: "close"; size: 12; color: Theme.textMuted }
+                                                MouseArea {
+                                                    id: mbCloseMa
+                                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.showPathModal = false
+                                                }
+                                            }
+                                        }
                                     }
+
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+
+                                    // Scrollable entries list
+                                    Flickable {
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        contentHeight: entryCol.implicitHeight + 12
+                                        clip: true
+                                        boundsBehavior: Flickable.StopAtBounds
+
+                                        ColumnLayout {
+                                            id: entryCol
+                                            width: parent.width - 12
+                                            x: 6
+                                            y: 6
+                                            spacing: 2
+
+                                            Repeater {
+                                                model: root.browserEntries
+                                                Rectangle {
+                                                    id: entryRow
+                                                    required property var modelData
+                                                    readonly property bool selected: !modelData.isDir && root.pathModalValue === modelData.name
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: 30
+                                                    radius: Theme.radiusSm
+                                                    color: selected ? Theme.accentSoft : (eMa.containsMouse ? Theme.surfaceHover : "transparent")
+
+                                                    RowLayout {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 10
+                                                        anchors.rightMargin: 10
+                                                        spacing: 8
+
+                                                        Rectangle {
+                                                            width: 7; height: 7; radius: entryRow.modelData.isDir ? 2 : 3.5
+                                                            color: entryRow.modelData.isDir ? Theme.accent : Theme.textDim
+                                                        }
+
+                                                        Text {
+                                                            text: entryRow.modelData.name + (entryRow.modelData.isDir ? "/" : "")
+                                                            color: entryRow.modelData.isDir ? Theme.text : (entryRow.selected ? Theme.accent : Theme.textMuted)
+                                                            font.family: Theme.fontSans
+                                                            font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                                            font.weight: entryRow.modelData.isDir ? Font.DemiBold : Font.Normal
+                                                            elide: Text.ElideRight
+                                                            Layout.fillWidth: true
+                                                        }
+
+                                                        Text {
+                                                            visible: !entryRow.modelData.isDir
+                                                            text: root.formatSize(entryRow.modelData.size || 0)
+                                                            color: Theme.textDim
+                                                            font.family: Theme.fontMono
+                                                            font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        id: eMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            if (entryRow.modelData.isDir) {
+                                                                root.browseTo(entryRow.modelData.path);
+                                                            } else {
+                                                                root.pathModalValue = entryRow.modelData.name;
+                                                                if (root.pathModalMode === "open") {
+                                                                    root.showPathModal = false;
+                                                                    root.loadFileIntoNewTab(entryRow.modelData.path);
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: root.browserEntries.length === 0
+                                                text: "Leerer Ordner"
+                                                color: Theme.textDim
+                                                font.family: Theme.fontSans
+                                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                                Layout.alignment: Qt.AlignHCenter
+                                                Layout.topMargin: 24
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: Theme.borderSubtle }
+
+                                    // Bottom filename + action buttons
                                     Rectangle {
-                                        Layout.preferredHeight: 28; Layout.preferredWidth: 88
-                                        radius: Theme.radiusSm; color: Theme.accent
-                                        Text { anchors.centerIn: parent; text: root.pathModalMode === "save" ? "Speichern" : "Öffnen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
-                                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submitPathModal() }
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 50
+                                        color: Theme.bg
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            spacing: 8
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 30
+                                                radius: Theme.radiusSm
+                                                color: Theme.surface
+                                                border.color: pathInput.activeFocus ? Theme.accent : Theme.border
+                                                border.width: 1
+                                                TextInput {
+                                                    id: pathInput
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 10; anchors.rightMargin: 10
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    color: Theme.text
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                                    clip: true
+                                                    text: root.pathModalValue
+                                                    onTextChanged: root.pathModalValue = text
+                                                    Keys.onReturnPressed: root.submitPathModal()
+                                                    Keys.onEscapePressed: root.showPathModal = false
+                                                    Text {
+                                                        anchors.fill: parent; verticalAlignment: Text.AlignVCenter
+                                                        text: root.pathModalMode === "save" ? "Dateiname (z. B. Notiz.md)" : "Dateiname oder Pfad …"
+                                                        color: Theme.textDim
+                                                        font.family: Theme.fontSans
+                                                        font.pixelSize: Math.max(8, 10 + Theme.fontOffset)
+                                                        visible: pathInput.text.length === 0
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                Layout.preferredHeight: 30; Layout.preferredWidth: 82
+                                                radius: Theme.radiusSm; color: Theme.surface
+                                                border.color: Theme.border; border.width: 1
+                                                Text { anchors.centerIn: parent; text: "Abbrechen"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset) }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.showPathModal = false }
+                                            }
+
+                                            Rectangle {
+                                                Layout.preferredHeight: 30; Layout.preferredWidth: 82
+                                                radius: Theme.radiusSm; color: Theme.accent
+                                                opacity: root.pathModalValue.trim().length > 0 ? 1.0 : 0.45
+                                                Text { anchors.centerIn: parent; text: root.pathModalMode === "save" ? "Speichern" : "Öffnen"; color: Theme.accentText; font.family: Theme.fontSans; font.pixelSize: Math.max(8, 10 + Theme.fontOffset); font.weight: Font.DemiBold }
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submitPathModal() }
+                                            }
+                                        }
                                     }
                                 }
                             }
