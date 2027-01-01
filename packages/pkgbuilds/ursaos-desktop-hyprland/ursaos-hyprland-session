@@ -5,6 +5,10 @@ set -eu
 
 export QS_ICON_THEME="Papirus-Dark"
 export QT_ICON_THEME="Papirus-Dark"
+case ":${PATH}:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) export PATH="$HOME/.local/bin:${PATH}" ;;
+esac
 
 cfg_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
 if [[ ! -f "${cfg_dir}/hyprland.lua" ]]; then

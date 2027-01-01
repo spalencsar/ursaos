@@ -327,9 +327,10 @@ PanelWindow {
             "python3", "-c",
             "import json, os, shutil, subprocess\n" +
             "ids = ['agy','gemini','claude','codex','opencode','copilot','freebuff','hermes','aichat','ollama','chatgpt','claude-desktop','antigravity','antigravity-ide','hermes-desktop','cursor','lmstudio']\n" +
+            "search_path = os.path.expanduser('~/.local/bin') + ':' + os.environ.get('PATH', '')\n" +
             "res = {}\n" +
             "for bid in ids:\n" +
-            "    if shutil.which(bid):\n" +
+            "    if shutil.which(bid, path=search_path):\n" +
             "        p = subprocess.run(['pgrep','-x',bid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n" +
             "        res[bid] = {'installed': True, 'running': p.returncode == 0}\n" +
             "webapps = {}\n" +
