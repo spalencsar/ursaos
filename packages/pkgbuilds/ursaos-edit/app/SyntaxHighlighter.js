@@ -6,20 +6,21 @@ function esc(s) {
     return String(s)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+        .replace(/>/g, "&gt;")
+        .replace(/  /g, " &nbsp;");
 }
 
-function span(color, text, extraStyle) {
-    return "<span style='color:" + color + ";" + (extraStyle || "") + "'>" + esc(text) + "</span>";
+function span(color, text) {
+    return "<span style='color:" + color + ";'>" + esc(text) + "</span>";
 }
 
 function highlightLine(line, mode, p) {
     if (line.length === 0) return "";
 
     if (mode === "Markdown") {
-        if (/^\s*#{1,6}\s/.test(line)) return span(p.heading, line, "font-weight:bold;");
+        if (/^\s*#{1,6}\s/.test(line)) return span(p.heading, line);
         if (/^\s*```/.test(line)) return span(p.comment, line);
-        if (/^\s*>\s?/.test(line)) return span(p.comment, line, "font-style:italic;");
+        if (/^\s*>\s?/.test(line)) return span(p.comment, line);
         var out = "";
         var mRe = /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|^\s*[-*+]\s|\s*[-*+]\s(?=\S))/g;
         var pos = 0, mm;
@@ -27,7 +28,7 @@ function highlightLine(line, mode, p) {
             if (mm.index > pos) out += esc(line.substring(pos, mm.index));
             var tok = mm[0];
             if (tok.charAt(0) === "`") out += span(p.keyword, tok);
-            else if (tok.indexOf("**") === 0) out += span(p.str, tok, "font-weight:bold;");
+            else if (tok.indexOf("**") === 0) out += span(p.str, tok);
             else if (tok.charAt(0) === "[") out += span(p.keyword, tok);
             else out += span(p.num, tok);
             pos = mRe.lastIndex;
@@ -37,8 +38,8 @@ function highlightLine(line, mode, p) {
     }
 
     if (mode === "Config" || mode === "TOML") {
-        if (/^\s*[#;]/.test(line)) return span(p.comment, line, "font-style:italic;");
-        if (/^\s*\[.*\]\s*$/.test(line)) return span(p.heading, line, "font-weight:bold;");
+        if (/^\s*[#;]/.test(line)) return span(p.comment, line);
+        if (/^\s*\[.*\]\s*$/.test(line)) return span(p.heading, line);
         var eq = line.match(/^(\s*)([A-Za-z0-9_.-]+)(\s*=\s*)(.*)$/);
         if (eq) {
             return esc(eq[1]) + span(p.keyword, eq[2]) + esc(eq[3]) + highlightExpr(eq[4], mode, p);
@@ -47,7 +48,7 @@ function highlightLine(line, mode, p) {
     }
 
     if (mode === "YAML") {
-        if (/^\s*#/.test(line)) return span(p.comment, line, "font-style:italic;");
+        if (/^\s*#/.test(line)) return span(p.comment, line);
         var ym = line.match(/^(\s*(?:-\s+)?)([A-Za-z0-9_.-]+)(\s*:\s*)(.*)$/);
         if (ym) {
             return esc(ym[1]) + span(p.keyword, ym[2]) + esc(ym[3]) + highlightExpr(ym[4], mode, p);
@@ -56,14 +57,14 @@ function highlightLine(line, mode, p) {
     }
 
     if (mode === "Markup") {
-        if (/^\s*<!--.*-->\s*$/.test(line)) return span(p.comment, line, "font-style:italic;");
+        if (/^\s*<!--.*-->\s*$/.test(line)) return span(p.comment, line);
         var hOut = "", hPos = 0;
         var tagRe = /<!--.*?-->|<\/?[A-Za-z0-9:_-]+|\/?>|"[^"]*"|'[^']*'/g;
         var tm;
         while ((tm = tagRe.exec(line)) !== null) {
             if (tm.index > hPos) hOut += esc(line.substring(hPos, tm.index));
             var t = tm[0];
-            if (t.indexOf("<!--") === 0) hOut += span(p.comment, t, "font-style:italic;");
+            if (t.indexOf("<!--") === 0) hOut += span(p.comment, t);
             else if (t.charAt(0) === '"' || t.charAt(0) === "'") hOut += span(p.str, t);
             else hOut += span(p.keyword, t);
             hPos = tagRe.lastIndex;
@@ -106,7 +107,7 @@ function highlightExpr(line, mode, p) {
         if (m.index > pos) out += esc(line.substring(pos, m.index));
         var tok = m[0];
         if (tok.indexOf(commentPrefix) === 0) {
-            out += span(p.comment, tok, "font-style:italic;");
+            out += span(p.comment, tok);
         } else if (tok.charAt(0) === '"' || tok.charAt(0) === "'") {
             // JSON keys ("foo":) get keyword color
             var after = line.substring(re.lastIndex);
@@ -117,7 +118,7 @@ function highlightExpr(line, mode, p) {
         } else if (/^\d/.test(tok)) {
             out += span(p.num, tok);
         } else if (kwRe && kwRe.test(tok)) {
-            out += span(p.keyword, tok, "font-weight:bold;");
+            out += span(p.keyword, tok);
         } else {
             out += esc(tok);
         }
@@ -133,7 +134,10 @@ function highlight(text, mode, palette) {
     var lines = text.split("\n");
     var out = new Array(lines.length);
     for (var i = 0; i < lines.length; i++) {
-        out[i] = highlightLine(lines[i], mode, palette);
+        var hl = highlightLine(lines[i], mode, palette);
+        // Preserve leading spaces (Qt RichText collapses them outside <pre>)
+        out[i] = hl.replace(/^( +)/, function(m) { return new Array(m.length + 1).join("&nbsp;"); });
     }
-    return "<pre style='margin:0;white-space:pre-wrap;font-family:inherit;'>" + out.join("\n") + "</pre>";
+    // Keep metrics 1:1 with the plain-text editor (no <pre>, no bold, no italic).
+    return out.join("<br/>");
 }

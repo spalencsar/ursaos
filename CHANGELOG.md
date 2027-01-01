@@ -185,6 +185,14 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **`ursaos-edit` cursor alignment & Wayland clipboard (`0.1.0-3`):**
+  removed `<pre>`, `font-weight:bold`, and `font-style:italic` from
+  `SyntaxHighlighter.js` (while preserving leading/consecutive spaces with
+  `&nbsp;`) so the syntax-highlight overlay matches the plain-text `TextEdit`
+  character-for-character with zero cursor drift. Added `wl-copy`/`wl-paste`
+  clipboard helpers for `Strg+C`/`Strg+X`/`Strg+V` (plus `Strg+A`/`Z`/`Y`)
+  and a Taiga §3.14 right-click context menu on the editor.
+
 - **DPMS screen-off settings chips (`ursaos-desktop-hyprland 0.1.0-189`):**
   moved the **`Bildschirm aus`** chips in `Settings.qml` from a `Flow` (which
   ignored `Layout.preferredWidth`/`Height` and hid the chips) into the same

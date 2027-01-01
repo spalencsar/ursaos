@@ -33,6 +33,11 @@ ShellRoot {
     property string pendingSaveContent: ""
     property int pendingSaveIndex: -1
     property string homeDir: ""
+    property bool showContextMenu: false
+    property real contextMenuX: 0
+    property real contextMenuY: 0
+    property int pendingPasteStart: 0
+    property int pendingPasteEnd: 0
 
     readonly property bool hideInnerClose: root.windowMode === "floating" && root.hyprbarsInstalled
     readonly property var currentTab: (activeTab >= 0 && activeTab < tabs.length) ? tabs[activeTab] : null
@@ -88,6 +93,31 @@ ShellRoot {
     function showToast(msg) {
         root.toastText = msg;
         toastTimer.restart();
+    }
+
+    function copySelection() {
+        var sel = editor.selectedText;
+        if (!sel) return;
+        Quickshell.execDetached(["wl-copy", "--", sel]);
+        root.showToast("Kopiert");
+    }
+
+    function cutSelection() {
+        var sel = editor.selectedText;
+        if (!sel) return;
+        var s = editor.selectionStart;
+        var e = editor.selectionEnd;
+        Quickshell.execDetached(["wl-copy", "--", sel]);
+        editor.remove(s, e);
+        editor.cursorPosition = s;
+        root.showToast("Ausgeschnitten");
+    }
+
+    function pasteClipboard() {
+        if (pasteProc.running) return;
+        root.pendingPasteStart = editor.selectionStart;
+        root.pendingPasteEnd = editor.selectionEnd;
+        pasteProc.running = true;
     }
 
     function syncEditorFromTab() {
@@ -365,6 +395,24 @@ ShellRoot {
         }
     }
 
+    // Wayland clipboard paste helper (reliable inside Quickshell FloatingWindow)
+    Process {
+        id: pasteProc
+        command: ["wl-paste", "--no-newline"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var txt = this.text || "";
+                if (!txt) return;
+                var s = Math.min(root.pendingPasteStart, editor.text.length);
+                var e = Math.min(root.pendingPasteEnd, editor.text.length);
+                if (e > s) editor.remove(s, e);
+                editor.insert(s, txt);
+                editor.cursorPosition = s + txt.length;
+                editor.forceActiveFocus();
+            }
+        }
+    }
+
     // Theme + initial env sync
     Process {
         id: themeProc
@@ -537,7 +585,8 @@ ShellRoot {
             Shortcut {
                 sequence: "Escape"
                 onActivated: {
-                    if (root.showPathModal) { root.showPathModal = false; editor.forceActiveFocus(); }
+                    if (root.showContextMenu) { root.showContextMenu = false; editor.forceActiveFocus(); }
+                    else if (root.showPathModal) { root.showPathModal = false; editor.forceActiveFocus(); }
                     else if (root.showFind) { root.showFind = false; editor.forceActiveFocus(); }
                 }
             }
@@ -871,6 +920,7 @@ ShellRoot {
                                     TextEdit {
                                         id: editor
                                         anchors.fill: parent
+                                        textFormat: TextEdit.PlainText
                                         leftPadding: 16
                                         rightPadding: 16
                                         topPadding: 16
@@ -883,7 +933,45 @@ ShellRoot {
                                         wrapMode: root.wordWrap ? TextEdit.Wrap : TextEdit.NoWrap
                                         tabStopDistance: font.pixelSize * 2.4
                                         selectByMouse: true
+                                        persistentSelection: true
                                         focus: true
+
+                                        Keys.onPressed: function(event) {
+                                            var ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                                            var shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                                            if (ctrl && !shift && event.key === Qt.Key_C) {
+                                                root.copySelection();
+                                                event.accepted = true;
+                                            } else if (ctrl && !shift && event.key === Qt.Key_X) {
+                                                root.cutSelection();
+                                                event.accepted = true;
+                                            } else if (ctrl && !shift && event.key === Qt.Key_V) {
+                                                root.pasteClipboard();
+                                                event.accepted = true;
+                                            } else if (ctrl && !shift && event.key === Qt.Key_A) {
+                                                editor.selectAll();
+                                                event.accepted = true;
+                                            } else if (ctrl && !shift && event.key === Qt.Key_Z) {
+                                                editor.undo();
+                                                event.accepted = true;
+                                            } else if ((ctrl && shift && event.key === Qt.Key_Z) || (ctrl && !shift && event.key === Qt.Key_Y)) {
+                                                editor.redo();
+                                                event.accepted = true;
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            cursorShape: Qt.IBeamCursor
+                                            onPressed: function(mouse) {
+                                                var pt = mapToItem(card, mouse.x, mouse.y);
+                                                root.contextMenuX = Math.min(pt.x, card.width - 196);
+                                                root.contextMenuY = Math.min(pt.y, card.height - 220);
+                                                root.showContextMenu = true;
+                                                mouse.accepted = true;
+                                            }
+                                        }
 
                                         cursorDelegate: Rectangle {
                                             width: 2
@@ -1100,6 +1188,111 @@ ShellRoot {
                     }
                 }
             }
+
+            // Right-click context menu (§3.14)
+            Item {
+                    visible: root.showContextMenu
+                    anchors.fill: parent
+                    z: 80
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.AllButtons
+                        onPressed: { root.showContextMenu = false; editor.forceActiveFocus(); }
+                    }
+
+                    Rectangle {
+                        x: Math.max(8, root.contextMenuX)
+                        y: Math.max(8, root.contextMenuY)
+                        width: 192
+                        height: ctxCol.implicitHeight + 12
+                        radius: Theme.radiusMd
+                        color: Theme.bg
+                        border.color: Theme.border
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: ctxCol
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            spacing: 2
+
+                            Repeater {
+                                model: [
+                                    { id: "undo",   label: "Rückgängig",      hint: "Strg+Z", enabled: editor.canUndo },
+                                    { id: "redo",   label: "Wiederholen",     hint: "Strg+Y", enabled: editor.canRedo },
+                                    { id: "sep",    label: "",                hint: "",       enabled: false },
+                                    { id: "cut",    label: "Ausschneiden",    hint: "Strg+X", enabled: editor.selectionEnd > editor.selectionStart },
+                                    { id: "copy",   label: "Kopieren",        hint: "Strg+C", enabled: editor.selectionEnd > editor.selectionStart },
+                                    { id: "paste",  label: "Einfügen",        hint: "Strg+V", enabled: true },
+                                    { id: "sep2",   label: "",                hint: "",       enabled: false },
+                                    { id: "select", label: "Alles auswählen", hint: "Strg+A", enabled: editor.length > 0 }
+                                ]
+                                Item {
+                                    id: ctxRow
+                                    required property var modelData
+                                    readonly property bool isSep: modelData.label === ""
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: isSep ? 7 : 28
+
+                                    Rectangle {
+                                        visible: ctxRow.isSep
+                                        anchors.centerIn: parent
+                                        width: parent.width - 10
+                                        height: 1
+                                        color: Theme.borderSubtle
+                                    }
+
+                                    Rectangle {
+                                        visible: !ctxRow.isSep
+                                        anchors.fill: parent
+                                        radius: Theme.radiusSm
+                                        color: (ctxMa.containsMouse && ctxRow.modelData.enabled) ? Theme.surfaceHover : "transparent"
+                                        opacity: ctxRow.modelData.enabled ? 1.0 : 0.4
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            Text {
+                                                text: ctxRow.modelData.label
+                                                color: Theme.text
+                                                font.family: Theme.fontSans
+                                                font.pixelSize: Math.max(8, 11 + Theme.fontOffset)
+                                                Layout.fillWidth: true
+                                            }
+                                            Text {
+                                                text: ctxRow.modelData.hint
+                                                color: Theme.textDim
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Math.max(8, 9 + Theme.fontOffset)
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: ctxMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            enabled: ctxRow.modelData.enabled
+                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: {
+                                                var id = ctxRow.modelData.id;
+                                                root.showContextMenu = false;
+                                                if (id === "undo") editor.undo();
+                                                else if (id === "redo") editor.redo();
+                                                else if (id === "cut") root.cutSelection();
+                                                else if (id === "copy") root.copySelection();
+                                                else if (id === "paste") root.pasteClipboard();
+                                                else if (id === "select") editor.selectAll();
+                                                editor.forceActiveFocus();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
-}

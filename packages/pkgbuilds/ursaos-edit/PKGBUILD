@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-edit
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='UrsaOS Editor — lightweight Taiga text & Markdown editor'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
