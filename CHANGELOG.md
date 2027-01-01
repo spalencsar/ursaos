@@ -196,6 +196,14 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Kitty unreadable solid-block folders (`ursaos-desktop-hyprland 0.1.0-193`):**
+  gave `color2`/`color10` (green), `color4`/`color12` (blue), and
+  `color5`/`color13` (magenta) distinct calm ANSI colors in
+  `~/.config/kitty/ursaos-colors.conf` instead of aliasing green, blue, and
+  cyan all to `p.accent` (which turned `ls` `ow=34;42` on `drwxrwxrwx` / NFS
+  folders into unreadable solid blocks). Also added clean `LS_COLORS`
+  (`ow=01;34:tw=01;34:st=01;34`) and `~/.local/bin` `PATH` to `config.fish`.
+
 - **Agents `runInTerminal` `PATH` fix (`ursaos-desktop-hyprland 0.1.0-192`):**
   prepended `"$HOME/.local/bin"` to `PATH` inside `Agents.qml`'s
   `runInTerminal()` wrapper so `~/.local/bin` agents (`freebuff`, `gemini`,

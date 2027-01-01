@@ -378,14 +378,14 @@ ShellRoot {
             "  'color8 " + p.textDim + "\\n'\n" +
             "  'color1 " + Theme.danger + "\\n'\n" +
             "  'color9 " + Theme.danger + "\\n'\n" +
-            "  'color2 " + p.accent + "\\n'\n" +
-            "  'color10 " + p.accent + "\\n'\n" +
+            "  'color2 #6fa882\\n'\n" +
+            "  'color10 #82ba95\\n'\n" +
             "  'color3 " + p.gold + "\\n'\n" +
             "  'color11 " + p.gold + "\\n'\n" +
-            "  'color4 " + p.accent + "\\n'\n" +
-            "  'color12 " + p.accent + "\\n'\n" +
-            "  'color5 " + p.gold + "\\n'\n" +
-            "  'color13 " + p.gold + "\\n'\n" +
+            "  'color4 #6492a3\\n'\n" +
+            "  'color12 #7aa7b8\\n'\n" +
+            "  'color5 #9e86a8\\n'\n" +
+            "  'color13 #b49dbf\\n'\n" +
             "  'color6 " + p.accent + "\\n'\n" +
             "  'color14 " + p.accent + "\\n'\n" +
             "  'color7 " + p.textMuted + "\\n'\n" +

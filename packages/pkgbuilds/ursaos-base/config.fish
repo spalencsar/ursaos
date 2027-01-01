@@ -11,6 +11,9 @@ if test -d "$HOME/.local/bin"
     fish_add_path -g "$HOME/.local/bin"
 end
 
+# Keep world-writable dirs (e.g. NFS mounts) readable without harsh solid backgrounds.
+set -gx LS_COLORS (string join ':' -- $LS_COLORS 'ow=01;34' 'tw=01;34' 'st=01;34')
+
 # Official Arch command-not-found integration. pkgfile-update.timer keeps its
 # database current on installed systems.
 if status is-interactive; and test -r /usr/share/doc/pkgfile/command-not-found.fish
