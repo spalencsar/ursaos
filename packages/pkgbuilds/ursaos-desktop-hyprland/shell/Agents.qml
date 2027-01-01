@@ -263,7 +263,7 @@ PanelWindow {
         win.shellRoot.activePopup = "";
         Quickshell.execDetached([
             "kitty", "-T", title || "UrsaOS Agenten", "-e", "sh", "-c",
-            cmd + "; echo; printf 'Fertig. Enter zum Schliessen... '; read _"
+            "export PATH=\"$HOME/.local/bin:$PATH\"; " + cmd + "; echo; printf 'Fertig. Enter zum Schliessen... '; read _"
         ]);
     }
 

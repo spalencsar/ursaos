@@ -6,6 +6,11 @@
 set -g fish_greeting
 set -gx SHELL /usr/bin/fish
 
+# Include user-local binaries (npm --prefix ~/.local, pip --user, etc.)
+if test -d "$HOME/.local/bin"
+    fish_add_path -g "$HOME/.local/bin"
+end
+
 # Official Arch command-not-found integration. pkgfile-update.timer keeps its
 # database current on installed systems.
 if status is-interactive; and test -r /usr/share/doc/pkgfile/command-not-found.fish

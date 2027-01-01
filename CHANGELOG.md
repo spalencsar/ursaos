@@ -196,6 +196,12 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Agents `runInTerminal` `PATH` fix (`ursaos-desktop-hyprland 0.1.0-192`):**
+  prepended `"$HOME/.local/bin"` to `PATH` inside `Agents.qml`'s
+  `runInTerminal()` wrapper so `~/.local/bin` agents (`freebuff`, `gemini`,
+  `claude`, `codex`, `opencode`, `copilot`) launch immediately without needing
+  a session re-login.
+
 - **Agents `~/.local/bin` detection & session `PATH` (`ursaos-desktop-hyprland 0.1.0-191`):**
   included `~/.local/bin` in `Agents.qml` `probeProc` (`shutil.which(..., path=...)`)
   and in `ursaos-hyprland-session`'s `PATH` so user-installed `npm` agents
