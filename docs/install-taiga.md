@@ -2,7 +2,7 @@
 
 **Status: offline UEFI VM and bare-metal USB end-to-end passed (unencrypted Btrfs & LUKS2).**
 Taiga boots its ISO directly into a guided **`gum` TUI installer** on `tty1`
-(`ursaos-taiga-installer 0.3.6-3`). It does not start a graphical live desktop
+(`ursaos-taiga-installer 0.3.6-4`). It does not start a graphical live desktop
 and does not use GRUB or Calamares.
 
 ## Installation flow
@@ -46,7 +46,7 @@ The installer never writes to its own boot medium.
 ## Verification status
 
 - [x] `archiso/taiga/` profile (`uefi.systemd-boot`, `timeout 0`, no GRUB)
-- [x] `ursaos-taiga-installer 0.3.6-1` (Omarchy-style `URSAOS` `gum` TUI,
+- [x] `ursaos-taiga-installer 0.3.6-4` (Omarchy-style `URSAOS` `gum` TUI,
   separate keyboard selection, searchable timezones, native unbuffered
   arrow-key toggle, animated install screen, `snapper --no-dbus`,
   `verify_efi_payload`, visible error pause on `tty1`, `setterm --blank 0`)
@@ -65,7 +65,7 @@ The installer never writes to its own boot medium.
 - [x] Signed package repo `repo.ursaos.dev` (`2026-12-30`:
   `ursaos-desktop-hyprland 0.1.0-164`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
   `ursaos-files 0.3.0-13`, `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
-  `ursaos-taiga-installer 0.3.6-3`)
+  `ursaos-taiga-installer 0.3.6-4`)
 - [x] Fresh bare-metal USB ISO install on **AMD Ryzen 7 4700G** (Renoir APU /
   Vega iGPU) — **unencrypted Btrfs** and **LUKS2**, install + reboot both
   passed (`v0.2.0-alpha.2`, 2026-12-28)

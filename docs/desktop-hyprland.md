@@ -7,11 +7,11 @@
 > - `ursaos-desktop-hyprland` **`0.1.0-115`** (inkl. `/etc/skel/.config/hypr/hyprland.lua`, Omarchy-style `URSAOS`-Screensaver ohne Auto-Sperre, Launcher-Deduplizierung, `Papirus-Dark`, 2-Spalten-§3.14-SDDM & `LockScreen.qml`, schwebendes **`NetworkPopup.qml`**, **`MullvadPopup.qml`** (CLI-gated), responsives **`WeatherPopup.qml`** inkl. Bar-Hinweis, überarbeitetes **`AboutPopup.qml`** sowie **Tastaturbeleuchtungs-Steuerung & OSD** via `XF86KbdBrightnessUp/Down` + `udev`-Regel)
 > - `ursaos-files` **`0.3.0-8`** (natives Taiga-§3.14-Frontend, Kontextmenü, Mehrfachauswahl, Drag & Drop, Eigenschaften, „Öffnen mit …“, Papierkorb-Verwaltung, `Papirus-Dark` `folder-teal-*` in Liste/Grid)
 > - `ursaos-taiga-boot` **`0.1.0-5`** (paketierte Limine-/Snapper-/OverlayFS-Integration)
-> - `ursaos-taiga-installer` **`0.3.6-1`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM and bare-metal USB on AMD Ryzen 7 4700G bestanden)
+> - `ursaos-taiga-installer` **`0.3.6-4`** (Omarchy-style `gum`-TUI, offline Btrfs & LUKS2 in UEFI-VM and bare-metal USB on AMD Ryzen 7 4700G, MacBookAir7,2, and HP Pavilion Desktop TP01-1xxx bestanden)
 > - `ursaos-bearwave` **`1.3.2-1`** (aktuelles PKGBUILD im Repo; nicht automatisch in Taiga vorinstalliert)
 > - `limine` **`12.12.0-1`** + `snap-pac` **`3.0.1-3`** + `fzf` **`0.76.0-1`**
 > - KDE/Plasma und `ursaos-bearhub` sind entfernt (`archive/plasma-beta3` auf GitHub); SDDM läuft über `DisplayServer=x11` + `ursaos-taiga`.
-> - Auf `macbook` (`10.10.10.160`) läuft Stand `2026-12-28` (`desktop 0.1.0-114`, `files 0.3.0-8`, `taiga-boot 0.1.0-5`, Snapshot-Boot `#82` bestanden); alle 9 Pakete sind signiert auf `repo.ursaos.dev` veröffentlicht.
+> - Auf `macbook` (`10.10.10.161`) läuft Stand `2026-12-28` (`desktop 0.1.0-114`, `files 0.3.0-8`, `taiga-boot 0.1.0-5`, Snapshot-Boot `#82` bestanden); alle 9 Pakete sind signiert auf `repo.ursaos.dev` veröffentlicht.
 
 ---
 
@@ -19,7 +19,7 @@
 
 | Eigenschaft | Wert |
 |---|---|
-| SSH-Alias | `macbook` (`10.10.10.160`, `root`, Key `~/.ssh/id_ed25519_dns`) |
+| SSH-Alias | `macbook` (`10.10.10.161`, `root`, Key `~/.ssh/id_ed25519_dns`) |
 | Desktop-User | `sebastian` (`WAYLAND_DISPLAY=wayland-1`, `XDG_RUNTIME_DIR=/run/user/1000`, Shell `/usr/bin/fish`) |
 | Hardware | MacBook Air 7,2 (`Intel Core i5-5250U`, `Intel HD Graphics 6000`, `1440×900`, Broadcom BCM4360 `wl`) |
 | Kernel / Stack | `6.18.71-2-lts`, `Hyprland 0.57.2-5` (`start-hyprland`), `Quickshell 0.3.2-1`, `Qt 6.12.1-2` |
@@ -56,8 +56,8 @@ repo-add /home/sebastian/Projects/development/current/linux/packages/repo/ursaos
 Deploy auf `macbook`:
 
 ```bash
-scp -i ~/.ssh/id_ed25519_dns packages/repo/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst root@10.10.10.160:/tmp/
-ssh -i ~/.ssh/id_ed25519_dns root@10.10.10.160 "pacman -U --noconfirm /tmp/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst && rm -f /tmp/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst"
+scp -i ~/.ssh/id_ed25519_dns packages/repo/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst root@10.10.10.161:/tmp/
+ssh -i ~/.ssh/id_ed25519_dns root@10.10.10.161 "pacman -U --noconfirm /tmp/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst && rm -f /tmp/ursaos-desktop-hyprland-0.1.0-<REL>-any.pkg.tar.zst"
 ```
 
 Quickshell sauber über SSH neu starten (**immer über Hyprland in `seat0`**, sonst verliert `quickshell` die `logind`-Session und `systemctl reboot`/`poweroff` scheitert!):

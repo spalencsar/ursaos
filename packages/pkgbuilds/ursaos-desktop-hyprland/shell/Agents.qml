@@ -48,7 +48,7 @@ PanelWindow {
             provider: "Google",
             source: "npm",
             desc: "Interaktives Terminal-CLI für Gemini-Modelle.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g @google/gemini-cli",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" @google/gemini-cli",
             runCmd: "gemini"
         },
         {
@@ -57,7 +57,7 @@ PanelWindow {
             provider: "Anthropic",
             source: "npm",
             desc: "Agentisches Coding-CLI direkt im Projektordner.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g @anthropic-ai/claude-code",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" @anthropic-ai/claude-code",
             runCmd: "claude"
         },
         {
@@ -66,7 +66,7 @@ PanelWindow {
             provider: "OpenAI",
             source: "npm",
             desc: "OpenAI Codex Coding-Agent für das Terminal.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g @openai/codex",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" @openai/codex",
             runCmd: "codex"
         },
         {
@@ -75,7 +75,7 @@ PanelWindow {
             provider: "Open Source",
             source: "npm",
             desc: "Provider-offener Terminal-Coding-Agent.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g opencode-ai",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" opencode-ai",
             runCmd: "opencode"
         },
         {
@@ -84,7 +84,7 @@ PanelWindow {
             provider: "GitHub",
             source: "npm",
             desc: "GitHub Copilot direkt in der Shell nutzen.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g @github/copilot",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" @github/copilot",
             runCmd: "copilot"
         },
         {
@@ -93,7 +93,7 @@ PanelWindow {
             provider: "Freebuff",
             source: "npm",
             desc: "Kostenfreies Terminal-Coding-CLI.",
-            installCmd: "sudo pacman -S --needed nodejs npm && npm install -g freebuff",
+            installCmd: "sudo pacman -S --needed nodejs npm && mkdir -p \"$HOME/.local/bin\" && npm install -g --prefix \"$HOME/.local\" freebuff",
             runCmd: "freebuff"
         },
         {

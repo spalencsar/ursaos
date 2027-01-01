@@ -5,7 +5,7 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2026-12-31 (Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX)
+## Unreleased — 2027-01-01 (Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
 
 ### Added
 
@@ -33,8 +33,9 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   (`status`/`setup`/`remove` for Btrfs/LUKS2 swapfile + exact Limine
   `resume=`/`resume_offset=` hints).
 - **`ursaos-keepwell 0.1.0-1` & bar hook (`ursaos-desktop-hyprland 0.1.0-180`):**
-  optional Taiga §3.14 security, privacy & system-care dashboard inspired by
-  `keasbeexd.keepwell` (15 read-only checks across `Sicherheit`, `Datenschutz`,
+  Taiga §3.14 security, privacy & system-care dashboard inspired by
+  `keasbeexd.keepwell` (initially optional; now shipped by default via
+  `archiso/taiga/packages.add` and `scripts/build-iso.sh`; 15 read-only checks across `Sicherheit`, `Datenschutz`,
   `Systempflege` with transparent command confirmation before opening a
   terminal), `pulse` icon pill in `Bar.qml` (distinct from Mullvad's shield).
 - **Bluetooth battery badges & laptop clamshell (`ursaos-desktop-hyprland 0.1.0-179`):**
@@ -127,9 +128,8 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   converted `ursaos-pinentry` to a centered `PanelWindow` overlay (never
   tiled full-screen) and fixed UTF-8 umlaut decoding in `assuan_unescape()`.
 - **`PolkitDialog.qml` (`ursaos-desktop-hyprland 0.1.0-162`):**
-  replaced `hyprpolkitagent` with a native Quickshell
-  `Quickshell.Services.Polkit` §3.14 authentication dialog matching
-  `ursaos-pinentry` (German labels, wrapped full message, collapsible
+  added a native Quickshell `Quickshell.Services.Polkit` §3.14 authentication
+  dialog matching `ursaos-pinentry` (`hyprpolkitagent` remains in `depends` as
   `actionId` details, `Theme.accent` focus ring, password visibility
   toggle, and live palette/font sync).
 - **`ursaos-pinentry 0.1.0-1` (Taiga §3.14 GPG password dialog):**
@@ -196,6 +196,11 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Agents `npm install -g` `EACCES` fix (`ursaos-desktop-hyprland 0.1.0-190`):**
+  updated all 6 `npm` agent installers (`gemini`, `claude`, `codex`,
+  `opencode`, `copilot`, `freebuff`) in `Agents.qml` to install into
+  `--prefix "$HOME/.local"` instead of root-owned `/usr/lib/node_modules`.
+
 - **Installer inherits archiso `do-not-suspend.conf` (`ursaos-taiga-installer 0.3.6-4`):**
   added `etc/systemd/logind.conf.d/do-not-suspend.conf` to the post-extract
   cleanup list in `ursaos-taiga-install` so fresh UrsaOS Taiga installs no
@@ -211,6 +216,7 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
   remains active.
 
 - **`ursaos-edit` cursor alignment & Wayland clipboard (`0.1.0-3`):**
+  (overlay alignment later superseded by `0.1.0-5` single-layer `TextEdit`)
   removed `<pre>`, `font-weight:bold`, and `font-style:italic` from
   `SyntaxHighlighter.js` (while preserving leading/consecutive spaces with
   `&nbsp;`) so the syntax-highlight overlay matches the plain-text `TextEdit`

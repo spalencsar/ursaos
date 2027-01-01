@@ -18,12 +18,16 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 
 - **Desktop:** Hyprland (`0.57+` Lua config) + pure-QML **Quickshell** shell
   with the unified UrsaOS **Taiga** design language (`#101514`, `#5db89e`,
-  `#c9a66b`, `Inter` / `Fira Code`), animated screensaver with idle lock.
+  `#c9a66b`, `Inter` / `Fira Code`), animated screensaver with default
+  auto-lock (`5 min`), DPMS screen-off (`7 min`, always locks first), and
+  `PrepareForSleep` suspend/hibernate lock.
 - **Native Apps:** `ursaos-files 0.3.0-13` (dual-pane, GVfs/network shares,
   context menu incl. extract/compress, multi-select, drag & drop with ghost
   badge, conflict/merge dialog, live progress bar, folder sizes, properties,
   open-with, trash restore/delete/empty + NFS fallback), `ursaos-view`,
-  `ursaos-edit`, `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
+  `ursaos-edit 0.1.0-6` (native single-layer editor, live Markdown preview,
+  native file browser, Wayland clipboard, font size controls),
+  `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
   `ursaos-deskify`, `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`,
   `ursaos-keepwell 0.1.0-4` (security/privacy/care dashboard),
   native `PolkitDialog.qml`, `KeybindingsPopup.qml` (`Super + /`), System
@@ -47,10 +51,10 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
-  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-185`,
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-189`,
   `ursaos-keepwell 0.1.0-4`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
-  `ursaos-files 0.3.0-13`, `ursaos-archive 0.1.0-7`, `ursaos-pinentry 0.1.0-4`,
-  `ursaos-taiga-installer 0.3.6-3`).
+  `ursaos-files 0.3.0-13`, `ursaos-edit 0.1.0-6`, `ursaos-archive 0.1.0-7`,
+  `ursaos-pinentry 0.1.0-4`, `ursaos-taiga-installer 0.3.6-4`).
 
 ---
 
@@ -96,7 +100,7 @@ sudo ./scripts/build-iso.sh
 |------|-------------|
 | `archiso/profile/` | Base Archiso profile |
 | `archiso/taiga/` | Taiga installer ISO delta (`uefi.systemd-boot` → `tty1`) |
-| `packages/pkgbuilds/` | `ursaos-*` package sources (`base`, `keyring`, `update`, `paru`, `taiga-boot`, `taiga-installer`, `desktop-hyprland`, `files`, `bearwave`) |
+| `packages/pkgbuilds/` | `ursaos-*` package sources (`base`, `keyring`, `update`, `paru`, `taiga-boot`, `taiga-installer`, `desktop-hyprland`, `files`, `view`, `edit`, `archive`, `pdf`, `media`, `deskify`, `webapps`, `netmount`, `pinentry`, `keepwell`, `opnsense`, `bearwave`) |
 | `branding/` | `os-release`, `lsb-release`, `issue` |
 | `scripts/` | Build, validation, publish and VM test scripts |
 | `docs/` | Architecture, build, installer, roadmap and desktop documentation |
