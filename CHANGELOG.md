@@ -196,6 +196,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Fixed
 
+- **Installer inherits archiso `do-not-suspend.conf` (`ursaos-taiga-installer 0.3.6-4`):**
+  added `etc/systemd/logind.conf.d/do-not-suspend.conf` to the post-extract
+  cleanup list in `ursaos-taiga-install` so fresh UrsaOS Taiga installs no
+  longer inherit `HandleLidSwitch=ignore` / `HandleSuspendKey=ignore` from the
+  live ISO. Also removed it live on `macbook` (`MacBookAir7,2`) and enabled
+  `mbpfan.service` (`applesmc` + `coretemp`).
+
 - **`ursaos-edit` native single-layer `TextEdit` cursor fix (`0.1.0-5`):**
   removed the dual-layer `RichText` syntax overlay and custom `cursorDelegate`
   in favor of a single native `PlainText` `TextEdit` with Qt's built-in
