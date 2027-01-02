@@ -5,7 +5,7 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2027-01-02 (Backup, Greeter, Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
+## [v0.2.0-alpha.3] — 2027-01-02 (Greeter, Backup, Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
 
 ### Verified
 

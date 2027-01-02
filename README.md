@@ -10,7 +10,7 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
 > **HP Pavilion Desktop TP01-1xxx** (LUKS2). The previous KDE Plasma Beta 3
 > line is archived under branch `archive/plasma-beta3` and tag `v0.1.0-beta.3`.
 >
-> **ISO Download:** [SourceForge (`v0.2.0-alpha.2`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.2/) · Checksums on [GitHub Releases](https://github.com/spalencsar/ursaos/releases/tag/v0.2.0-alpha.2) · Listed on [DistroWatch](https://distrowatch.com/table.php?distribution=ursaos)
+> **ISO Download:** [SourceForge (`v0.2.0-alpha.3`)](https://sourceforge.net/projects/ursaos/files/v0.2.0-alpha.3/) · Checksums on [GitHub Releases](https://github.com/spalencsar/ursaos/releases/tag/v0.2.0-alpha.3) · Listed on [DistroWatch](https://distrowatch.com/table.php?distribution=ursaos)
 
 ---
 
