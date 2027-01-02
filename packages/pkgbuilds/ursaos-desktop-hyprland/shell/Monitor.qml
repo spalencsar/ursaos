@@ -147,7 +147,7 @@ FloatingWindow {
             "    ('hyprpolkitagent.service', 'user', 'Polkit-Agent'),\n" +
             "    ('NetworkManager.service', 'system', 'NetworkManager'),\n" +
             "    ('bluetooth.service', 'system', 'Bluetooth'),\n" +
-            "    ('sddm.service', 'system', 'SDDM Login'),\n" +
+            "    ('greetd.service', 'system', 'greetd Login'),\n" +
             "    ('sshd.service', 'system', 'OpenSSH')\n" +
             "]\n" +
             "out = []\n" +

@@ -95,7 +95,7 @@ Scope {
                 opacity: 0.72
             }
 
-            // Centered Taiga §3.14 2-column card (exact twin of SDDM login)
+            // Centered Taiga §3.14 2-column card (exact twin of ursaos-greeter)
             Rectangle {
                 anchors.centerIn: parent
                 width: 520

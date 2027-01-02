@@ -61,7 +61,7 @@ FloatingWindow {
         { name: "Open-Meteo", role: "Wetter-, Radar- & Luftqualitätsdaten", license: "CC BY 4.0", url: "https://open-meteo.com" },
         { name: "NetworkManager", role: "Netzwerk-, WLAN- & VPN-Verwaltung", license: "GPL-2.0", url: "https://networkmanager.dev" },
         { name: "PipeWire", role: "Audio- & Medien-Routing", license: "MIT", url: "https://pipewire.org" },
-        { name: "SDDM", role: "Display- & Login-Manager", license: "GPL-2.0", url: "https://github.com/sddm/sddm" },
+        { name: "greetd & cage", role: "Wayland-nativer Login-Manager & Kiosk-Compositor", license: "GPL-3.0 / MIT", url: "https://git.sr.ht/~kennylevinsen/greetd" },
         { name: "Inter / Fira Code / Noto", role: "System- & Monospace-Typografie", license: "SIL OFL 1.1", url: "https://github.com/tonsky/FiraCode" },
         { name: "Wayland / grim / wl-clipboard", role: "Protokoll, Screenshots & Zwischenablage", license: "MIT / BSD", url: "https://wayland.freedesktop.org" }
     ]
