@@ -6,7 +6,7 @@
   `[multilib]`, manual `ursaos-update`
 - [x] Signed custom package repository (`repo.ursaos.dev`) and `ursaos-keyring`
 - [x] SourceForge hosting for ISOs > 2 GiB
-- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-189`, Hyprland
+- [x] **UrsaOS Taiga** desktop (`ursaos-desktop-hyprland 0.1.0-193`, Hyprland
   `0.57+` Lua + pure-QML Quickshell shell, strict 2-column §3.14 UX/UI,
   `hyprland-plugin-hyprbars 0.57.2-4.1` Floating titlebars,
   `bluez`/`bluez-utils`/`pipewire-pulse`/`gnome-keyring`/`ddcutil`/`hyprsunset`/
@@ -47,7 +47,7 @@
   `ursaos-desktop-hyprland 0.1.0-114`, `ursaos-files 0.3.0-8`)
 - [x] Clean cut on `main` (Plasma Beta 3 archived on `archive/plasma-beta3`)
 - [x] `https://ursaos.dev` updated to UrsaOS Taiga palette, screenshots, and `/docs`
-- [x] Signed package repo updated 2027-01-01 (`ursaos-desktop-hyprland 0.1.0-189`,
+- [x] Signed package repo updated 2027-01-01 (`ursaos-desktop-hyprland 0.1.0-193`,
   `ursaos-keepwell 0.1.0-4`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
   `ursaos-files 0.3.0-13`, `ursaos-edit 0.1.0-6`, `ursaos-archive 0.1.0-7`,
   `ursaos-pinentry 0.1.0-4`, `ursaos-taiga-installer 0.3.6-4`)
