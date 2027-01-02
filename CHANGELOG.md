@@ -9,6 +9,11 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`ursaos-desktop-hyprland 0.1.0-195` (quiet `vt1` session handoff):**
+  redirected `start-hyprland` stdout/stderr in `ursaos-hyprland-session` to
+  `${XDG_RUNTIME_DIR:-/tmp}/ursaos-hyprland.log` so `vt1` stays clean black
+  during the `greetd` → Hyprland handoff while keeping startup logs accessible.
+
 - **`ursaos-greeter 0.1.0-4` (frameless fullscreen on all displays):**
   switched `app/shell.qml` from `FloatingWindow` to `Window`
   (`visibility: Window.FullScreen`, `flags: Qt.FramelessWindowHint | Qt.Window`)
