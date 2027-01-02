@@ -27,6 +27,8 @@ TAIGA_PACKAGES=(
   ursaos-webapps
   ursaos-netmount
   ursaos-keepwell
+  ursaos-backup
+  ursaos-greeter
 )
 
 die() { echo "error: $*" >&2; exit 1; }

@@ -5,9 +5,113 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2027-01-01 (Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
+## Unreleased — 2027-01-02 (Backup, Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
 
 ### Added
+
+- **`ursaos-greeter 0.1.0-3` & SDDM replacement (`ursaos-taiga-installer 0.3.6-5`, Taiga ISO profile):**
+  silenced `cage`/`quickshell` stdout/stderr on `vt1` in `ursaos-greeter-run`,
+  filtered the session list in `greeter-ctl.py` to show only
+  *UrsaOS Hyprland (Taiga)* (falling back to others if none exists), and
+  replaced `sddm` with **`greetd` + `cage` + `ursaos-greeter`** in
+  `archiso/taiga/packages.add`, `scripts/build-iso.sh`,
+  `scripts/validate-profile.sh`, and `ursaos-taiga-install` (copies
+  `/usr/share/ursaos/greeter/greetd.config.toml` → `/etc/greetd/config.toml`
+  and enables `greetd.service`). Also added `ursaos-backup` to the default
+  Taiga package list.
+
+- **`ursaos-greeter 0.1.0-2` (`greetd` env, locale & visible error box):**
+  passed `XDG_SESSION_TYPE=wayland`, `XDG_CURRENT_DESKTOP=Hyprland`, and
+  `XDG_SESSION_DESKTOP=Hyprland` to `greetd` `start_session` via
+  `shlex.split(exec_cmd)`, inherited `LANG` from `/etc/locale.conf`
+  (`Sa · 2. Jan`), and rendered errors in a visible `Theme.dangerSoft` banner
+  with dynamic card height. Verified live in UEFI QEMU VM (boot → login →
+  `Super + Shift + E` → re-login).
+
+- **`ursaos-greeter 0.1.0-1` (Wayland-native `greetd` + `cage` + Quickshell greeter):**
+  new standalone package (`packages/pkgbuilds/ursaos-greeter`, registered in
+  `scripts/build-package.sh` and `scripts/publish-repo.sh`) providing a
+  100% Wayland-native login screen matching the Taiga §3.14 2-column card
+  (`LockScreen.qml` / `sddm/theme/Main.qml`), a dependency-free Python
+  `greetd` IPC helper (`greeter-ctl.py`), automatic `XKB_DEFAULT_LAYOUT`
+  derivation from `/etc/vconsole.conf` (`ursaos-greeter-run`), empty-password
+  submit guard, user/session cycling, and power buttons. SDDM stays active in
+  the ISO profile until `ursaos-greeter` is verified in a VM.
+
+- **`ursaos-desktop-hyprland 0.1.0-194` (`PolkitDialog` empty-submit guard):**
+  blocked submitting empty passwords in `PolkitDialog.qml` and disabled the
+  *Authentifizieren* button while the field is empty so accidental Return
+  presses no longer burn a `pam_faillock` attempt.
+
+- **`ursaos-backup 0.2.0-11` (Archive restore tip):**
+  added a calm hint in the **Archive** tab recommending Vorta or `borg mount`
+  for browsing or restoring individual files without staging a full archive.
+
+- **`ursaos-backup 0.2.0-10` (built-in backup log tab):**
+  added `ursaos-backup log [--lines N]` and a calm **Protokoll** tab in
+  `ursaos-backup-gui` showing the latest 200 log entries (newest first) with
+  `ERROR` (`Theme.danger`), `WARN` (`Theme.gold`), and `INFO`
+  (`Theme.textMuted`) highlighting.
+
+- **`ursaos-backup 0.2.0-9` (live progress for interactive runs):**
+  added `--progress` to `borg create` when `sys.stdout.isatty()` is true so
+  interactive terminal runs started from the GUI show live size, file count,
+  and active path while `systemd` timer logs stay clean.
+
+- **`ursaos-backup 0.2.0-8` (automatic network-mount detection):**
+  `status --json` now inspects `/etc/fstab` and `/proc/mounts` (plus symlink
+  target strings, never blocking on offline mounts) and reports
+  `user_network_mounts` (`NFS`, `SMB`, `SSHFS`, `Rclone`, `WebDAV`). In both
+  the setup wizard and **Was sichern**, network-backed folders are disabled
+  and clearly labeled (*„Netzwerk-Mount (NFS) erkannt — wird nicht
+  mitgesichert“*). Replaced the hardcoded NAS hint on *Dokumente* / *Projekte*
+  with neutral local descriptions.
+
+- **`ursaos-backup 0.2.0-2..7` (§3.14 alignment, target removal & 4-step setup wizard):**
+  aligned `ursaos-backup-gui` pixel-for-pixel to `Settings.qml` (`radius: 0` +
+  `Theme.bgGlass` on `FloatingWindow`, `anchors.margins: root.hideInnerClose ? 0 : 1`
+  to eliminate the double border in Hyprland tiling, `Theme.bg` sidebar with
+  `Layout.fillWidth: true` nav labels, borderless `Theme.surfaceActive`, flat
+  header buttons, calm `Theme.accentSoft` primary buttons, fixed `18×18`
+  checkbox `Layout.preferred*` sizes + `Layout.fillWidth: true` left-aligned
+  card labels without noisy accent borders on checked cards, and muted section
+  captions). Added
+  2-click `Entfernen` / `Ziel entfernen` (`remove-config`) which removes local
+  config/passphrase, disables the timer, and cleans stale `last-backup.json` /
+  `last-backup.txt` without touching repository data. Replaced the unconfigured
+  disabled buttons on **Übersicht** with a guided empty-state card and a
+  4-step **Einrichtungs-Assistent** (`1 Ziel · 2 Inhalt · 3 Zeitplan · 4 Passphrase`).
+
+- **`ursaos-backup 0.2.0-1` (Taiga §3.14 GUI & slim CLI backend):**
+  removed the cramped `gum` setup wizard from `/usr/bin/ursaos-backup` (now a
+  clean headless backend with `run`, `dry-run`, `status`, `list`, `check`,
+  `extract`, `delete`, `init-repo`, and privileged `apply-json` stdin helper).
+  Added native Taiga §3.14 2-column Desktop App **`ursaos-backup-gui`**
+  (`FloatingWindow`, `Datensicherung` desktop entry) with 5 tabs:
+  **Übersicht**, **Ziel** (local/USB, detected mounts, or `ssh://`, passphrase
+  `0600`, safe repo detection before `init`), **Was sichern** (visual checkbox
+  cards with descriptions & paths + extra paths), **Zeitplan** (schedule,
+  retention, compression & timer toggle), and **Archive** (staging extract &
+  confirm-first delete).
+
+- **`ursaos-backup 0.1.0-2` (`gum`-TUI setup wizard):**
+  added interactive `sudo ursaos-backup setup` using `gum` (Taiga palette)
+  to pick the destination (existing `/mnt/*` mount, local folder/SSD, or
+  `ssh://` URL), archive prefix, compression, securely set `BORG_PASSPHRASE`
+  (`0600`), safely detect existing repos before ever offering `borg init`,
+  and optionally run a dry-run and enable `ursaos-backup.timer`.
+
+- **`ursaos-backup 0.1.0-1` (generic encrypted Borg backup CLI & systemd timer):**
+  new package (`packages/pkgbuilds/ursaos-backup`) providing `/usr/bin/ursaos-backup`
+  (`run`, `dry-run`, `status`, `list`, `check`, `extract`, `config`, `init-repo`),
+  `ursaos-backup.service`, `ursaos-backup.timer` (daily `21:30`, `Persistent=true`,
+  `RandomizedDelaySec=15m`), and `logrotate` rule. Zero hardcoded destination
+  IPs, usernames, or paths — configured per machine via
+  `/etc/ursaos-backup/config.json` (`0644`) and separate
+  `/etc/ursaos-backup/borg.env` (`0600`). Atomic JSON status output, safe
+  staging-only `extract`, auto-generated `pacman` package lists, and
+  `--one-file-system`. Registered in `scripts/build-package.sh` and
+  `scripts/publish-repo.sh`.
 
 - **Per-workspace mode OSD fix (`ursaos-desktop-hyprland 0.1.0-185`) & `qmldir` fix (`0.1.0-183`):**
   registered `KeybindingsPopup` in `shell/qmldir` and switched

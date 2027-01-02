@@ -65,7 +65,9 @@ for p in \
   snap-pac \
   hyprland \
   quickshell \
-  sddm \
+  greetd \
+  cage \
+  ursaos-greeter \
   fish \
   networkmanager; do
   grep -qxF "${p}" "${taiga_profile}/packages.x86_64" \

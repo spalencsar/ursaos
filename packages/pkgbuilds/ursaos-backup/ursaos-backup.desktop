@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Backup
+Name[de]=Datensicherung
+GenericName=Borg Backup Manager
+GenericName[de]=Verschlüsselte Borg-Datensicherung
+Comment=Configure and manage encrypted Borg backups
+Comment[de]=Verschlüsselte Borg-Backups einrichten und verwalten
+Exec=ursaos-backup-gui
+Icon=drive-harddisk
+Terminal=false
+Categories=System;Utility;
+StartupWMClass=ursaos-backup-gui

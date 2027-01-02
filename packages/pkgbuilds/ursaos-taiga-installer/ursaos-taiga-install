@@ -861,7 +861,11 @@ def run_install_animated(disk_info: dict, encrypted: bool, luks_password: str,
                 boot_root = f"root=UUID={root_uuid}"
             write_target("/etc/ursaos/taiga-boot.conf", boot_root + "\n")
             chroot("systemctl", "enable", "NetworkManager.service", "bluetooth.service",
-                   "sddm.service", "ursaos-limine-sync.path")
+                   "greetd.service", "ursaos-limine-sync.path")
+            chroot("sh", "-c",
+                   "test -f /usr/share/ursaos/greeter/greetd.config.toml && "
+                   "mkdir -p /etc/greetd && "
+                   "cp /usr/share/ursaos/greeter/greetd.config.toml /etc/greetd/config.toml || true")
             chroot("systemctl", "set-default", "graphical.target")
             remove_candidates = (
                 "ursaos-taiga-installer", "archinstall",

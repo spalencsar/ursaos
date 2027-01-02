@@ -1,0 +1,34 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Launch the UrsaOS Taiga Quickshell greeter inside cage (100% Wayland, no X11).
+set -eu
+
+# Inherit system locale so weekday/month names match the desktop language (e.g. Sa · 2. Jan).
+if [ -f /etc/locale.conf ]; then
+    lang_val=$(sed -n 's/^LANG=//p' /etc/locale.conf | tr -d '"' | head -n1)
+    [ -n "$lang_val" ] && export LANG="$lang_val"
+fi
+
+# Derive XKB layout from /etc/vconsole.conf so German/international keyboards work immediately.
+if [ -f /etc/vconsole.conf ]; then
+    keymap=$(sed -n 's/^KEYMAP=//p' /etc/vconsole.conf | tr -d '"' | head -n1)
+    case "$keymap" in
+        de*) export XKB_DEFAULT_LAYOUT="de" ;;
+        ch*) export XKB_DEFAULT_LAYOUT="ch" ;;
+        fr*) export XKB_DEFAULT_LAYOUT="fr" ;;
+        gb*|uk*) export XKB_DEFAULT_LAYOUT="gb" ;;
+        us*) export XKB_DEFAULT_LAYOUT="us" ;;
+        es*) export XKB_DEFAULT_LAYOUT="es" ;;
+        it*) export XKB_DEFAULT_LAYOUT="it" ;;
+        *)
+            short=$(printf '%s' "$keymap" | cut -d- -f1)
+            [ -n "$short" ] && export XKB_DEFAULT_LAYOUT="$short"
+            ;;
+    esac
+fi
+
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QSG_RHI_BACKEND=opengl
+
+exec cage -s -- quickshell -p /usr/share/ursaos/greeter >/dev/null 2>&1

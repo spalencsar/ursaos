@@ -1,0 +1,38 @@
+# Maintainer: UrsaOS contributors
+pkgname=ursaos-backup
+pkgver=0.2.0
+pkgrel=11
+pkgdesc='UrsaOS Taiga generic encrypted Borg backup CLI, systemd timer and Taiga GUI'
+arch=('any')
+url='https://github.com/spalencsar/ursaos'
+license=('GPL-3.0-or-later')
+depends=(
+  python
+  borg
+  quickshell
+  inter-font
+  ttf-fira-code
+  util-linux
+)
+source=()
+sha256sums=()
+
+package() {
+  install -Dm755 "${startdir}/ursaos-backup" \
+    "${pkgdir}/usr/bin/ursaos-backup"
+  install -Dm755 "${startdir}/ursaos-backup-gui" \
+    "${pkgdir}/usr/bin/ursaos-backup-gui"
+  install -Dm644 "${startdir}/ursaos-backup.desktop" \
+    "${pkgdir}/usr/share/applications/ursaos-backup.desktop"
+  install -Dm644 "${startdir}/ursaos-backup.service" \
+    "${pkgdir}/usr/lib/systemd/system/ursaos-backup.service"
+  install -Dm644 "${startdir}/ursaos-backup.timer" \
+    "${pkgdir}/usr/lib/systemd/system/ursaos-backup.timer"
+  install -Dm644 "${startdir}/ursaos-backup.logrotate" \
+    "${pkgdir}/etc/logrotate.d/ursaos-backup"
+
+  install -d "${pkgdir}/usr/share/ursaos/backup"
+  cp -r "${startdir}/app/." "${pkgdir}/usr/share/ursaos/backup/"
+  find "${pkgdir}/usr/share/ursaos/backup" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/ursaos/backup" -type f -exec chmod 644 {} +
+}

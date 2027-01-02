@@ -68,7 +68,7 @@ PanelWindow {
     }
 
     function submit() {
-        if (!win.flow || win.submitting) return;
+        if (!win.flow || win.submitting || pwInput.text.length === 0) return;
         win.submitting = true;
         win.flow.submit(pwInput.text);
     }
@@ -353,11 +353,11 @@ PanelWindow {
                     Layout.preferredHeight: 34
                     Layout.preferredWidth: 126
                     radius: 10
-                    color: win.submitting ? Theme.surfaceActive : (okMa.containsMouse ? Qt.darker(Theme.accent, 1.08) : Theme.accent)
+                    color: (win.submitting || pwInput.text.length === 0) ? Theme.surfaceActive : (okMa.containsMouse ? Qt.darker(Theme.accent, 1.08) : Theme.accent)
                     Text {
                         anchors.centerIn: parent
                         text: win.submitting ? "Prüfe …" : "Authentifizieren"
-                        color: win.submitting ? Theme.textMuted : Theme.accentText
+                        color: (win.submitting || pwInput.text.length === 0) ? Theme.textMuted : Theme.accentText
                         font.family: Theme.fontSans
                         font.pixelSize: Math.max(9, 12 + Theme.fontOffset)
                         font.weight: Font.DemiBold
@@ -366,8 +366,8 @@ PanelWindow {
                         id: okMa
                         anchors.fill: parent
                         hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        enabled: !win.submitting
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        enabled: !win.submitting && pwInput.text.length > 0
                         onClicked: win.submit()
                     }
                 }

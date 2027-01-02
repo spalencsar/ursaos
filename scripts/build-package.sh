@@ -31,6 +31,8 @@ ALL_PKGS=(
   ursaos-pinentry
   ursaos-opnsense
   ursaos-keepwell
+  ursaos-backup
+  ursaos-greeter
 )
 
 die() { echo "error: $*" >&2; exit 1; }

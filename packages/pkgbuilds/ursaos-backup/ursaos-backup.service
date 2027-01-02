@@ -1,0 +1,15 @@
+[Unit]
+Description=UrsaOS Taiga Borg Backup (System & Konfiguration)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/usr/bin/ursaos-backup run --if-configured
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+StandardOutput=journal
+StandardError=journal

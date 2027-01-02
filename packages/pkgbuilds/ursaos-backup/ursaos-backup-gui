@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export QS_ICON_THEME="${QS_ICON_THEME:-Papirus-Dark}"
+export QT_ICON_THEME="${QT_ICON_THEME:-Papirus-Dark}"
+exec quickshell -p /usr/share/ursaos/backup

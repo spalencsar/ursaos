@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""UrsaOS Taiga generic encrypted Borg backup CLI backend.
+
+Slim, headless CLI intended for systemd timers, scripts, and ursaos-backup-gui.
+Configuration lives outside the package in /etc/ursaos-backup/:
+  - config.json (0644): repository path, optional mount path, retention, paths
+  - borg.env    (0600): BORG_PASSPHRASE (never created or logged by this tool)
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from typing import Any
+
+CONFIG_DIR = Path("/etc/ursaos-backup")
+CONFIG_PATH = CONFIG_DIR / "config.json"
+ENV_PATH = CONFIG_DIR / "borg.env"
+STATE_DIR = Path("/var/lib/ursaos-backup")
+PKGLIST_DIR = STATE_DIR / "pkglist"
+LAST_JSON = STATE_DIR / "last-backup.json"
+LAST_TXT = STATE_DIR / "last-backup.txt"
+LOG_FILE = Path("/var/log/ursaos-backup.log")
+LOCK_FILE = Path("/run/ursaos-backup.lock")
+
+DEFAULT_SYSTEM_INCLUDES = [
+    "/etc",
+    "/boot",
+    "/root",
+    "/usr/local/bin",
+    "/usr/local/sbin",
+    "/var/lib/ursaos",
+    "/var/lib/bluetooth",
+    "/var/lib/NetworkManager",
+    str(PKGLIST_DIR),
+]
+
+DEFAULT_USER_INCLUDES = [
+    ".config",
+    ".local",
+    ".var",
+    ".ssh",
+    ".gnupg",
+    ".pki",
+    ".gitconfig",
+    ".git-credentials",
+    ".bashrc",
+    ".bash_history",
+    ".bash_profile",
+    ".profile",
+    ".zshrc",
+    ".npmrc",
+    ".codex",
+    ".hermes",
+    ".gemini",
+    ".grok",
+    ".claude",
+    ".claude.json",
+    ".agents",
+    ".antigravity",
+    ".antigravity-ide",
+    "Bilder",
+    "Pictures",
+    "Wallpapers",
+]
+
+DEFAULT_USER_EXCLUDES = [
+    ".cache",
+    ".local/share/Trash",
+    ".local/share/flatpak",
+    ".local/share/mise/installs",
+    ".npm",
+    ".codex/cache",
+    ".codex/tmp",
+    ".codex/.tmp",
+    ".codex/packages",
+    "Downloads",
+    "Videos",
+    "Projekte",
+    "Projects",
+    "Documents",
+    "Dokumente",
+]
+
+DEFAULT_CONFIG: dict[str, Any] = {
+    "repo_path": "",
+    "mount_path": "",
+    "archive_prefix": "",
+    "encryption": "repokey",
+    "compression": "lz4",
+    "schedule": "*-*-* 21:30:00",
+    "keep_daily": 7,
+    "keep_weekly": 4,
+    "keep_monthly": 12,
+    "check_weekday": 7,
+    "verify_data_day": 1,
+    "one_file_system": True,
+    "users": [],
+    "include_system": DEFAULT_SYSTEM_INCLUDES,
+    "include_user": DEFAULT_USER_INCLUDES,
+    "exclude_extra": [],
+    "exclude_user": DEFAULT_USER_EXCLUDES,
+}
+
+
+def log(level: str, message: str) -> None:
+    ts = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = f"{ts} {level} {message}"
+    print(line, flush=True)
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_FILE.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except OSError:
+        pass
+
+
+def load_config() -> dict[str, Any]:
+    cfg = dict(DEFAULT_CONFIG)
+    if CONFIG_PATH.is_file():
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            cfg.update(data)
+    return cfg
+
+
+def save_config(cfg: dict[str, Any]) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CONFIG_DIR, 0o755)
+    tmp = CONFIG_PATH.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    tmp.replace(CONFIG_PATH)
+
+
+def write_env_secret(passphrase: str) -> None:
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CONFIG_DIR, 0o755)
+    old_umask = os.umask(0o077)
+    try:
+        escaped = passphrase.replace("'", "'\"'\"'")
+        tmp = ENV_PATH.with_suffix(".env.tmp")
+        tmp.write_text(f"BORG_PASSPHRASE='{escaped}'\n", encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        tmp.replace(ENV_PATH)
+    finally:
+        os.umask(old_umask)
+
+
+def write_timer_schedule(on_calendar: str) -> None:
+    dropin_dir = Path("/etc/systemd/system/ursaos-backup.timer.d")
+    dropin_dir.mkdir(parents=True, exist_ok=True)
+    dropin = dropin_dir / "schedule.conf"
+    dropin.write_text(
+        f"[Timer]\nOnCalendar=\nOnCalendar={on_calendar}\nPersistent=true\nRandomizedDelaySec=15m\n",
+        encoding="utf-8",
+    )
+    os.chmod(dropin, 0o644)
+    subprocess.run(["systemctl", "daemon-reload"])
+
+
+def discover_mounts() -> list[str]:
+    found: list[str] = []
+    for base in (Path("/mnt"), Path("/media"), Path("/run/media")):
+        if not base.is_dir():
+            continue
+        try:
+            for child in sorted(base.iterdir()):
+                if not child.is_dir():
+                    continue
+                if base == Path("/run/media"):
+                    for sub in sorted(child.iterdir()):
+                        if sub.is_dir():
+                            found.append(str(sub))
+                else:
+                    found.append(str(child))
+        except OSError:
+            pass
+    return list(dict.fromkeys(found))
+
+
+def load_borg_env() -> dict[str, str]:
+    env = os.environ.copy()
+    if ENV_PATH.is_file():
+        for raw in ENV_PATH.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                val = val[1:-1]
+            if key and key not in env:
+                env[key] = val
+    env.setdefault("BORG_UNKNOWN_UNENCRYPTED_REPO_ACCESS_IS_OK", "no")
+    env.setdefault("BORG_RELOCATED_REPO_ACCESS_IS_OK", "no")
+    return env
+
+
+def detect_users(cfg: dict[str, Any]) -> list[Path]:
+    configured = cfg.get("users") or []
+    homes: list[Path] = []
+    if configured:
+        for entry in configured:
+            p = Path(entry) if str(entry).startswith("/") else Path("/home") / str(entry)
+            if p.is_dir():
+                homes.append(p)
+        return homes
+    home_root = Path("/home")
+    if home_root.is_dir():
+        for child in sorted(home_root.iterdir()):
+            if child.is_dir() and not child.name.startswith(".") and child.name != "lost+found":
+                homes.append(child)
+    return homes
+
+
+def borg_cmd(args: list[str]) -> list[str]:
+    prefix: list[str] = []
+    if shutil.which("nice"):
+        prefix += ["nice", "-n", "10"]
+    if shutil.which("ionice"):
+        prefix += ["ionice", "-c2", "-n7"]
+    return prefix + ["borg"] + args
+
+
+def ensure_mount(cfg: dict[str, Any]) -> None:
+    mount_path = str(cfg.get("mount_path") or "").strip()
+    if not mount_path:
+        return
+    mp = Path(mount_path)
+    if not mp.exists():
+        raise RuntimeError(f"Mount-Pfad existiert nicht: {mount_path}")
+    try:
+        os.listdir(mp)
+    except OSError as exc:
+        raise RuntimeError(f"Mount-Pfad nicht erreichbar ({mount_path}): {exc}") from exc
+
+
+def write_pkglists() -> None:
+    if not shutil.which("pacman"):
+        return
+    PKGLIST_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    for name, flags in (
+        ("explicit-repo", ["-Qqen"]),
+        ("explicit-foreign", ["-Qqem"]),
+        ("explicit-all", ["-Qqe"]),
+    ):
+        res = subprocess.run(["pacman"] + flags, capture_output=True, text=True)
+        if res.returncode != 0:
+            log("WARN", f"pacman {' '.join(flags)} fehlgeschlagen: {res.stderr.strip()}")
+            continue
+        target = PKGLIST_DIR / f"{name}-{stamp}.txt"
+        target.write_text(res.stdout, encoding="utf-8")
+        latest = PKGLIST_DIR / f"{name}-latest.txt"
+        if latest.is_symlink() or latest.exists():
+            latest.unlink()
+        latest.symlink_to(target.name)
+    for name in ("explicit-repo", "explicit-foreign", "explicit-all"):
+        dated = sorted(PKGLIST_DIR.glob(f"{name}-2*.txt"))
+        for old in dated[:-20]:
+            old.unlink(missing_ok=True)
+
+
+def human_bytes(n: int) -> str:
+    val = float(n)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if val < 1024.0 or unit == "TiB":
+            return f"{val:.1f} {unit}" if unit != "B" else f"{int(val)} B"
+        val /= 1024.0
+    return f"{n} B"
+
+
+def count_archives(repo: str, env: dict[str, str]) -> int:
+    res = subprocess.run(
+        borg_cmd(["list", "--short", repo]),
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        return 0
+    return len([ln for ln in res.stdout.splitlines() if ln.strip()])
+
+
+def write_summary(
+    *,
+    status: str,
+    message: str,
+    archive: str,
+    start_ts: float,
+    repo: str,
+    env: dict[str, str],
+    dry_run: bool = False,
+) -> None:
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    duration = int(round(time.time() - start_ts))
+    files = 0
+    orig_b = 0
+    comp_b = 0
+    dedup_b = 0
+
+    if status == "success" and not dry_run and archive:
+        res = subprocess.run(
+            borg_cmd(["info", "--json", f"{repo}::{archive}"]),
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode == 0 and res.stdout.strip():
+            try:
+                info = json.loads(res.stdout)
+                stats = ((info.get("archives") or [{}])[0]).get("stats") or {}
+                files = int(stats.get("nfiles") or 0)
+                orig_b = int(stats.get("original_size") or 0)
+                comp_b = int(stats.get("compressed_size") or 0)
+                dedup_b = int(stats.get("deduplicated_size") or 0)
+            except (ValueError, KeyError, TypeError):
+                pass
+
+    total = count_archives(repo, env) if repo else 0
+    now_iso = dt.datetime.now().astimezone().isoformat(timespec="seconds")
+    payload = {
+        "time": now_iso,
+        "status": status,
+        "dry_run": dry_run,
+        "archive": archive if not dry_run else "",
+        "planned_archive": archive if dry_run else "",
+        "repo_path": repo,
+        "duration_seconds": duration,
+        "files": files,
+        "original_bytes": orig_b,
+        "original_human": human_bytes(orig_b) if orig_b else "",
+        "compressed_bytes": comp_b,
+        "compressed_human": human_bytes(comp_b) if comp_b else "",
+        "dedup_bytes": dedup_b,
+        "dedup_human": human_bytes(dedup_b) if dedup_b else "",
+        "total_archives": total,
+        "message": message,
+    }
+    tmp_json = LAST_JSON.with_suffix(".json.tmp")
+    tmp_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.chmod(tmp_json, 0o644)
+    tmp_json.replace(LAST_JSON)
+
+    txt = "\n".join([
+        f"time: {now_iso}",
+        f"status: {status}",
+        f"dry_run: {'true' if dry_run else 'false'}",
+        f"archive: {payload['archive']}",
+        f"duration_seconds: {duration}",
+        f"total_archives: {total}",
+        f"message: {message}",
+    ]) + "\n"
+    tmp_txt = LAST_TXT.with_suffix(".txt.tmp")
+    tmp_txt.write_text(txt, encoding="utf-8")
+    os.chmod(tmp_txt, 0o644)
+    tmp_txt.replace(LAST_TXT)
+
+
+def build_paths(cfg: dict[str, Any]) -> tuple[list[str], list[str]]:
+    includes: list[str] = []
+    excludes: list[str] = []
+    repo = str(cfg.get("repo_path") or "").strip()
+    if repo and repo.startswith("/"):
+        excludes.append(repo)
+    excludes += [str(x) for x in (cfg.get("exclude_extra") or []) if x]
+
+    for p in cfg.get("include_system") or []:
+        if Path(p).exists():
+            includes.append(str(p))
+        else:
+            log("INFO", f"Überspringe nicht vorhandenen Pfad: {p}")
+
+    for home in detect_users(cfg):
+        for rel in cfg.get("include_user") or []:
+            candidate = home / rel
+            if candidate.exists():
+                includes.append(str(candidate))
+        for rel in cfg.get("exclude_user") or []:
+            excludes.append(str(home / rel))
+
+    includes = list(dict.fromkeys(includes))
+    excludes = list(dict.fromkeys(excludes))
+    return includes, excludes
+
+
+def require_repo(cfg: dict[str, Any], allow_unconfigured_exit0: bool = False) -> str:
+    repo = str(cfg.get("repo_path") or "").strip()
+    if not repo:
+        msg = f"Kein Backup-Ziel konfiguriert ({CONFIG_PATH}). Bitte über ursaos-backup-gui einrichten."
+        if allow_unconfigured_exit0:
+            log("INFO", msg)
+            sys.exit(0)
+        log("ERROR", msg)
+        sys.exit(2)
+    return repo
+
+
+def cmd_run(args: argparse.Namespace, dry_run: bool = False) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg, allow_unconfigured_exit0=getattr(args, "if_configured", False))
+    env = load_borg_env()
+    prefix = str(cfg.get("archive_prefix") or "").strip() or socket.gethostname().split(".")[0]
+    archive = f"{prefix}-{dt.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+    start_ts = time.time()
+
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK_FILE.open("w", encoding="utf-8") as lock_fh:
+        try:
+            fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            log("WARN", "Ein anderes ursaos-backup läuft bereits.")
+            return 3
+
+        try:
+            ensure_mount(cfg)
+            if not dry_run:
+                write_pkglists()
+            includes, excludes = build_paths(cfg)
+            if not includes:
+                raise RuntimeError("Keine existierenden Include-Pfade gefunden.")
+
+            create_args = ["create", "--stats", "--compression", str(cfg.get("compression") or "lz4")]
+            if sys.stdout.isatty():
+                create_args.append("--progress")
+            if cfg.get("one_file_system", True):
+                create_args.append("--one-file-system")
+            if dry_run:
+                create_args += ["--dry-run", "--list"]
+            for ex in excludes:
+                create_args += ["--exclude", ex]
+            create_args.append(f"{repo}::{archive}")
+            create_args += includes
+
+            log("INFO", f"{'Dry-Run' if dry_run else 'Backup'} gestartet: {repo}::{archive}")
+            res = subprocess.run(borg_cmd(create_args), env=env)
+            if res.returncode not in (0, 1):
+                raise RuntimeError(f"borg create fehlgeschlagen (Exit {res.returncode})")
+
+            if dry_run:
+                write_summary(
+                    status="dry_run",
+                    message="Dry-Run abgeschlossen (kein Archiv angelegt)",
+                    archive=archive,
+                    start_ts=start_ts,
+                    repo=repo,
+                    env=env,
+                    dry_run=True,
+                )
+                log("INFO", "Dry-Run abgeschlossen (kein Archiv angelegt).")
+                return 0
+
+            prune_args = [
+                "prune",
+                "--list",
+                "--glob-archives",
+                f"{prefix}-*",
+                f"--keep-daily={int(cfg.get('keep_daily', 7))}",
+                f"--keep-weekly={int(cfg.get('keep_weekly', 4))}",
+                f"--keep-monthly={int(cfg.get('keep_monthly', 12))}",
+                repo,
+            ]
+            pres = subprocess.run(borg_cmd(prune_args), env=env)
+            if pres.returncode not in (0, 1):
+                log("WARN", f"borg prune Exit {pres.returncode}")
+
+            subprocess.run(borg_cmd(["compact", repo]), env=env)
+
+            today = dt.date.today()
+            check_dow = int(cfg.get("check_weekday", 7) or 0)
+            verify_dom = int(cfg.get("verify_data_day", 1) or 0)
+            if verify_dom > 0 and today.day == verify_dom:
+                log("INFO", "Monatlicher borg check --verify-data gestartet")
+                cres = subprocess.run(borg_cmd(["check", "--verify-data", repo]), env=env)
+                if cres.returncode != 0:
+                    log("WARN", f"borg check --verify-data Exit {cres.returncode}")
+            elif check_dow > 0 and today.isoweekday() == check_dow:
+                log("INFO", "Wöchentlicher borg check gestartet")
+                cres = subprocess.run(borg_cmd(["check", repo]), env=env)
+                if cres.returncode != 0:
+                    log("WARN", f"borg check Exit {cres.returncode}")
+
+            msg = "Backup erfolgreich" if res.returncode == 0 else "Backup mit Warnungen abgeschlossen"
+            write_summary(
+                status="success",
+                message=msg,
+                archive=archive,
+                start_ts=start_ts,
+                repo=repo,
+                env=env,
+                dry_run=False,
+            )
+            log("INFO", msg)
+            return 0
+        except Exception as exc:
+            log("ERROR", str(exc))
+            write_summary(
+                status="error",
+                message=str(exc),
+                archive=archive,
+                start_ts=start_ts,
+                repo=repo,
+                env=env,
+                dry_run=dry_run,
+            )
+            return 1
+
+
+def _fstype_label(fstype: str) -> str:
+    ft = fstype.lower()
+    if ft in ("nfs", "nfs4"):
+        return "NFS"
+    if ft in ("cifs", "smb3", "smbfs"):
+        return "SMB"
+    if "sshfs" in ft:
+        return "SSHFS"
+    if "rclone" in ft:
+        return "Rclone"
+    if "davfs" in ft or "webdav" in ft:
+        return "WebDAV"
+    return "Netzwerk"
+
+
+def detect_user_network_mounts(primary_home: Path) -> dict[str, str]:
+    """Return {relative_folder: label} for user dirs backed by NFS/SMB/etc. without blocking."""
+    net_types = {"nfs", "nfs4", "cifs", "smb3", "smbfs", "fuse.sshfs", "fuse.rclone", "fuse.davfs", "davfs", "webdav", "glusterfs", "ceph", "afp"}
+    mounts: dict[str, str] = {}
+
+    def _unescape(s: str) -> str:
+        return s.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\")
+
+    for src in ("/etc/fstab", "/proc/mounts"):
+        try:
+            lines = Path(src).read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            mp = _unescape(parts[1]).rstrip("/") or "/"
+            ft = parts[2].lower()
+            if ft in net_types:
+                mounts[mp] = _fstype_label(ft)
+
+    if not mounts:
+        return {}
+
+    candidates = [
+        ".config", ".local", ".ssh", ".gnupg", ".pki",
+        ".codex", ".hermes", ".gemini", ".grok", ".claude", ".agents", ".antigravity", ".antigravity-ide",
+        "Bilder", "Pictures", "Wallpapers",
+        "Documents", "Dokumente",
+        "Projekte", "Projects",
+        "Downloads",
+    ]
+    found: dict[str, str] = {}
+    for rel in candidates:
+        full = str(primary_home / rel).rstrip("/")
+        # Resolve only symlink target string (no network stat)
+        targets = [full]
+        try:
+            if os.path.islink(full):
+                link = os.readlink(full)
+                if not os.path.isabs(link):
+                    link = os.path.normpath(os.path.join(str(primary_home), link))
+                targets.append(link.rstrip("/"))
+        except OSError:
+            pass
+        for t in targets:
+            for mp, label in mounts.items():
+                if t == mp or t.startswith(mp + "/"):
+                    found[rel] = label
+                    break
+            if rel in found:
+                break
+    return found
+
+
+def timer_state() -> dict[str, Any]:
+    enabled = subprocess.run(
+        ["systemctl", "is-enabled", "ursaos-backup.timer"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    active = subprocess.run(
+        ["systemctl", "is-active", "ursaos-backup.timer"],
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    return {"enabled": enabled or "unknown", "active": active or "unknown"}
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    last: dict[str, Any] = {}
+    if LAST_JSON.is_file():
+        try:
+            last = json.loads(LAST_JSON.read_text(encoding="utf-8"))
+        except ValueError:
+            last = {}
+    repo = str(cfg.get("repo_path") or "").strip()
+    repo_exists = False
+    if repo.startswith("/"):
+        rp = Path(repo)
+        repo_exists = (rp / "config").is_file() and (rp / "data").is_dir()
+
+    homes = detect_users(cfg)
+    primary_home = homes[0] if homes else Path("/home")
+    out = {
+        "configured": bool(repo),
+        "repo_exists": repo_exists,
+        "config_path": str(CONFIG_PATH),
+        "env_exists": ENV_PATH.is_file(),
+        "hostname": socket.gethostname().split(".")[0],
+        "mounts": discover_mounts(),
+        "user_network_mounts": detect_user_network_mounts(primary_home),
+        "primary_home": str(primary_home),
+        "config": cfg,
+        "timer": timer_state(),
+        "last": last,
+    }
+    if getattr(args, "json", False):
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+    else:
+        print(f"Konfiguriert : {'ja' if out['configured'] else 'nein'} ({CONFIG_PATH})")
+        print(f"Ziel-Repo    : {repo or '-'}")
+        print(f"Mount-Pfad   : {cfg.get('mount_path') or '-'}")
+        print(f"Passphrase   : {'vorhanden' if out['env_exists'] else 'fehlt'} ({ENV_PATH})")
+        print(f"Zeitplan     : {cfg.get('schedule') or '*-*-* 21:30:00'}")
+        print(f"Timer        : {out['timer']['enabled']} / {out['timer']['active']}")
+        if last:
+            print(f"Letzter Lauf : {last.get('time')} — {last.get('status')} ({last.get('message')})")
+            if last.get("archive"):
+                print(f"Letztes Arch.: {last.get('archive')} ({last.get('compressed_human') or '-'})")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg)
+    ensure_mount(cfg)
+    env = load_borg_env()
+    if getattr(args, "json", False):
+        res = subprocess.run(borg_cmd(["list", "--json", repo]), env=env, capture_output=True, text=True)
+        if res.returncode != 0:
+            print(json.dumps({"ok": False, "error": res.stderr.strip(), "archives": []}))
+            return 1
+        data = json.loads(res.stdout or "{}")
+        print(json.dumps({"ok": True, "archives": data.get("archives") or []}, ensure_ascii=False))
+        return 0
+    return subprocess.run(borg_cmd(["list", repo]), env=env).returncode
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg)
+    ensure_mount(cfg)
+    env = load_borg_env()
+    cargs = ["check"]
+    if getattr(args, "verify_data", False):
+        cargs.append("--verify-data")
+    cargs.append(repo)
+    return subprocess.run(borg_cmd(cargs), env=env).returncode
+
+
+def cmd_delete(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg)
+    ensure_mount(cfg)
+    env = load_borg_env()
+    archive = str(args.archive).strip()
+    if not archive:
+        log("ERROR", "Kein Archivname angegeben.")
+        return 2
+    res = subprocess.run(borg_cmd(["delete", f"{repo}::{archive}"]), env=env)
+    if res.returncode != 0:
+        return res.returncode
+    subprocess.run(borg_cmd(["compact", repo]), env=env)
+    log("INFO", f"Archiv gelöscht: {archive}")
+    return 0
+
+
+def cmd_extract(args: argparse.Namespace) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg)
+    ensure_mount(cfg)
+    env = load_borg_env()
+    dest = Path(args.dest).resolve()
+    if str(dest) == "/":
+        log("ERROR", "Direktes Entpacken nach / ist aus Sicherheitsgründen gesperrt.")
+        return 2
+    if dest.exists() and any(dest.iterdir()) and not getattr(args, "force", False):
+        log("ERROR", f"Zielordner ist nicht leer: {dest} (nutze --force zum Überschreiben)")
+        return 2
+    dest.mkdir(parents=True, exist_ok=True)
+    eargs = ["extract", f"{repo}::{args.archive}"] + list(args.paths or [])
+    return subprocess.run(borg_cmd(eargs), env=env, cwd=str(dest)).returncode
+
+
+def cmd_init_repo(_args: argparse.Namespace) -> int:
+    cfg = load_config()
+    repo = require_repo(cfg)
+    ensure_mount(cfg)
+    env = load_borg_env()
+    if not ENV_PATH.is_file():
+        log("ERROR", f"Passphrase-Datei fehlt: {ENV_PATH} (Format: BORG_PASSPHRASE=..., Rechte 0600)")
+        return 2
+    enc = str(cfg.get("encryption") or "repokey")
+    return subprocess.run(borg_cmd(["init", f"--encryption={enc}", repo]), env=env).returncode
+
+
+def cmd_apply_json(_args: argparse.Namespace) -> int:
+    """Privileged stdin-JSON helper called by ursaos-backup-gui via pkexec.
+    Never exposes passphrases or config blobs via argv/env.
+    """
+    if os.geteuid() != 0:
+        print(json.dumps({"ok": False, "error": "Root-Rechte erforderlich."}))
+        return 2
+    raw = sys.stdin.read()
+    try:
+        req = json.loads(raw or "{}")
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": f"Ungültiges JSON: {exc}"}))
+        return 2
+
+    action = str(req.get("action") or "")
+    try:
+        if action == "save-config":
+            cfg = load_config()
+            patch = req.get("config") or {}
+            if isinstance(patch, dict):
+                cfg.update(patch)
+            save_config(cfg)
+            if "schedule" in patch and patch["schedule"]:
+                write_timer_schedule(str(patch["schedule"]))
+            pw = req.get("passphrase")
+            if isinstance(pw, str) and pw != "":
+                write_env_secret(pw)
+            print(json.dumps({"ok": True, "message": "Konfiguration gespeichert."}))
+            return 0
+        if action == "timer":
+            enable = bool(req.get("enable"))
+            cmd = ["systemctl", "enable", "--now", "ursaos-backup.timer"] if enable else ["systemctl", "disable", "--now", "ursaos-backup.timer"]
+            res = subprocess.run(cmd, capture_output=True, text=True)
+            print(json.dumps({"ok": res.returncode == 0, "error": res.stderr.strip(), "timer": timer_state()}))
+            return res.returncode
+        if action == "init-repo":
+            rc = cmd_init_repo(argparse.Namespace())
+            print(json.dumps({"ok": rc == 0, "error": "" if rc == 0 else f"borg init Exit {rc}"}))
+            return rc
+        if action == "delete":
+            rc = cmd_delete(argparse.Namespace(archive=str(req.get("archive") or "")))
+            print(json.dumps({"ok": rc == 0, "error": "" if rc == 0 else f"delete Exit {rc}"}))
+            return rc
+        if action == "remove-config":
+            subprocess.run(["systemctl", "disable", "--now", "ursaos-backup.timer"], capture_output=True)
+            if CONFIG_PATH.exists():
+                CONFIG_PATH.unlink()
+            if bool(req.get("remove_passphrase", False)) and ENV_PATH.exists():
+                ENV_PATH.unlink()
+            for stale in (LAST_JSON, LAST_TXT):
+                if stale.exists():
+                    stale.unlink()
+            print(json.dumps({"ok": True, "message": "Backup-Ziel entfernt (Repository-Daten bleiben erhalten)."}))
+            return 0
+        print(json.dumps({"ok": False, "error": f"Unbekannte Aktion: {action}"}))
+        return 2
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 1
+
+
+def cmd_log(args: argparse.Namespace) -> int:
+    limit = max(10, min(int(getattr(args, "lines", 200) or 200), 2000))
+    if not LOG_FILE.is_file():
+        return 0
+    try:
+        lines = LOG_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+        for ln in lines[-limit:]:
+            print(ln)
+    except OSError as exc:
+        print(f"Fehler beim Lesen von {LOG_FILE}: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ursaos-backup", description="UrsaOS Taiga Borg Backup CLI")
+    sub = p.add_subparsers(dest="command", required=False)
+
+    pr = sub.add_parser("run", help="Backup, Prune und ggf. Check ausführen")
+    pr.add_argument("--if-configured", action="store_true")
+
+    sub.add_parser("dry-run", help="Dry-Run ohne Archiv-Erstellung")
+
+    ps = sub.add_parser("status", help="Status anzeigen")
+    ps.add_argument("--json", action="store_true")
+
+    plg = sub.add_parser("log", help="Backup-Protokoll anzeigen")
+    plg.add_argument("--lines", type=int, default=200)
+
+    pl = sub.add_parser("list", help="Archive auflisten")
+    pl.add_argument("--json", action="store_true")
+
+    pc = sub.add_parser("check", help="Repository prüfen")
+    pc.add_argument("--verify-data", action="store_true")
+
+    pd = sub.add_parser("delete", help="Einzelnes Archiv löschen")
+    pd.add_argument("archive")
+
+    pe = sub.add_parser("extract", help="Archiv in Staging-Verzeichnis entpacken")
+    pe.add_argument("archive")
+    pe.add_argument("dest")
+    pe.add_argument("paths", nargs="*")
+    pe.add_argument("--force", action="store_true")
+
+    sub.add_parser("init-repo", help="Neues Borg-Repository explizit initialisieren")
+    sub.add_parser("apply-json", help="Privilegierter stdin-JSON-Helper für ursaos-backup-gui")
+    return p
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    cmd = args.command or "status"
+    if cmd == "run":
+        return cmd_run(args, dry_run=False)
+    if cmd == "dry-run":
+        return cmd_run(args, dry_run=True)
+    if cmd == "status":
+        return cmd_status(args)
+    if cmd == "log":
+        return cmd_log(args)
+    if cmd == "list":
+        return cmd_list(args)
+    if cmd == "check":
+        return cmd_check(args)
+    if cmd == "delete":
+        return cmd_delete(args)
+    if cmd == "extract":
+        return cmd_extract(args)
+    if cmd == "init-repo":
+        return cmd_init_repo(args)
+    if cmd == "apply-json":
+        return cmd_apply_json(args)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

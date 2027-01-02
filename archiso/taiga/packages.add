@@ -13,6 +13,8 @@ ursaos-deskify
 ursaos-webapps
 ursaos-netmount
 ursaos-keepwell
+ursaos-backup
+ursaos-greeter
 ursaos-taiga-boot
 ursaos-taiga-installer
 gum
@@ -26,7 +28,8 @@ gnome-keyring
 bluez
 bluez-utils
 pipewire-pulse
-sddm
+greetd
+cage
 fish
 quickshell
 hyprland
