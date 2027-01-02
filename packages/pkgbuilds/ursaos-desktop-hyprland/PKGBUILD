@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS contributors
 pkgname=ursaos-desktop-hyprland
 pkgver=0.1.0
-pkgrel=195
+pkgrel=196
 pkgdesc='UrsaOS Hyprland + Quickshell session (Taiga / Bear design system)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'
@@ -36,7 +36,6 @@ depends=(
   pipewire-pulse
   kitty
   fzf
-  sddm
   inter-font
   ttf-fira-code
   papirus-icon-theme
@@ -98,18 +97,6 @@ package() {
     "${pkgdir}/usr/share/ursaos/hypr/hyprland.lua"
   install -Dm644 "${startdir}/hypr/hyprland.lua" \
     "${pkgdir}/etc/skel/.config/hypr/hyprland.lua"
-
-  install -Dm644 "${startdir}/sddm/20-ursaos-hyprland.conf" \
-    "${pkgdir}/etc/sddm.conf.d/20-ursaos-hyprland.conf"
-  install -d "${pkgdir}/usr/share/sddm/themes/ursaos-taiga"
-  install -Dm644 "${startdir}/sddm/theme/metadata.desktop" \
-    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/metadata.desktop"
-  install -Dm644 "${startdir}/sddm/theme/theme.conf" \
-    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/theme.conf"
-  install -Dm644 "${startdir}/sddm/theme/Main.qml" \
-    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/Main.qml"
-  ln -s /usr/share/ursaos/shell/wallpaper/taiga.png \
-    "${pkgdir}/usr/share/sddm/themes/ursaos-taiga/background.png"
 
   install -d "${pkgdir}/usr/share/ursaos/shell"
   cp -r "${startdir}/shell/." "${pkgdir}/usr/share/ursaos/shell/"

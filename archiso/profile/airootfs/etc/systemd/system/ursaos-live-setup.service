@@ -1,6 +1,6 @@
 [Unit]
 Description=Prepare the UrsaOS live desktop user
-Before=greetd.service sddm.service
+Before=greetd.service
 
 [Service]
 Type=oneshot

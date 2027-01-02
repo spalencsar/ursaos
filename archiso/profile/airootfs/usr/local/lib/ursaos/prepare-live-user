@@ -104,23 +104,4 @@ if [[ -f "${live_installer_launcher}" ]]; then
   chmod 0755 "${live_installer_launcher}"
 fi
 
-# SDDM greeter uses kwin --locale1; inject XKB into GreeterEnvironment.
-# The session user also needs kxkbrc or Plasma stays on US English.
-for sddm_conf in /etc/sddm.conf.d/10-ursaos.conf /usr/share/ursaos/sddm/ursaos.conf; do
-  [[ -f "${sddm_conf}" ]] || continue
-  if grep -q '^GreeterEnvironment=' "${sddm_conf}"; then
-    greeter_env="$(sed -n 's/^GreeterEnvironment=//p' "${sddm_conf}" | head -n1)"
-    greeter_env="$(
-      printf '%s\n' "${greeter_env}" | tr ',' '\n' \
-        | sed -E '/^(XKB_DEFAULT_LAYOUT|XKB_DEFAULT_VARIANT|LANG|LANGUAGE|LC_MESSAGES)=/d' \
-        | paste -sd, -
-    )"
-    greeter_env="${greeter_env:+${greeter_env},}LANG=${live_locale},LANGUAGE=${live_language_fallback},XKB_DEFAULT_LAYOUT=${live_xkb_layout},XKB_DEFAULT_VARIANT="
-    sed -i "s|^GreeterEnvironment=.*|GreeterEnvironment=${greeter_env}|" "${sddm_conf}"
-  fi
-done
-install -d -m 0755 -o "${live_user}" -g "${live_user}" "${live_home}/.config"
-install -m 0644 -o "${live_user}" -g "${live_user}" \
-  /etc/xdg/kxkbrc "${live_home}/.config/kxkbrc"
-
 chown -R "${live_user}:${live_user}" "${live_home}"
