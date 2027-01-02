@@ -5,7 +5,15 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 > Previous releases (KDE Plasma `v0.1.0-beta.3` and earlier) are archived on
 > branch [`archive/plasma-beta3`](https://github.com/spalencsar/ursaos/tree/archive/plasma-beta3).
 
-## Unreleased — 2027-01-02 (Backup, Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
+## Unreleased — 2027-01-02 (Backup, Greeter, Keepwell, Mullvad, Capture, DDC/Nightlight, BT bonding, Bar UX, Idle/DPMS, Editor)
+
+### Verified
+
+- **`ursaos-taiga-2027.01.02-x86_64.iso`** (2.9 GiB,
+  SHA-256 `4dd35a5a40a9767c21fda0451dfa726b9aec8410d219987578a83b56aa2d027b`):
+  clean blank-disk UEFI QEMU VM install + boot + `greetd` / `ursaos-greeter`
+  login verified end-to-end (no SDDM, no `xorg-server`). Fixed prebuilt AUR
+  staging for `hyprland-plugin-hyprbars` in `scripts/build-iso.sh`.
 
 ### Added
 

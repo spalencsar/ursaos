@@ -30,6 +30,10 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   `ursaos-archive 0.1.0-7`, `ursaos-pdf`, `ursaos-media`,
   `ursaos-deskify`, `ursaos-webapps`, `ursaos-netmount`, `ursaos-pinentry 0.1.0-4`,
   `ursaos-keepwell 0.1.0-4` (security/privacy/care dashboard),
+  `ursaos-backup 0.2.0-11` (generic encrypted Borg backup CLI/timer + §3.14
+  GUI with 4-step wizard, NFS/SMB detection & log tab),
+  `ursaos-greeter 0.1.0-4` (Wayland-native `greetd` + `cage` + Quickshell
+  §3.14 login screen — replaces SDDM / `xorg-server`),
   native `PolkitDialog.qml`, `KeybindingsPopup.qml` (`Super + /`), System
   Settings (exact scale precision, `8-Bit sRGB` / `10-Bit sRGB` / `HDR` color
   modes, DDC/CI brightness, `hyprsunset` night light), Capture (`Bereich`,
@@ -51,10 +55,11 @@ with Snapper/OverlayFS snapshots, and a direct offline `gum`-TUI installer.
   notification-only checks. **Paru** and AUR support are enabled by default;
   AUR packages remain strictly user-invoked.
 - **Package Repository:** Signed custom packages at
-  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-193`,
+  `https://repo.ursaos.dev` (current: `ursaos-desktop-hyprland 0.1.0-196`,
+  `ursaos-greeter 0.1.0-4`, `ursaos-backup 0.2.0-11`,
   `ursaos-keepwell 0.1.0-4`, `hyprland-plugin-hyprbars 0.57.2-4.1`,
   `ursaos-files 0.3.0-13`, `ursaos-edit 0.1.0-6`, `ursaos-archive 0.1.0-7`,
-  `ursaos-pinentry 0.1.0-4`, `ursaos-taiga-installer 0.3.6-4`).
+  `ursaos-pinentry 0.1.0-4`, `ursaos-taiga-installer 0.3.6-5`).
 
 ---
 
@@ -100,7 +105,7 @@ sudo ./scripts/build-iso.sh
 |------|-------------|
 | `archiso/profile/` | Base Archiso profile |
 | `archiso/taiga/` | Taiga installer ISO delta (`uefi.systemd-boot` → `tty1`) |
-| `packages/pkgbuilds/` | `ursaos-*` package sources (`base`, `keyring`, `update`, `paru`, `taiga-boot`, `taiga-installer`, `desktop-hyprland`, `files`, `view`, `edit`, `archive`, `pdf`, `media`, `deskify`, `webapps`, `netmount`, `pinentry`, `keepwell`, `opnsense`, `bearwave`) |
+| `packages/pkgbuilds/` | `ursaos-*` package sources (`base`, `keyring`, `update`, `paru`, `taiga-boot`, `taiga-installer`, `desktop-hyprland`, `greeter`, `backup`, `files`, `view`, `edit`, `archive`, `pdf`, `media`, `deskify`, `webapps`, `netmount`, `pinentry`, `keepwell`, `opnsense`, `bearwave`) |
 | `branding/` | `os-release`, `lsb-release`, `issue` |
 | `scripts/` | Build, validation, publish and VM test scripts |
 | `docs/` | Architecture, build, installer, roadmap and desktop documentation |
