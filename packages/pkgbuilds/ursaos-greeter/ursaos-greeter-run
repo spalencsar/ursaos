@@ -29,6 +29,7 @@ fi
 
 export XDG_SESSION_TYPE=wayland
 export QT_QPA_PLATFORM=wayland
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
 export QSG_RHI_BACKEND=opengl
 
 exec cage -s -- quickshell -p /usr/share/ursaos/greeter >/dev/null 2>&1

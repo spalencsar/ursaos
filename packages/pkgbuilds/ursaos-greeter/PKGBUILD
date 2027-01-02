@@ -1,7 +1,7 @@
 # Maintainer: UrsaOS <https://ursaos.dev>
 pkgname=ursaos-greeter
 pkgver=0.1.0
-pkgrel=3
+pkgrel=4
 pkgdesc='UrsaOS Taiga Wayland-native greetd greeter (cage + Quickshell §3.14 UI)'
 arch=('any')
 url='https://github.com/spalencsar/ursaos'

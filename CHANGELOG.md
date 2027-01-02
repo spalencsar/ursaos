@@ -9,6 +9,13 @@ All notable changes to **UrsaOS Taiga** are documented in this file.
 
 ### Added
 
+- **`ursaos-greeter 0.1.0-4` (frameless fullscreen on all displays):**
+  switched `app/shell.qml` from `FloatingWindow` to `Window`
+  (`visibility: Window.FullScreen`, `flags: Qt.FramelessWindowHint | Qt.Window`)
+  and exported `QT_WAYLAND_DISABLE_WINDOWDECORATION=1` in
+  `ursaos-greeter-run` so Qt6 Wayland never draws a client-side titlebar or
+  frame inside `cage`. Verified live on `macbook` (`MacBookAir7,2`, `1440×900`).
+
 - **`ursaos-greeter 0.1.0-3` & SDDM replacement (`ursaos-taiga-installer 0.3.6-5`, Taiga ISO profile):**
   silenced `cage`/`quickshell` stdout/stderr on `vt1` in `ursaos-greeter-run`,
   filtered the session list in `greeter-ctl.py` to show only

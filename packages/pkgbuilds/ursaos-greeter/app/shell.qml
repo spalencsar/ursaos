@@ -2,6 +2,7 @@
 // UrsaOS Taiga Wayland-native greetd greeter (cage + Quickshell, §3.14 2-column card).
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import Quickshell
 import Quickshell.Io
 import "."
@@ -111,11 +112,12 @@ ShellRoot {
         Qt.callLater(function() { pwIn.forceActiveFocus(); });
     }
 
-    FloatingWindow {
+    Window {
         id: win
         title: "UrsaOS Login"
-        implicitWidth: 1440
-        implicitHeight: 900
+        visible: true
+        visibility: Window.FullScreen
+        flags: Qt.FramelessWindowHint | Qt.Window
         color: Theme.bg
 
         // Taiga wallpaper
