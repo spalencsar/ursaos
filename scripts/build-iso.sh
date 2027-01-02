@@ -99,6 +99,11 @@ ensure_ursaos_packages() {
   local need=0 p
   for p in "${TAIGA_PACKAGES[@]}"; do
     local pkgbuild="${ROOT}/packages/pkgbuilds/${p}/PKGBUILD"
+    if [[ ! -f "${pkgbuild}" ]]; then
+      local prebuilt=( "${HOST_REPO}/${p}-"*.pkg.tar.zst "${HOST_REPO}/${p}-"*.pkg.tar.xz )
+      [[ ${#prebuilt[@]} -gt 0 ]] || die "missing prebuilt package ${p} in ${HOST_REPO}"
+      continue
+    fi
     local pkgver pkgrel
     pkgver="$(sed -n 's/^pkgver=//p' "${pkgbuild}" | head -n 1)"
     pkgrel="$(sed -n 's/^pkgrel=//p' "${pkgbuild}" | head -n 1)"
