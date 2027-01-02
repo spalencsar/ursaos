@@ -29,6 +29,7 @@ TAIGA_PACKAGES=(
   ursaos-keepwell
   ursaos-backup
   ursaos-greeter
+  hyprland-plugin-hyprbars
 )
 
 die() { echo "error: $*" >&2; exit 1; }
